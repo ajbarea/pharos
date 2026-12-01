@@ -2400,8 +2400,8 @@ same repair costs **two fifths of the round**; two further, three quarters.
 !!! danger "Retraction: these prices are one corpus, and it is a cheap one"
     Finding 26 swept the corpus these anchors are drawn from. The twelve above is the
     second-cheapest of eight draws: the bare-majority price spans a **median of 5 to 80**
-    audited items, six of nine **80 to 120**, and seven of nine **120 to 180**, and at
-    seven of nine one draw prices nothing at all, repairing in only 5 of its 21 anchor
+    audited items, six of nine **80 to 120**, and seven of nine **120 to 180**. At
+    seven of nine, one draw prices nothing at all, repairing in only 5 of its 21 anchor
     draws. The 21-draw median quoted here is a robustness check over *anchors*, which
     reads like one over the experiment and is not: the corpus was the dimension nobody
     varied.

@@ -45,8 +45,8 @@ that Pharos has one use, and it should not be read that way.
 ## The claim the survey defends
 
 The README and the docs site both open on the same claim: *Pharos supplies what
-public corpora do not.* That is the load-bearing sentence for the boundary work, so
-this section is exact about what it rests on. What follows is the survey.
+public corpora do not.* That is the load-bearing sentence for the boundary work,
+and the survey below is what it rests on.
 
 It read "the one thing no public corpus does" until this file existed. The
 quantifier went because an absolute claim asserts an exhaustive search that was
