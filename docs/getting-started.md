@@ -66,7 +66,7 @@ uv run python -m pharos.cli serve     # Available at http://127.0.0.1:8080
 The seed is shared by every view, and the address bar records the view, the seed and the view's selections, so a link reopens the same view.
 
 !!! tip "Hosted vs. Live Explorer"
-    * **Hosted Static UI**: Built as a static client that needs no backend at runtime. Computed deterministically at build time for seeds 1, 7, and 101.
+    * **Hosted Static UI**: A static client whose views are computed deterministically at build time for seeds 1, 7, and 101.
     * **Live Local UI**: Connects to your local Python process and Ollama daemon, enabling dynamic model benchmarking.
 
 ---

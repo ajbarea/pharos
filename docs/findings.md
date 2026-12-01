@@ -2276,7 +2276,7 @@ where that assumption is false.
 
 ### What the aggregate discloses anyway
 
-Closing the naming channel opens a counting one, and the precise statement is below
+Closing the naming channel opens a counting one. This section states it precisely
 rather than claiming the protocol leaks nothing. Majority-vote initialization is a
 per-task mean; a mean needs its denominator; that denominator is the number of analysts
 who could read the task. Nobody is named. But a task's readership is decided by the join

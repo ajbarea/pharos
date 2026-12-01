@@ -95,6 +95,6 @@ Named after the Great Lighthouse of Alexandria, a watch station built to observe
 
 This documentation site serves as the operational reference guide for running Pharos and understanding its internal mechanics.
 
-* 📊 **[Findings & Benchmarks](findings.md)**: Index of all measured findings, provisional numbers, and reproduction scripts.
-* 📜 **`RESEARCH.md`**: Analysis of existing public corpora, domain trade-offs, and verified citations.
-* 🛡️ **System Design Specs**: Detailed system architecture lives in the [Federated Analyst Fleets](https://github.com/ajbarea/kourai-khryseai) specification docs (`pharos-testbed.md` for this testbed, `index.md` for the Kourai Khryseai fleet harness).
+* **[Findings & Benchmarks](findings.md)**: Index of all measured findings, provisional numbers, and reproduction scripts.
+* **`RESEARCH.md`**: Analysis of existing public corpora, domain trade-offs, and verified citations.
+* **System Design Specs**: Detailed system architecture lives in the [Federated Analyst Fleets](https://github.com/ajbarea/kourai-khryseai) specification docs (`pharos-testbed.md` for this testbed, `index.md` for the Kourai Khryseai fleet harness).
