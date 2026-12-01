@@ -82,8 +82,8 @@ Interactive `srun` sessions or backgrounded `ollama pull` commands terminate if 
 | **`pharos-local`** | Fine-grained **Read-Only** | Workstation (`hf auth login`) |
 | **`pharos-cluster`** | Fine-grained **Read-Only** | Cluster `~/.bashrc` |
 
-!!! note "Zero Credentials Needed for Core Run"
-    All model checkpoints and evaluation corpora used by Pharos are public. Unauthenticated downloads work automatically with rate-limit warnings.
+!!! note "Credentials for the core run"
+    All model checkpoints and evaluation corpora used by Pharos are public. Unauthenticated downloads work, with rate-limit warnings.
 
 !!! info "Shared Filesystem Cache"
     All cluster job scripts export `HF_HOME` pointing to shared home storage rather than transient node-local scratch, avoiding redundant weight downloads across nodes.
