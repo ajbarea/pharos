@@ -41,7 +41,7 @@ The synthetic corpus generator underwent four rounds of adversarial refinement t
 | **4** | ~0.550 | Slot width variances | Standardized all non-time slots to 2-digit integer templates |
 
 !!! tip "Structural Normalization Rule"
-    Tuning a leaked feature in prose simply shifts the leak. Removing the underlying structural asymmetry eliminates the whole artifact class.
+    Tuning a leaked feature in prose shifts the leak. Removing the underlying structural asymmetry eliminates the whole artifact class.
 
 ---
 

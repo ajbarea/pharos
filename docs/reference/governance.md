@@ -108,6 +108,6 @@ except ChannelUnusableError as refusal:
 
 A blind-spot experiment needs a channel whose evidence is not entangled with item
 difficulty; on some corpus draws none exists. The library raises, and each measurement
-script translates that into exit code `3` — the code a sweep matches on to tell a draw
+script translates that into exit code `3`, the code a sweep matches on to tell a draw
 that *cannot host* an experiment from a draw that *crashed*. Those are different results,
 and only one of them belongs in a denominator.

@@ -936,8 +936,8 @@ def governance_sensitivity() -> str:
         "",
         f"Agreement past the crossing takes {len(depths)} distinct values across draws "
         f"({min(depths):.4f} – {max(depths):.4f}). Within a single draw it is constant at "
-        "every composition above the crossing, so the failure still has no gradient — a "
-        "fleet is identified or it is not — but the level it falls to is a property of the "
+        "every composition above the crossing, so the failure still has no gradient (a "
+        "fleet is identified or it is not), but the level it falls to is a property of the "
         "corpus.",
     ]
     return "\n".join(lines)
@@ -979,7 +979,7 @@ def estimator_initialization() -> str:
         "the published answer's, so **negative means the wrong answer is the better fit**. It is "
         "negative everywhere past the crossing and grows with the share, which is why no "
         "likelihood-guided initialisation helps there. Exactly zero means the truth is not a "
-        "fixed point at all — seeded there, EM leaves.",
+        "fixed point at all: seeded there, EM leaves.",
     ]
     return "\n".join(lines)
 
