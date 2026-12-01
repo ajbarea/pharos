@@ -36,14 +36,14 @@ services:
       - "127.0.0.1:8889:8889"
     depends_on:
       - jaeger
-    restart: unless-stopped
+    restart: "no"
 
   # ──────────────── Traces ────────────────
   jaeger:
     image: jaegertracing/jaeger:2.13.0
     ports:
       - "127.0.0.1:16686:16686"
-    restart: unless-stopped
+    restart: "no"
 
   # ──────────────── Metrics ────────────────
   prometheus:
@@ -52,4 +52,4 @@ services:
       - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
       - "127.0.0.1:9090:9090"
-    restart: unless-stopped
+    restart: "no"
