@@ -87,7 +87,7 @@ directory is generated remotely and never locally, `--delete` will destroy it.
 
 numpy and scikit-learn size their pools from the machine's CPU count while a Slurm
 cgroup only schedules `--cpus-per-task`. On a 96-core node with 8 allocated that is a
-twelvefold oversubscription which does not error, does not warn, and simply crawls: a
+twelvefold oversubscription which does not error, does not warn, and crawls: a
 verify job sat at the same byte of output for twenty minutes before this was found,
 and the obvious readings -- hung network call, deadlock, undersized machine -- were
 all wrong.
@@ -121,7 +121,7 @@ Two defences, both applied:
 **The GPU probe did not catch this, and that is the lesson.** It ran a bf16 matmul,
 which goes through cuBLAS; Triton only engages for the fused kernels generation uses.
 A probe that exercises a different code path than the workload is necessary and not
-sufficient, and it is worth asking of any probe what it is *not* touching.
+sufficient, and any probe should be asked what it is *not* touching.
 
 ## Hugging Face tokens and cache
 

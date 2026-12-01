@@ -3,7 +3,7 @@
 ## Quick Installation
 
 !!! tip "Requirements"
-    Pharos supports **Python 3.12 to 3.14**. Generation and gating require `numpy`, `scikit-learn` and the OpenTelemetry API/SDK — the last is a runtime dependency rather than an extra, because a published number has to be traceable to the run that produced it, and a missing collector degrades to silence rather than to a different result. The trainer, the external validator and the explorer are optional.
+    Pharos supports **Python 3.12 to 3.14**. Generation and gating require `numpy`, `scikit-learn` and the OpenTelemetry API/SDK. The last is a runtime dependency rather than an extra, because a published number has to be traceable to the run that produced it, and a missing collector degrades to silence rather than to a different result. The trainer, the external validator and the explorer are optional.
 
 ```bash
 make setup     # uv sync --all-groups
@@ -66,7 +66,7 @@ uv run python -m pharos.cli serve     # Available at http://127.0.0.1:8080
 The seed is shared by every view, and the address bar records the view, the seed and the view's selections, so a link reopens the same view.
 
 !!! tip "Hosted vs. Live Explorer"
-    * **Hosted Static UI**: Built as a frozen client with zero runtime backend dependencies. Computed deterministically at build time for seeds 1, 7, and 101.
+    * **Hosted Static UI**: A static client whose views are computed deterministically at build time for seeds 1, 7, and 101.
     * **Live Local UI**: Connects to your local Python process and Ollama daemon, enabling dynamic model benchmarking.
 
 ---

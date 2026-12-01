@@ -1,7 +1,7 @@
 # Research
 
 External evidence and the citations for it. Three files carry different things
-and it is worth keeping them apart:
+and they are kept apart:
 
 | File | Holds |
 | --- | --- |
@@ -45,8 +45,8 @@ that Pharos has one use, and it should not be read that way.
 ## The claim the survey defends
 
 The README and the docs site both open on the same claim: *Pharos supplies what
-public corpora do not.* That is the load-bearing sentence for the boundary work, so
-it is worth being exact about what it rests on. What follows is the survey.
+public corpora do not.* That is the load-bearing sentence for the boundary work,
+and the survey below is what it rests on.
 
 It read "the one thing no public corpus does" until this file existed. The
 quantifier went because an absolute claim asserts an exhaustive search that was
@@ -592,7 +592,7 @@ Verified 2026-08-01.
   [doi:10.1145/3133956.3133982](https://doi.org/10.1145/3133956.3133982)
   **Grounds** the `pooled` row of finding 11's control ladder. The protocol lets a
   server compute a sum over client contributions without learning any individual
-  one, which is the deployable form of the control the measurement models as simply
+  one, which is the deployable form of the control the measurement models as
   discarding the pseudonym. Naming it is also what keeps the "free" reading honest:
   pooling costs no *training volume*, and the protocol itself is real engineering
   that the measurement does not price.
@@ -623,7 +623,7 @@ Verified 2026-08-15.
   **Grounds** that "the subpopulation is unknown and has to be inferred" is a posed
   problem with current methods rather than a framing invented here, and **marks the
   boundary** of what finding 30 adds. That work infers subpopulation membership from
-  individual datapoints in order to keep a coverage guarantee valid; finding 30's
+  individual datapoints to keep a coverage guarantee valid; finding 30's
   aggregator holds no datapoints at all, only a per-task vote sum and a contributor
   count, because finding 18's secure-aggregation protocol removed everything else. The
   two therefore answer the same question under incomparable observation models, and the

@@ -317,7 +317,7 @@ labels enters the join. Corroboration is not an edge case in this domain, it is
 what channels are for.
 
 Read the precision alongside the recall. At 0.942 the ablation rarely blames a source
-that did not contribute, it simply misses many of the ones that did. That asymmetry is
+that did not contribute, it misses many of the ones that did. That asymmetry is
 why the failure is mostly leak, and why a tenth of turns (4 of 40) receive a label that
 under-protects their sources.
 
@@ -629,7 +629,7 @@ document, not just this one, so it is recorded here where the evidence is.
 
     The provenance gap that makes this unresolvable is the one closed earlier the same
     day, by recording `n_events` in the artifact. Finding this is what the fix was for;
-    it simply arrived one run too late to rescue these two.
+    it arrived one run too late to rescue these two.
 
     **What stands:** the finding itself, which never depended on this section. Every
     value in both runs sits between 0.45 and 0.55 against a ceiling of 1.000 and a floor
@@ -1202,7 +1202,7 @@ and the careless teacher is the only row that breaks the inheritance pattern. It
 15% of the time, its targets match the world on 0.855, and its adapter matches the
 world on 0.902 while matching the teacher on only 0.790. It tracks the underlying rule
 more closely than the teacher that taught it. Given a consistent wrong rule instead,
-the adapter simply became that rule.
+the adapter became that rule.
 
 !!! success "Bought and confirmed 2026-08-01"
     This was the one claim here the [power analysis](#what-these-sizes-can-resolve)
@@ -1798,7 +1798,7 @@ time, and one held resident pays it once.
 
 Finding 11's control ladder was k-anonymity, rarity suppression, subsampling, and
 pooling. Every one of those we invented. **Differential privacy, the field's default
-control and the mechanism this work's motivating abstract promises, was simply absent**,
+control and the mechanism this work's motivating abstract promises, was absent**,
 and stayed absent across three findings, because a self-generated list carries no signal
 that it is incomplete.
 
@@ -1950,7 +1950,7 @@ reproduces finding 12's central result on a different fleet distribution.
     assumption gets more dangerous as the fleet scales, which is the opposite of how a
     designer would expect a statistical assumption to behave.
 
-!!! warning "The first version of this measurement was noise, and it is worth saying why"
+!!! warning "The first version of this measurement was noise, and here is why"
     P(wrong majority) was initially *estimated* from 40 drawn fleets. Its standard
     error near 0.1 is about 0.05, and the result duly showed clustered cells **below**
     independent ones at two rates, an ordering the mathematics forbids. The quantity has
@@ -2276,7 +2276,7 @@ where that assumption is false.
 
 ### What the aggregate discloses anyway
 
-Closing the naming channel opens a counting one, and it is worth stating precisely
+Closing the naming channel opens a counting one. This section states it precisely
 rather than claiming the protocol leaks nothing. Majority-vote initialization is a
 per-task mean; a mean needs its denominator; that denominator is the number of analysts
 who could read the task. Nobody is named. But a task's readership is decided by the join
@@ -2400,8 +2400,8 @@ same repair costs **two fifths of the round**; two further, three quarters.
 !!! danger "Retraction: these prices are one corpus, and it is a cheap one"
     Finding 26 swept the corpus these anchors are drawn from. The twelve above is the
     second-cheapest of eight draws: the bare-majority price spans a **median of 5 to 80**
-    audited items, six of nine **80 to 120**, and seven of nine **120 to 180** — and at
-    seven of nine one draw prices nothing at all, repairing in only 5 of its 21 anchor
+    audited items, six of nine **80 to 120**, and seven of nine **120 to 180**. At
+    seven of nine, one draw prices nothing at all, repairing in only 5 of its 21 anchor
     draws. The 21-draw median quoted here is a robustness check over *anchors*, which
     reads like one over the experiment and is not: the corpus was the dimension nobody
     varied.
@@ -2990,7 +2990,7 @@ visits separates them.
 
 Every composition from 1 to the fleet size, one EM fit each, over 8 corpus draws, with recovery at agreement ≥ 0.95. The last two columns are counts of draws, not verdicts, and that is the finding: the crossing is a distribution spanning **0.520 – 0.600** rather than a constant, and it becomes *less* predictable as the fleet grows. At five and nine analysts every draw breaks at the same composition; at fifteen and twenty-five the same fleet survives a bare majority on some corpora and not others.
 
-Agreement past the crossing takes 8 distinct values across draws (0.5773 – 0.7882). Within a single draw it is constant at every composition above the crossing, so the failure still has no gradient — a fleet is identified or it is not — but the level it falls to is a property of the corpus.
+Agreement past the crossing takes 8 distinct values across draws (0.5773 – 0.7882). Within a single draw it is constant at every composition above the crossing, so the failure still has no gradient (a fleet is identified or it is not), but the level it falls to is a property of the corpus.
 <!-- END GENERATED: governance-sensitivity -->
 
 **The crossing is a distribution, not a constant, and it gets less predictable as the
@@ -3141,7 +3141,7 @@ one initialiser. A global optimum is not escapable by any initialiser at all.
 
 Every composition the published start gets wrong, over 8 corpus draws and 32 random restarts each, plus an uninformative start, an adversarial one, and the ground truth. An *escape* is a start that both fits strictly better and recovers the truth.
 
-The gap is signed and the sign is the finding: it is the truth's log-likelihood minus the published answer's, so **negative means the wrong answer is the better fit**. It is negative everywhere past the crossing and grows with the share, which is why no likelihood-guided initialisation helps there. Exactly zero means the truth is not a fixed point at all — seeded there, EM leaves.
+The gap is signed and the sign is the finding: it is the truth's log-likelihood minus the published answer's, so **negative means the wrong answer is the better fit**. It is negative everywhere past the crossing and grows with the share, which is why no likelihood-guided initialisation helps there. Exactly zero means the truth is not a fixed point at all: seeded there, EM leaves.
 <!-- END GENERATED: estimator-initialization -->
 
 **The escape exists, and it is confined to the crossing composition.** At the cell where
@@ -3256,21 +3256,21 @@ What does not move is the negative. **No budget on the ladder repairs unanimity,
 **The bound holds below the crossing, and not above it.** `margin` ties the oracle bound
 in **8 of 8** draws at five and six wrong, and in **6 of 8** at seven. A policy tying the
 bound means no better selection rule exists on this signal, so the tie is the claim worth
-having — and it is now bounded by where the fleet is hardest to repair at all, rather than
+having, and it is now bounded by where the fleet is hardest to repair at all, rather than
 stated everywhere.
 
 !!! danger "Retraction: this sweep's own first headline counted a tie that never happened"
     The version of this finding published on 2026-08-07 reported the tie holding in
     **every draw at every composition** and called it the most robust result in the
     governance set. That was a scoring defect in the sweep, not a result. A cell where
-    *neither* `margin` nor the oracle repaired at any budget — both thresholds `None` —
+    *neither* `margin` nor the oracle repaired at any budget (both thresholds `None`)
     compared equal and was counted as a tie. Seed 202 at seven wrong is such a cell, and
     that single cell was the whole of the invariant.
 
     Two consequences, both in the table above. The tie at seven wrong is 6 of 8, not
     7 of 7. And the denominator itself was wrong: `nothing_repaired` was derived from the
-    policies failing rather than from the corpus, so seed 101 at seven wrong — a fleet
-    that *was* broken and that nothing in the ladder repaired — was dropped from the
+    policies failing rather than from the corpus, so seed 101 at seven wrong (a fleet
+    that *was* broken and that nothing in the ladder repaired) was dropped from the
     denominator instead of counted. It is read off the budget-zero oracle row now, which
     is where `measure_governance_sensitivity` already read it.
 
@@ -3282,7 +3282,7 @@ stated everywhere.
 its policy list from a `deployable` key the blind-spot artifact has never had, so the
 comparison ran over an empty list and `all()` returned true without scoring a single
 policy. The row read 7 of 7 and measured nothing. Scored against the four deployable
-policies by name, it still reads **7 of 7** — the claim was true, and it had not been
+policies by name, it still reads **7 of 7**. The claim was true, and it had not been
 tested. Every policy's rate is recorded per draw now, so the prose comparison can be
 checked against the artifact rather than taken on trust.
 
@@ -3292,7 +3292,7 @@ What moves next is finding 23's number.
     [Finding 23](#23-once-the-detector-names-the-channel-provenance-finds-the-corrupted-items-that-are-findable-at-all)
     reports a hit rate of **1.00** against uniform's 0.10 and margin's 0.15, tying the
     oracle exactly. Across seven draws that can host the experiment, the channel policy
-    recovers **0.75, 0.80, 0.80, 0.90, 0.90, 0.75** and — on the committed corpus alone —
+    recovers **0.75, 0.80, 0.80, 0.90, 0.90, 0.75**, and on the committed corpus alone
     **1.00**.
 
     The 1.00 is not a property of the policy. On five of those seven draws **the oracle
@@ -3311,13 +3311,13 @@ tested; only the absolute value moved. Quote the range and the contrast, never t
 
 **The negative half is the most robust thing here.** *No policy repairs an unanchored
 label* holds in **7 of 7** draws, for the channel policy and the oracle alike. The open
-question finding 23 leaves — whether an audited fleet can be made to generalise from what
-the authority ruled on — is unaffected by any of this, which is worth stating because it
+question finding 23 leaves (whether an audited fleet can be made to generalise from what
+the authority ruled on) is unaffected by any of this, and it
 is the twelve-month deliverable.
 
 !!! note "Finding 21's experiment cannot be built on every corpus, and that is not a failure"
     The blind-spot corpus needs a channel orthogonal to item difficulty, and
-    `measure_blind_spot.py` refuses to run when the two are entangled — at seed 23 the
+    `measure_blind_spot.py` refuses to run when the two are entangled: at seed 23 the
     `PARTNER` compartment carries mean evidence 2.12 against 1.61 without it. That refusal
     is the design working: a negative control that is not orthogonal is not a negative
     control.
@@ -3340,7 +3340,7 @@ new governance script does not.
 **The last cell is filled, and it was the most expensive one.** Naming
 `measure_authority_anchors` as the unswept dimension took an afternoon to close: the
 script costs 26 seconds a draw, so the exclusion that called it too slow to sweep had
-been guessing. Finding 19's prices move more than any other quantity here — the
+been guessing. Finding 19's prices move more than any other quantity here: the
 bare-majority price spans a median of **5 to 80** audited items where 12 was published,
 and the committed corpus is the second-cheapest draw of eight at every composition that
 prices at all. The affordability claim was the optimistic end of a range.
