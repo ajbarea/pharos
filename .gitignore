@@ -49,3 +49,7 @@ mutants/
 # Log files, and the per-model sweep logs scripts/sweep_models.sh writes.
 *.log
 logs/
+
+# Mermaid renderer (docs_hooks/): its npm install and the drawings it caches
+docs_hooks/node_modules/
+.cache/mermaid-svg/

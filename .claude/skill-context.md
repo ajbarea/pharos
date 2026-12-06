@@ -133,7 +133,7 @@ belong here.
 ## docs_site
 
 - generator: Zensical (`zensical.toml`), a dev-group dependency
-- build: `uv run zensical build --clean` → `site/`
+- build: `uv run python -m zensical build --clean` → `site/` (python -m so `docs_hooks` imports)
 - preview: `python3 -m http.server -d site 8000`
 - deploy: `.github/workflows/docs.yml` → <https://ajbarea.github.io/pharos/>
 - overrides: `overrides/main.html` (Open Graph tags; no `og:image`, since there is
