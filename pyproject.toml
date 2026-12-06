@@ -97,6 +97,8 @@ packages = ["src/pharos"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# docs_hooks/ is synced from techne (docs-site skill) and linted there, under its rules.
+extend-exclude = ["docs_hooks"]
 
 [tool.ruff.lint]
 select = [
