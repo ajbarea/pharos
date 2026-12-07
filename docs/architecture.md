@@ -21,12 +21,15 @@ Federated personalization splits what a model learns into **local knowledge** an
 
 ```mermaid
 flowchart TB
-    Gen["🎲 Synthetic Event Generator"] -->|Reproducible Seed| Lattice{"🛡️ Label Lattice Algebra"}
-    Lattice -->|Sensitivity & Need-to-Know| Gate["🎯 Shortcut Permutation Gate"]
-    Gate -->|Surface AUC < 0.72| Router{"🔒 Provenance Router"}
-    Router -->|RESTRICTED / Need-to-Know| Personal["🔒 Personal LoRA Adapter (Local Only)"]
-    Router -->|Cleared Tradecraft| Shared["🌐 Shared Fleet Adapter (Federated)"]
-    Shared -->|Gradient Updates| Agg["🧮 Robust Aggregation Rules"]
+    accTitle: The Pharos pipeline
+    accDescr: A seeded generator makes synthetic events; the label lattice labels them; the shortcut gate measures what surface features alone predict; the provenance router keeps items that are not cleared in each holder's personal adapter and sends cleared ones to the shared fleet adapter, whose updates robust aggregation combines.
+    Gen["Synthetic event<br/>generator"] -->|seeded| Lat["Label lattice"]
+    Lat -->|labelled items| Gate["Shortcut gate"]
+    Gate -->|surface baseline| Router["Provenance<br/>router"]
+    Router --->|stays local| Personal["Personal<br/>adapter"]:::model
+    Router -->|cleared| Shared["Shared<br/>adapter"]:::model
+    Shared -->|updates| Agg["Robust<br/>aggregation"]
+    class Gen,Lat,Gate,Router,Agg process
 ```
 
 <div class="docs-grid" markdown>

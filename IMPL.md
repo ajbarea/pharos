@@ -1,11 +1,14 @@
 # IMPL
 
-## Branch feat/mermaid-build-svg (ajbarea/techne#488)
+## Branch feat/mermaid-p2 (ajbarea/techne#528)
 
-Slice: Mermaid diagrams drawn to inline SVG at build time (`docs_hooks/`, synced from techne's
-docs-site template), so no source flashes and nothing shifts.
-- ✅ hook synced byte-equal to techne#522; strict build clean; CI requires build-time SVG.
-- 📋 merge after techne#522; watch the Pages deploy; live-measure first paint + layout shift
-  (1920 and 390, both schemes) and fill the PR table; then phase 2 (figure redesign).
+Slice: this site's Mermaid figures redrawn to techne's figure system.
+- ✅ figure system synced from techne (ajbarea/techne#528): role shapes and colours,
+  legend, phone twin, one pulse; `figures.css` + `figures.js` listed in zensical.toml.
+- ✅ disclosure flow redrawn phone-first as a ladder in decide()'s real order
+  (purpose, ceiling, capacity, level; the old figure had level first); architecture
+  top to bottom, gate edge says what gate.py measures; lattice orders side by side.
+- 📋 merge after techne#528; watch the Pages deploy; live-measure first paint, CLS and
+  pulse frame time (1920 + 390, both schemes, three loads, techne#522's method).
+Shots: briefing shots/2026-12-07/mermaid-p2-figures/.
 Verify: `MERMAID_SVG_REQUIRED=1 uv run python -m zensical build --clean --strict`.
-

@@ -32,11 +32,13 @@ nav = [
 extra_css = [
   "stylesheets/extra.css",
   "stylesheets/components/landing.css",
+  "stylesheets/figures.css",
   "https://cdn.jsdelivr.net/npm/katex@0.18.9/dist/katex.min.css",
 ]
 extra_javascript = [
   "javascripts/reveal.js",
   "javascripts/particles.js",
+  "javascripts/figures.js",
   "https://cdn.jsdelivr.net/npm/katex@0.18.9/dist/katex.min.js",
   "https://cdn.jsdelivr.net/npm/katex@0.18.9/dist/contrib/auto-render.min.js",
   "javascripts/katex.js",
