@@ -6,15 +6,31 @@
 
 ```mermaid
 flowchart TD
-    Start["Input Label + Operating Purpose"] --> CheckLevel{"Sensitivity <= Ceiling?"}
-    CheckLevel -- No --> WithholdLevel["🔴 WITHHOLD (LEVEL_ABOVE_CEILING)"]
-    CheckLevel -- Yes --> CheckCapacity{"Capacity Declassifiable?"}
-    CheckCapacity -- No --> WithholdCap["🔴 WITHHOLD (CAPACITY_NOT_DECLASSIFIABLE)"]
-    CheckCapacity -- Yes --> CheckPurpose{"Purpose Prohibited?"}
-    CheckPurpose -- Yes --> WithholdPurpose["🔴 WITHHOLD (PURPOSE_PROHIBITED)"]
-    CheckPurpose -- No --> CheckComp{"Compartments Held?"}
-    CheckComp -- No --> Approval["🟡 APPROVAL (COMPARTMENT_NOT_HELD)"]
-    CheckComp -- Yes --> Release["🟢 RELEASE (RELEASABLE)"]
+    accTitle: The release decision
+    accDescr: A label, its purpose and the aggregator ceiling go through four checks, most binding first. A prohibited purpose is withheld. A declassified label under the ceiling is released. Otherwise a capacity that cannot be declassified is withheld, a level above the ceiling is withheld, and what is left, a missing compartment, goes to approval.
+    %% motion: IN purpose ceiling capacity level L A
+    IN["Label + purpose<br/>+ ceiling"]
+    subgraph purpose ["1 · Purpose"]
+        direction LR
+        P["Purpose prohibited?"] -->|yes| WP["WITHHOLD<br/>purpose"]:::critical
+    end
+    subgraph ceiling ["2 · Ceiling"]
+        direction LR
+        D["Under the ceiling,<br/>once declassified?"] -->|yes| R["RELEASE"]:::good
+    end
+    subgraph capacity ["3 · Capacity"]
+        direction LR
+        C["Capacity can be<br/>declassified?"] -->|no| WC["WITHHOLD<br/>capacity"]:::critical
+    end
+    subgraph level ["4 · Level"]
+        direction LR
+        L["Level above<br/>the ceiling?"] -->|yes| WL["WITHHOLD<br/>level"]:::critical
+        L -->|no| A["APPROVAL<br/>compartment"]:::warning
+    end
+    IN --> purpose
+    purpose -->|no| ceiling
+    ceiling -->|no| capacity
+    capacity -->|yes| level
 ```
 
 ---

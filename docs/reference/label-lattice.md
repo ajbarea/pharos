@@ -13,22 +13,23 @@ capacity     : ENUM | SCALAR | SPAN | FREETEXT             (Derived output forma
 ## Security Lattice Partial Order Diagram
 
 ```mermaid
-graph TD
-    subgraph Sensitivity Total Order
-        RESTRICTED["🔴 RESTRICTED"] --> PROTECTED["🟡 PROTECTED"]
-        PROTECTED --> INTERNAL["🔵 INTERNAL"]
-        INTERNAL --> OPEN["🟢 OPEN"]
+flowchart LR
+    accTitle: The two orders a label combines
+    accDescr: Each arrow points from a label to one it dominates. Sensitivity is a ladder, RESTRICTED over PROTECTED over INTERNAL over OPEN. Compartments form a subset lattice, all four compartments over SENSOR and LIAISON and over LEGAL and PARTNER, each over a single compartment, down to none.
+    subgraph sens ["Sensitivity: a total order"]
+        direction TB
+        RESTRICTED --> PROTECTED --> INTERNAL --> OPEN
     end
-
-    subgraph Need-to-Know Compartment Subset Lattice
-        ALL["[SENSOR, LIAISON, LEGAL, PARTNER]"]
-        ALL --> C1["[SENSOR, LIAISON]"]
-        ALL --> C2["[LEGAL, PARTNER]"]
-        C1 --> S1["[SENSOR]"]
-        C2 --> S2["[PARTNER]"]
-        S1 --> EMPTY["Ø (No Compartments)"]
+    subgraph comp ["Compartments: a subset lattice"]
+        direction TB
+        ALL["SENSOR, LIAISON,<br/>LEGAL, PARTNER"] --> C1["SENSOR, LIAISON"]
+        ALL --> C2["LEGAL, PARTNER"]
+        C1 --> S1["SENSOR"]
+        C2 --> S2["PARTNER"]
+        S1 --> EMPTY["none"]
         S2 --> EMPTY
     end
+    sens ~~~ comp
 ```
 
 !!! note "Lattice vs. Ladder Security Models"
