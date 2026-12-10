@@ -11,9 +11,9 @@ dependencies = [
     # that produced it. What stays true is that telemetry can never *change* a
     # measurement, so a missing collector degrades to silence rather than to an
     # exception or a different result. That is correctness, not optionality.
-    "opentelemetry-api>=1.45.2",
+    "opentelemetry-api>=1.45.3",
     "opentelemetry-sdk>=1.30",
-    "opentelemetry-exporter-otlp-proto-http>=1.45.2",
+    "opentelemetry-exporter-otlp-proto-http>=1.45.3",
 ]
 
 [project.optional-dependencies]
@@ -30,7 +30,7 @@ train = [
     # 5.0 floors the merged `warmup_steps`, which accepts a fraction of total steps
     # where 4.x had a separate `warmup_ratio`. On 4.x the float we pass truncates to
     # zero and the run trains with no warmup while looking identical.
-    "transformers>=5.24.1",
+    "transformers>=5.25.1",
     "accelerate>=1.16.0",
     "datasets>=5.2.0",
 ]
@@ -52,32 +52,32 @@ croissant = [
 # The explorer web UI. Optional so the core install stays at numpy, scikit-learn,
 # and OpenTelemetry; the corpus and the gate never need a web server.
 ui = [
-    "fastapi>=0.165.0",
-    "uvicorn>=0.54.0",
+    "fastapi>=0.165.1",
+    "uvicorn>=0.55.0",
     # FastAPI TestClient backend. starlette deprecates plain httpx in favour of httpx2.
-    "httpx2>=2.16.2",
+    "httpx2>=2.17.1",
 ]
 # Runs the explorer page in Chromium (`tests/test_explorer_browser.py`). Its own group so
 # the explorer's server dependencies do not pull a browser driver. The browser itself is
 # not a Python package: `uv run playwright install chromium`.
 browser = [
-    "playwright>=1.65.2",
+    "playwright>=1.65.3",
 ]
 dev = [
     "pytest>=9.2.0",
     "pytest-cov>=6.0",
     "ruff>=0.17.6",
     "ty>=0.0.112,<0.1",
-    "hypothesis>=6.170.17",
+    "hypothesis>=6.170.27",
     # Present in dev so the optional telemetry path is genuinely exercised by the
     # suite rather than pragma-excluded from it.
-    "opentelemetry-api>=1.45.2",
+    "opentelemetry-api>=1.45.3",
     "opentelemetry-sdk>=1.30",
-    "opentelemetry-exporter-otlp-proto-http>=1.45.2",
+    "opentelemetry-exporter-otlp-proto-http>=1.45.3",
     # The docs site. In `dev` rather than run via `uv tool` because the docs
     # workflow builds with `uv run zensical`, matching the sister repositories, and a
     # tool-run version is not pinned by uv.lock so CI and local could drift.
-    "zensical>=0.1.3",
+    "zensical>=0.1.5",
     # Dependency vulnerability scan in CI, matching the sisters.
     "pip-audit",
     # `tests/test_workflows.py` and the `make ci` parity check parse the workflow YAML.
