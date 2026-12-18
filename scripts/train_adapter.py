@@ -515,6 +515,8 @@ def main() -> int:
     class _Rows(torch.utils.data.Dataset[dict[str, list[int]]]):
         """The tokenized rows as the map-style dataset Trainer takes."""
 
+        items: list[dict[str, list[int]]]
+
         def __init__(self, items: list[dict[str, list[int]]]) -> None:
             self.items = items
 
