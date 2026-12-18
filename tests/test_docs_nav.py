@@ -113,6 +113,13 @@ def _same_fence(default: dict[str, Any], fence: dict[str, Any]) -> bool:
     return mine == theirs or {mine, theirs} <= SAME_FORMAT
 
 
+def _fences(config: object) -> list[dict[str, Any]]:
+    """An extension config's custom fences; each one must be a table."""
+    fences = config.get("custom_fences", []) if isinstance(config, dict) else []
+    assert isinstance(fences, list) and all(isinstance(f, dict) for f in fences), fences
+    return [f for f in fences if isinstance(f, dict)]
+
+
 def test_restated_extensions_keep_zensicals_defaults() -> None:
     """Every default extension, setting and fence is still there; a site may set its own
     values and add its own extensions and fences, so a deliberate choice stays allowed."""
@@ -127,8 +134,8 @@ def test_restated_extensions_keep_zensicals_defaults() -> None:
         mine = mine if isinstance(mine, dict) else {}
         missing = sorted(set(config or {}) - set(mine))
         assert not missing, f"zensical.toml's {name} leaves out Zensical's default {missing}"
-        for fence in (config or {}).get("custom_fences", []):
-            assert any(_same_fence(fence, f) for f in mine.get("custom_fences", [])), (
+        for fence in _fences(config):
+            assert any(_same_fence(fence, f) for f in _fences(mine)), (
                 f"zensical.toml's {name} drops Zensical's {fence.get('name')} fence or changes "
                 "its formatter"
             )
