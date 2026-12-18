@@ -45,6 +45,7 @@ import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import override
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -219,7 +220,7 @@ def _class_balance(tasks: list[TriageTask]) -> dict[str, int]:
     return {"significant": positive, "routine": len(tasks) - positive}
 
 
-def tokenize_masked(example: dict[str, str], tokenizer, max_len: int):
+def tokenize_masked(example: dict[str, str], tokenizer, max_len: int) -> dict[str, list[int]]:
     """Tokenize, masking the prompt out of the loss.
 
     Only the completion is supervised. Training on the prompt would teach the model to
@@ -511,6 +512,19 @@ def main() -> int:
         tokenize_masked(e, tokenizer, args.max_len) for e in build_examples(training, train_targets)
     ]
 
+    class _Rows(torch.utils.data.Dataset[dict[str, list[int]]]):
+        """The tokenized rows as the map-style dataset Trainer takes."""
+
+        def __init__(self, items: list[dict[str, list[int]]]) -> None:
+            self.items = items
+
+        def __len__(self) -> int:
+            return len(self.items)
+
+        @override
+        def __getitem__(self, index: int) -> dict[str, list[int]]:
+            return self.items[index]
+
     def collate(batch):
         longest = max(len(b["input_ids"]) for b in batch)
         pad = tokenizer.pad_token_id
@@ -547,7 +561,7 @@ def main() -> int:
             report_to=[],
             seed=args.seed,
         ),
-        train_dataset=rows,
+        train_dataset=_Rows(rows),
         data_collator=collate,
     )
     train_out = trainer.train()
