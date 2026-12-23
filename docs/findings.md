@@ -110,6 +110,11 @@ from a generated corpus, so they carry no sampling noise of their own and the ga
 to clear one half-width rather than two. Charging them double was an error in an
 earlier version of this section, and it understated two claims.
 
+The four finding 5 rows count each of the 600 tasks four times, once per shot count, so
+their n is 600 rather than 2400. At 600 the 2-shot gap of 0.049 is unresolved, because
+the table's rule asks for 0.075; the other three verdicts stand
+([#124](https://github.com/ajbarea/pharos/issues/124)).
+
 <!-- BEGIN GENERATED: power-claims -->
 | Finding | n | Gap it rests on | vs | Verdict | Claim |
 | --- | --- | --- | --- | --- | --- |
@@ -158,8 +163,8 @@ that are not are mostly ones it already declines to make. Two deserve naming:
     to two numbers that were never measured together.
 
     The claims are now read from the artifacts, so only the *shape* of each claim is
-    written down. Three of the eleven remain unresolved at the size they were run,
-    and the table above says which and what each would need.
+    written down. The table marks three of the eleven unresolved at the size they were
+    run and says what each would need. Finding 5's 2-shot row makes four, counted at 600.
 
 - **"8 shots beats 0 shots" was bought, and the claim died.** This table used to say
   it needed n≈600, an order of magnitude more than the 30 it was measured at. We ran
@@ -790,9 +795,11 @@ range and both were already declined on other grounds:
 [finding 5](#5-in-context-learning-does-not-close-the-gap)'s shot-count ordering, and
 the six-model ordering in
 [finding 3b](#3b-over-escalation-is-universal-and-scale-does-not-fix-it), which the
-text refuses to present as a ranking. The claims this project does make -- recall
-exactly 1.000 in every model, a fleet inheriting its teacher's error rate to within
-0.020, a consensus cliff from 1.000 to 0.660 -- are all far outside that band.
+text refuses to present as a ranking. Two claims this project does make -- recall
+exactly 1.000 in every model, and a consensus cliff from 1.000 to 0.660 -- are far
+outside that band. [Finding 10](#10-a-fleet-learns-its-analysts-standard-not-the-worlds)'s
+inheritance to within 0.020 is inside it, and is smaller than the 0.025 that one
+condition moved between runs C and D.
 
 !!! note "What would settle it, and what is queued"
     Two runs bound nothing even when they are controlled, and these were not. Two
@@ -960,8 +967,8 @@ one failed asks the learner to fix an error it cannot locate. That axis exists
 because the output is governed; a preference over ungoverned text has nothing
 corresponding to it.
 
-**The disclosure boundary moves, but only by an authority, and the toll is half the
-stream.** This paragraph replaces one that was wrong, and the correction is the most
+**The disclosure boundary moves, but only by an authority, and the toll is about two
+thirds of the stream.** This paragraph replaces one that was wrong, and the correction is the most
 useful thing in this finding.
 
 Of the 40 proposals, 26 carry a compartment the aggregator is not cleared for. No
@@ -1084,9 +1091,9 @@ is not even correlated with it.
 !!! warning "What this does not measure"
     Target accuracy is a property of the review stream, not of a model trained on
     it. Whether a learner reproduces the reviewer's standard, or is pulled toward
-    the world's rule by its own prior, is the open experiment: an adapter trained
-    on each reviewer's targets and evaluated against **both** the world and the
-    teacher. That is a GPU job and it has not been run. The reviewers here remain
+    the world's rule by its own prior, needs an adapter trained on each reviewer's
+    targets and evaluated against **both** the world and the teacher. That is
+    [finding 10](#10-a-fleet-learns-its-analysts-standard-not-the-worlds). The reviewers here remain
     parameterised decision procedures, so every row bounds a mechanism and
     estimates no population.
 
@@ -1166,7 +1173,7 @@ systematically wrong and that no amount of carefulness repairs it. Neither said 
 a *model* does with such targets. This does.
 
 Four LoRA adapters on Qwen2.5-3B-Instruct, A100-40GB, 1,140 training tuples each,
-identical except for who labelled them. Every adapter is scored twice on the same 60
+identical except for who labelled them. Every adapter is scored twice on the same 600
 held-out tasks and the same decode: once against the world, once against **its own
 teacher's answers**.
 
@@ -1203,24 +1210,26 @@ world on 0.897 while matching the teacher on only 0.782. It tracks the underlyin
 more closely than the teacher that taught it. Given a consistent wrong rule instead,
 the adapter became that rule.
 
-!!! success "Bought and confirmed 2026-08-01"
+!!! warning "Bought 2026-08-01, corrected 2026-12-23: the margin was the wrong subtraction"
     This was the one claim here the [power analysis](#what-these-sizes-can-resolve)
-    priced as unresolvable at the size it was run. At 60 tasks the gap between the
-    careless adapter and its teacher was 0.083 against a minimum detectable 0.233, and
-    this section said so and declined to claim a margin.
+    priced as unresolvable at 60 tasks, so it was run again at 600. This box then quoted
+    0.083 at 60 tasks and 0.115 at 600 as the careless adapter's lead over its teacher.
+    Those are the distance between the adapter's own two scores, against the world and
+    against its teacher's answers. The lead is the adapter's score against the world
+    minus the teacher's.
 
-    Remeasured at 600 the gap **widened to 0.115**, against a difference half-width of
-    0.042, so it now resolves. Both figures score one decode against two references
-    over the same evaluation set, which makes the real test paired and therefore
-    tighter than the independent one quoted. The direction reported at 60 tasks was
-    right, and the margin is now measured rather than declined.
+    In the run tabled above that is 0.8967 against 0.8553, a gap of **0.041**. The
+    half-width on the difference is 0.032 (600 tasks for the adapter, 1,140 targets for
+    the teacher), so the direction holds.
 
-    Worth stating alongside [finding 5](#5-in-context-learning-does-not-close-the-gap),
-    where the same purchase destroyed the claim. The power table is not a retraction
-    machine; it prices claims, and the prices come back both ways.
+    The power table's row comes from another run of the same policy, `t3s0.15` in the
+    [24-teacher grid](#at-fleet-scale-24-teachers-both-axes-crossed): 0.923 against
+    0.864, a gap of 0.059. The table uses a stricter rule, 0.075 at this size, and marks
+    it unresolved. The 0.041 here would not pass that rule either. So the sign is
+    supported in both runs, and the size of the lead is not settled.
 
 So the two error types finding 8 separated at the level of the target stream stay
-separated after training. Carelessness is partly repaired by learning, by nearly four
+separated after training. Carelessness is partly repaired by learning, by about four
 points. **Wrongness is preserved by it** to within two points, which is the more
 unsettling half of the result: there is no dilution, no regression toward the model's
 prior, and nothing in the training signal that notices the rule is wrong.
@@ -1266,9 +1275,9 @@ Accuracy on 600 held-out tasks, 1740 training tuples per adapter. The last colum
 
 Both conclusions hold on a corpus with zero overlap. The systematically wrong teachers
 are still tracked closely, now within about one point rather than two, and
-the careless teacher is still the only one improved upon: 0.948 against its teacher's
-0.823, a gap of 0.125 against a difference half-width of 0.038, resolved on its own
-terms.
+the careless teacher is still the only one clearly improved upon: its adapter matches
+the world on 0.9483 where the teacher's own targets match it on 0.8575, a gap of 0.091
+against a difference half-width of 0.025.
 
 !!! warning "Do not read the two tables as a controlled comparison"
     The cross-corpus run trained on **1,740** tuples where the same-corpus run trained

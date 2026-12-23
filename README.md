@@ -281,8 +281,9 @@ make teacher-fleet      # whether adapters inherit their teachers, across 24 of 
 7. **The authority of record.** Done, and it is the mechanism step 3 owed. An
    exogenous label breaks the relabelling degeneracy no estimator escapes from the data
    alone. Finding 19 prices it, and the price is a second threshold rather than a rate:
-   a median of 12 audited items in 200 repairs a bare majority, 80 repair six of nine,
-   150 repair seven. A partial budget is briefly *worse* than none.
+   across eight corpora the median price is 5 to 80 audited items in 200 for a bare
+   majority, 80 to 120 for six of nine and 120 to 180 for seven, which one corpus never
+   reached. A partial budget is briefly *worse* than none.
 
 8. **Which items to rule on.** Done, and it refuted the prediction written into the
    script before the run. Finding 20 compares four deployable selection policies
