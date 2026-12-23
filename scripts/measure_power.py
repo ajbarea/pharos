@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """What each evaluation size can and cannot resolve.
 
-Every model-dependent finding here runs at 24 to 60 tasks. Whether that is too
+Model-dependent findings here run at anywhere from 24 to 600 tasks. Whether that is too
 small has no single answer: it depends entirely on the size of the effect the
 finding claims, and this repository's findings claim effects that differ by an order
 of magnitude. So rather than argue the question, this computes it.

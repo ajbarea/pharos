@@ -12,13 +12,14 @@ re-reading of measurements that exist. Two claims in the paper depend on it and 
 previously asserted without one:
 
 - *No model clears the majority floor.* An interval says whether that survives 40
-  tasks, or whether the sweep merely failed to detect a model that does.
+  tasks, or whether the sweep merely failed to detect a model that does. On the
+  corrected corpus two models do clear it, so finding 3b withdrew this one.
 - *We claim no ordering between models.* That was stated as a judgement about noise.
   Overlapping intervals make it a measurement.
 
 These artifacts are single-pass, so the interval is between-task only. Finding 9
-measured this decode at zero self-disagreement in thirty tasks, so the missing
-within-task term is small here -- unlike the reasoning conditions, where it is not.
+repeated a whole sweep and found no task that changed in thirty, so the missing
+within-task term is expected to be small here.
 
     python scripts/compare_models.py
 """

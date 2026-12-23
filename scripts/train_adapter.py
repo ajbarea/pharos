@@ -13,16 +13,16 @@ was never stated to it. The rule is a fixed conjunction of three facts out of fi
 so it is learnable in principle; whether it is learnable from this signal, at this
 scale, is the measurement.
 
-**What it does not answer.** The design learns from an analyst's accept, revise, and
-reject decisions. Those are Pharos build-order step 3 and do not exist yet. This
-trains on clean definitional labels instead, which is a strictly easier problem. A
-negative result here would therefore be strong evidence against the premise; a
-positive result is necessary but not sufficient for it.
+**What it does not answer by default.** The design learns from an analyst's accept,
+revise, and reject decisions. Without `--reviewer` this trains on clean definitional
+labels instead, which is a strictly easier problem. A negative result there would be
+strong evidence against the premise; a positive result is necessary but not sufficient
+for it. With `--reviewer` the targets are a simulated reviewer's, which is finding 10.
 
 Three things keep the comparison honest.
 
 **The prompt is byte-identical to the one finding 5 used.** `INSTRUCTION_NO_RULE`
-and the report formatting are imported from `measure_rule_learnability`, not
+and the report formatting are imported from `pharos.prompting`, not
 reimplemented, so a difference in score cannot be a difference in prompt.
 
 **The split is by event, and events are disjoint.** One task per event, so an index

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Surface baselines at full precision, so two machines can be compared exactly.
 
-The README claims the gate produces bit-identical surface baselines on a WSL laptop and
-on an RHEL 9 cluster node with a different CPU count, kernel, and libc, and says the
-property is the claim while the values move whenever the generator does. A claim of
+The README once claimed the gate produces bit-identical surface baselines on a WSL
+laptop and on an RHEL 9 cluster node with a different CPU count, kernel, and libc. This
+script refuted it: the corpus is bit-identical and 2 of 7 baselines are not. A claim of
 bit-identity cannot be checked against rounded output: 0.6378 on two machines is
 consistent with a difference in the eleventh decimal, which is exactly the kind of
 difference a different BLAS or a different core count produces.

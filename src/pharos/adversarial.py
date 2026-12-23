@@ -1,6 +1,6 @@
-"""Adversarial input perturbation module for Pharos.
+"""Perturbations of a triage task's report text that keep its ground truth.
 
-Provides perturbation engines for stress-testing model triage & scoring resilience.
+Nothing here calls a model. Whether a verdict survives a perturbation is not measured yet.
 """
 
 from __future__ import annotations

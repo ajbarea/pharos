@@ -7,7 +7,7 @@ federated half of the design is dead and the system reduces to local learning.
 
 Labels come from content provenance rather than ablation, for reasons measured in
 `measure_label_fidelity.py`: leave-one-out attribution misses corroborated
-sources and mislabels half of all turns in the under-restrictive direction.
+sources, so some turns get a label that under-protects them (4 of 40 in finding 1).
 Provenance labelling is conservative by construction, so this script asks what
 that conservatism costs.
 

@@ -107,8 +107,8 @@ def _models(*, as_json: bool) -> int:
     """List the registry, annotated with what the local backend actually has.
 
     `verified` means the model has answered a Pharos task, not that it looks
-    suitable. The distinction is the point: every published Pharos number so far
-    came from one model, and a list that blurs tested with untested would hide that.
+    suitable. The distinction is the point: a list that blurs tested with untested
+    would let a reader assume a model was measured when nobody has run it.
     """
     rows = catalog()
     if as_json:
