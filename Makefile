@@ -1,4 +1,4 @@
-.PHONY: help setup lint test gate results review sweep power linkage consensus tagged edge budget correlated difficulty secure authority audit blindspot channel-bias selective-risk error-shape fleet-sensitivity teacher-fleet logcheck docs-tables explorer explorer-check ci
+.PHONY: help setup lint zizmor actionlint test gate results review sweep power linkage consensus tagged edge budget correlated difficulty secure authority audit blindspot channel-bias selective-risk error-shape fleet-sensitivity teacher-fleet logcheck docs-tables explorer explorer-check ci
 
 help:                      ## Show available targets
 	@grep -E '^[a-z-]+:.*?##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
@@ -11,6 +11,12 @@ lint:                      ## ruff format --check, ruff check, ty
 	uv run ruff format --check .
 	uv run ruff check .
 	uv run ty check
+
+zizmor:                    ## Security scan of .github/workflows/ (online audits need GH_TOKEN)
+	uv run zizmor .github/workflows/
+
+actionlint:                ## Check the syntax of .github/workflows/
+	uv run actionlint
 
 test:                      ## Run the test suite with coverage
 	uv run pytest --cov=pharos --cov=scripts --cov-branch --cov-report=term-missing --cov-fail-under=92
@@ -173,6 +179,8 @@ ci:                        ## Run every CI gate in order, exactly as the workflo
 	uv run ruff format --check .
 	uv run ruff check .
 	uv run ty check
+	uv run zizmor .github/workflows/
+	uv run actionlint
 	uv run pytest -m "not slow and not browser" --cov=pharos --cov=scripts --cov-branch --cov-report=term-missing --cov-fail-under=92
 	# After the suite, matching `ci.yml`: a CVE in a transitive dependency must not mask a
 	# real test failure. The only step here that reaches the network.
