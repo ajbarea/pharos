@@ -30,7 +30,7 @@ train = [
     # 5.0 floors the merged `warmup_steps`, which accepts a fraction of total steps
     # where 4.x had a separate `warmup_ratio`. On 4.x the float we pass truncates to
     # zero and the run trains with no warmup while looking identical.
-    "transformers>=5.27.0",
+    "transformers>=5.27.1",
     "accelerate>=1.16.0",
     "datasets>=5.2.0",
 ]
@@ -52,8 +52,8 @@ croissant = [
 # The explorer web UI. Optional so the core install stays at numpy, scikit-learn,
 # and OpenTelemetry; the corpus and the gate never need a web server.
 ui = [
-    "fastapi>=0.167.0",
-    "uvicorn>=0.56.0",
+    "fastapi>=0.168.1",
+    "uvicorn>=0.58.0",
     # FastAPI TestClient backend. starlette deprecates plain httpx in favour of httpx2.
     "httpx2>=2.18.1",
 ]
@@ -61,14 +61,14 @@ ui = [
 # the explorer's server dependencies do not pull a browser driver. The browser itself is
 # not a Python package: `uv run playwright install chromium`.
 browser = [
-    "playwright>=1.65.3",
+    "playwright>=1.66.0",
 ]
 dev = [
     "pytest>=9.2.0",
     "pytest-cov>=6.0",
     "ruff>=0.17.7",
     "ty>=1.5,<1.6",
-    "hypothesis>=6.170.40",
+    "hypothesis>=6.177.0",
     # Present in dev so the telemetry path is genuinely exercised by the suite rather
     # than pragma-excluded from it.
     "opentelemetry-api>=1.46.1",
@@ -87,7 +87,7 @@ dev = [
     # It was already installed, transitively through zensical, which is not the same as
     # being available: a test that rests on someone else's dependency breaks on a bump
     # that has nothing to do with it.
-    "pyyaml>=6.0.4",
+    "pyyaml>=6.0.5",
 ]
 
 [build-system]
