@@ -1462,8 +1462,8 @@ is large enough to populate every compartment cell, which the saturation grid pu
 | 400 | 1 | 0.205 |
 
 Two consequences. The headline runs at 200 events, above saturation, so it measures
-the lattice rather than a draw. And every small corpus **understates** the leak rather
-than overstating it, which is the safe direction but means a short run cannot be
+the lattice rather than a draw. And a small corpus **understates** the leak or
+matches it, and never overstates it, which is the safe direction but means a short run cannot be
 quoted as reassurance. It also settles which uncertainty belongs on the number: the
 interval is over the fleet, because the fleet is the only thing being sampled.
 
