@@ -95,7 +95,7 @@ and the obvious readings -- hung network call, deadlock, undersized machine -- w
 all wrong.
 
 Every job script that computes exports `OMP_NUM_THREADS` and its siblings from
-`SLURM_CPUS_PER_TASK`, and every run logs the mismatch itself rather than leaving you
+`SLURM_CPUS_PER_TASK`, and the gate and adapter runs log the mismatch rather than leaving you
 to infer it from a stopwatch:
 
 ```json

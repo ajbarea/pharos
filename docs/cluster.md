@@ -57,7 +57,7 @@ Slurm cgroups restrict `--cpus-per-task` (e.g., 8 cores allocated on a 96-core n
 ```
 
 !!! warning "Fixing Thread Mismatches"
-    Every Pharos job that computes exports `OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK` (`prefetch-models.sbatch` only downloads), and every measurement logs a thread mismatch on launch.
+    Every Pharos job that computes exports `OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK` (`prefetch-models.sbatch` only downloads), and the gate and the adapter runs log a thread mismatch on launch.
 
 ### ⚠️ Trap 2: Session-Bound Interactive Jobs
 
