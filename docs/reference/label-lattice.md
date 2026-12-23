@@ -95,13 +95,13 @@ shared_eligible(label, release_ceiling, policy)
 
 ## The Load-Bearing Impact of `drop_compartments`
 
-Across 40 triage turns with an average of 1.98 compartments per report:
+Across 40 triage turns with an average of 1.875 compartments per turn:
 
 | Policy Configuration | FREETEXT | SPAN | SCALAR | ENUM |
 | :--- | :---: | :---: | :---: | :---: |
-| **Keep Compartments** (Fail-Closed Default) | 0–50% | 0–50% | 0–50% | 0–50% |
-| **Drop Compartments** (Low-Capacity Release) | 0–50% | 0–50% | **100%** | **100%** |
+| **Keep Compartments** (Fail-Closed Default) | 0–52.5% | 0–52.5% | 0–52.5% | 0–52.5% |
+| **Drop Compartments** (Low-Capacity Release) | 0–52.5% | 0–52.5% | **100%** | **100%** |
 
 !!! summary "Federation Consequence"
-    Keeping compartments limits federation eligibility to **0–50%**. Dropping compartments for low-capacity verdicts permits **100% federation** of structured outputs while keeping prose restricted.
+    Keeping compartments limits federation eligibility to **0–52.5%**. Dropping compartments for low-capacity verdicts permits **100% federation** of structured outputs while keeping prose restricted.
 

@@ -1,6 +1,6 @@
 # Governance: fleets, the aggregator's view, and what may act on it
 
-`pharos.governance` is the kit findings 18 through 29 are measured with: a fleet of
+`pharos.governance` is the kit findings 18 through 30 are measured with: a fleet of
 simulated analysts, the aggregate a server actually holds, the rules that may select or
 withhold from it, and the statistics that read its shape.
 

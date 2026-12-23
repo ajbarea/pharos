@@ -1,6 +1,6 @@
 """The governance kit: fleets, the aggregator's view, selection, abstention, and shape.
 
-Findings 18 through 29 are measurements over a small set of shared objects -- a fleet of
+Findings 18 through 30 are measurements over a small set of shared objects -- a fleet of
 simulated analysts, the aggregate a server actually holds, a selection rule, a decision to
 withhold, and a statistic over vote dispersion. Those objects were defined inside the
 measurement scripts and imported between them: thirty-four names crossed script

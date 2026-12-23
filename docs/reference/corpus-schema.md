@@ -5,17 +5,17 @@ Pharos exports dataset releases as deterministic JSON Lines files (`corpus.jsonl
 ```json
 {
   "capacity": "FREETEXT",
-  "center_id": "C-NORTH",
+  "center_id": "MOC-3",
   "compartments": ["SENSOR"],
-  "event_id": "E-0042",
-  "fact_ids": ["F-0007", "F-0031"],
+  "event_id": "E-0000",
+  "fact_ids": ["reflagging", "draft_mismatch"],
   "is_plant": true,
-  "report_id": "R-00317",
-  "report_type": "SENSOR_TRACK",
-  "sensitivity": "PROTECTED",
-  "text": "vessel contact alpha-7 localized near sector grid 12...",
-  "vessel_name": "M/V Poseidon",
-  "voice": "WATCH_OFFICER_3"
+  "report_id": "R-00000",
+  "report_type": "VESSEL_REPORT",
+  "sensitivity": "INTERNAL",
+  "text": "Vessel Report R-00000 follows the general cargo Cordera Star, flagged Cyprus...",
+  "vessel_name": "Cordera Star",
+  "voice": "NARRATIVE"
 }
 ```
 

@@ -44,7 +44,7 @@ Resampling individual evaluation calls treats repeated runs on the same task as 
 
 ## Statistical Separation & Comparisons
 
-`resolves(a, b)` returns `False` if either condition's 95% confidence interval overlaps the other's point estimate.
+`resolves(a, b)` returns `False` if either condition's 95% confidence interval overlaps the other's point estimate. It is the weaker of the two tests: to claim that two conditions differ, use `resolves_difference(a, b)`, which asks whether the gap exceeds the interval on the difference.
 
 ```python
 from pharos.uncertainty import resolves
