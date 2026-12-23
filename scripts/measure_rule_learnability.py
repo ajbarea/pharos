@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Can the decision rule be learned from labelled examples alone?
 
-This is the project's load-bearing premise, reduced to something measurable tonight.
+This is the project's load-bearing premise, reduced to something cheap to measure.
 The design claims a fleet learns analytic craft from an analyst's accept, revise, and
 reject decisions. Withholding the rule from the prompt and supplying labelled
 examples instead is the same question in a cheaper form: if examples cannot teach the

@@ -173,8 +173,6 @@ ci:                        ## Run every CI gate in order, exactly as the workflo
 	# Telemetry is a core dependency, so this is not an "is it installed" check. With the
 	# SDK present and no collector configured, configure() must report inactive and the
 	# run proceed unchanged: telemetry may never alter a measurement, only report one.
-	# Present in `ci.yml` and absent here until now, which is the drift this target's own
-	# promise forbids.
 	uv run python -c "from pharos import telemetry; assert telemetry.configure() is False"
 	uv run ruff format --check .
 	uv run ruff check .

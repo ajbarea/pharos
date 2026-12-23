@@ -1,7 +1,6 @@
 """Plant registry module for Pharos.
 
-Formalizes the definition of planted intelligence facts and signals, moving away from
-scattered hardcoded tuples.
+Defines the planted facts and the surface terms that can express each one.
 """
 
 from __future__ import annotations

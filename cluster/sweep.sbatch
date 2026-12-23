@@ -16,8 +16,8 @@
 # sporc-gpu on x86_64 Skylake (a100) and Sapphire Rapids (h100) nodes. The
 # `grace` partition and the aarch64 nodes referenced in older notes are gone.
 #
-# Why this job exists: every Pharos measurement to date used one model
-# (qwen2.5:7b-instruct), so every finding is a single-model result. The local 8 GB
+# Why this job exists: a finding measured on one model (qwen2.5:7b-instruct) may be a
+# fact about that model, and finding 3b needed more than one. The local 8 GB
 # card covers up to about 8 B, which is enough to vary family but not size class.
 # The A100 is what makes 14 B and above reachable, which is the part that turns
 # "we tried a model" into "we varied the model".

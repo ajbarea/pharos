@@ -2,7 +2,7 @@
 
 Pharos was measured against a single model for its first several findings, which
 capped what any of them could mean. The fix was to make switching models trivial
-rather than to hope nobody noticed, and this module is that switch. Five models
+rather than to hope nobody noticed, and this module is that switch. Six models
 across three families have now run the triage benchmark; the sweep that did it is
 `scripts/sweep_models.sh`.
 

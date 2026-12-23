@@ -33,7 +33,7 @@ ratifies it with full confidence.
 Needs no model and no network. Reviewers are parameterised policies and their
 verdicts are deterministic given a seed, so this reproduces exactly and runs in CI.
 
-    uv run python scripts/measure_consensus_reliability.py --out results/consensus.json
+    uv run python scripts/measure_consensus_reliability.py --out results/consensus_reliability.json
 """
 
 import argparse

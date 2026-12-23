@@ -1,7 +1,7 @@
 """A minimal explorer, so Pharos can be understood without reading Pharos.
 
 The corpus, the lattice, and the gate are the three things a newcomer has to
-grasp, and all three are currently only reachable through Python. This serves them
+grasp, and without this all three are only reachable through Python. This serves them
 over HTTP behind one self-contained page: pick a seed, look at labelled reports,
 ask whether one label dominates another, and run a triage task against a model you
 choose from a dropdown.

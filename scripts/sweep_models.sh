@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Run the triage benchmark across every installed registry model.
 #
-# Every Pharos finding to date used one model, so every finding is a single-model
-# result. This is the cheapest way to stop that being true: triage generates eight
-# tokens per task, so a whole model costs a couple of minutes rather than an hour.
+# A finding measured on one model may be a fact about that model. This is the cheapest
+# way to check, and finding 3b comes from it: triage generates eight tokens per task,
+# so a whole model costs a couple of minutes rather than an hour.
 #
 # Models are stopped between runs on purpose. Ollama sizes GPU offload once, at load
 # time, and keeps that split for the life of the loaded model; loading a second model

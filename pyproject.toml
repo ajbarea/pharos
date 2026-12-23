@@ -44,8 +44,8 @@ external = [
 
 [dependency-groups]
 # The official MLCommons validator. Kept out of `dev` because it pulls pandas and
-# ~24 packages, and the suite must stay fast for the common case; CI runs it as
-# its own job so the Croissant record is machine-checked rather than eyeballed.
+# ~24 packages, and the suite must stay fast for the common case; CI installs it
+# with `--all-groups` so the Croissant record is machine-checked rather than eyeballed.
 croissant = [
     "mlcroissant>=1.1.1",
 ]
@@ -69,8 +69,8 @@ dev = [
     "ruff>=0.17.7",
     "ty>=1.5,<1.6",
     "hypothesis>=6.170.40",
-    # Present in dev so the optional telemetry path is genuinely exercised by the
-    # suite rather than pragma-excluded from it.
+    # Present in dev so the telemetry path is genuinely exercised by the suite rather
+    # than pragma-excluded from it.
     "opentelemetry-api>=1.46.1",
     "opentelemetry-sdk>=1.30",
     "opentelemetry-exporter-otlp-proto-http>=1.45.2",
@@ -226,10 +226,9 @@ unsound-assignment = "ignore"
 # restate that, and `is not None` would change what the measurement scripts report.
 truthiness-test-of-none-union = "ignore"
 
-# The OpenTelemetry packages live in an optional extra and are deliberately absent
-# from the default environment, since Pharos must run offline with no collector.
-# Their imports are guarded by try/except ImportError at the only site that uses
-# them, so an unresolved import there is the intended state rather than a defect.
+# Telemetry may never stop a run, so the only site that imports the OpenTelemetry
+# packages guards them with try/except ImportError. An unresolved import there is a
+# case the code handles rather than a defect.
 [[tool.ty.overrides]]
 include = ["src/pharos/telemetry.py"]
 

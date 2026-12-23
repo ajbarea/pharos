@@ -39,7 +39,7 @@ the sampling error that wrecked the first attempt.
 
 Needs no model and no network.
 
-    uv run python scripts/measure_correlated_fleets.py --out results/correlated.json
+    uv run python scripts/measure_correlated_fleets.py --out results/correlated_fleets.json
 """
 
 import argparse

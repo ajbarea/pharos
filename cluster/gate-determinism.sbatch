@@ -9,13 +9,11 @@
 #SBATCH --output=cluster/logs/%x-%j.out
 #SBATCH --error=cluster/logs/%x-%j.err
 #
-# The cluster half of the bit-identity claim.
+# The cluster half of the cross-machine check.
 #
-# The README says the gate produces bit-identical surface baselines on a WSL laptop and
-# on an RHEL 9 cluster node with a different CPU count, kernel and libc, and that the
-# property is the claim while the values move whenever the generator does. That makes it
-# a check that has to be redone after every generator change, and it was carrying an
-# admission that it had not been: "last run on the previous corpus and owed a repeat".
+# The corpus is bit-identical on a WSL laptop and an RHEL 9 cluster node; the surface
+# baselines are not quite, on 2 of 7 seeds. Both facts depend on the generator, so the
+# check has to be redone after every generator change.
 #
 # This exists so the repeat is one command rather than an improvisation. Run the same
 # script on the laptop, sync this artifact back, and diff them:
@@ -25,9 +23,8 @@
 #   uv run python scripts/measure_gate_determinism.py --compare \
 #       results/gate_determinism.json results/gate_determinism-cluster.json
 #
-# `--compare` refuses when the two artifacts name different commits, because the
-# generator defines the corpus and two commits measure two corpora: a difference would
-# then say nothing about the machines, which is the only thing being asked.
+# `--compare` refuses when the two artifacts carry different corpus digests: a difference
+# would then say nothing about the machines, which is the only thing being asked.
 #
 # No GPU, deliberately. The gate is deterministic and model-free -- generation, the
 # label lattice, the surface probes and the permutation null are all CPU. Holding an

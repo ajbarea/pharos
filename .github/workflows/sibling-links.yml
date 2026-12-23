@@ -72,7 +72,7 @@ jobs:
       # that silently produced nothing, and a green tick over "1 skipped" would leave the
       # exemption unverified in the one place built to verify it.
       #
-      # `--no-cov` is belt and braces, not a fix: `addopts` is `-q` alone and no
+      # `--no-cov` is belt and braces, not a fix: `addopts` is `-q -ra` and no
       # `fail_under` is configured, so the floor arms only where `--cov-fail-under` is
       # passed, which is the Makefile and `ci.yml`. Kept so that adding coverage to
       # `addopts` later cannot fail this job over one test. `-rs` so a skip that does slip
