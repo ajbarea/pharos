@@ -118,6 +118,7 @@ def test_a_missing_digest_reports_cannot_tell_not_a_difference(tmp_path, capsys)
     assert _module().compare(left, right) == 2
     err = capsys.readouterr().err
     assert "predates the corpus digest" in err
+    assert "no corpus_sha256 in: " in err, "a refusal names the artifact and the seeds"
     assert "corpora differ" not in err, "an absent digest is not evidence of a difference"
 
 

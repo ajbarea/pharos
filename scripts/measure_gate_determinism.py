@@ -103,10 +103,17 @@ def compare(left: Path, right: Path) -> int:
     # remedies, and testing them in the other order reports the second for the first: one
     # artifact carrying a digest against one that does not compares a string to None,
     # which is unequal, which reads as a corpus difference nobody can act on.
-    if not all("corpus_sha256" in v for v in (*a["baselines"].values(), *b["baselines"].values())):
+    undigested = [
+        f"{path} seed {seed}"
+        for path, artifact in ((left, a), (right, b))
+        for seed, row in artifact["baselines"].items()
+        if "corpus_sha256" not in row
+    ]
+    if undigested:
         print(
             "refusing to compare: an artifact predates the corpus digest, so whether the\n"
-            "  two machines scored the same corpus cannot be established. Regenerate both.",
+            "  two machines scored the same corpus cannot be established. Regenerate both.\n"
+            f"  no corpus_sha256 in: {', '.join(undigested)}",
             file=sys.stderr,
         )
         return 2
