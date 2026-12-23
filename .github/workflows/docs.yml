@@ -119,6 +119,10 @@ jobs:
           MERMAID_SVG_REQUIRED: "1"
         run: uv run python -m zensical build --clean
 
+      # Drops drawings this build did not use, so the cache saved above does not grow.
+      - name: Prune Mermaid cache
+        run: python3 docs_hooks/prune_cache.py
+
       - name: Configure Pages
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

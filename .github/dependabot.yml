@@ -1,4 +1,6 @@
 version: 2
+# npm is skipped on purpose: docs_hooks/package.json is synced from techne, whose own
+# Dependabot updates it.
 updates:
   - package-ecosystem: github-actions
     directory: "/"
