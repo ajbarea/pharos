@@ -16,6 +16,7 @@ Shared by every sister docs site; the canonical copy is in techne
 import re
 import tomllib
 import types
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -113,11 +114,9 @@ def _same_fence(default: dict[str, Any], fence: dict[str, Any]) -> bool:
     return mine == theirs or {mine, theirs} <= SAME_FORMAT
 
 
-def _fences(config: object) -> list[dict[str, Any]]:
-    """An extension config's custom fences; each one must be a table."""
-    fences = config.get("custom_fences", []) if isinstance(config, dict) else []
-    assert isinstance(fences, list) and all(isinstance(f, dict) for f in fences), fences
-    return [f for f in fences if isinstance(f, dict)]
+def _default_extensions() -> Mapping[str, Mapping[str, Any]]:
+    """Zensical's default extensions and their settings; skips when zensical is absent."""
+    return pytest.importorskip("zensical.config").DEFAULT_MARKDOWN_EXTENSIONS
 
 
 def test_restated_extensions_keep_zensicals_defaults() -> None:
@@ -126,7 +125,7 @@ def test_restated_extensions_keep_zensicals_defaults() -> None:
     project = tomllib.loads((ROOT / "zensical.toml").read_text())["project"]
     if "markdown_extensions" not in project:
         return  # Zensical's own defaults apply
-    defaults = pytest.importorskip("zensical.config").DEFAULT_MARKDOWN_EXTENSIONS
+    defaults = _default_extensions()
     table = _extensions(project["markdown_extensions"])
     for name, config in defaults.items():
         found, mine = _lookup(table, name)
@@ -134,8 +133,8 @@ def test_restated_extensions_keep_zensicals_defaults() -> None:
         mine = mine if isinstance(mine, dict) else {}
         missing = sorted(set(config or {}) - set(mine))
         assert not missing, f"zensical.toml's {name} leaves out Zensical's default {missing}"
-        for fence in _fences(config):
-            assert any(_same_fence(fence, f) for f in _fences(mine)), (
+        for fence in (config or {}).get("custom_fences", []):
+            assert any(_same_fence(fence, f) for f in mine.get("custom_fences", [])), (
                 f"zensical.toml's {name} drops Zensical's {fence.get('name')} fence or changes "
                 "its formatter"
             )

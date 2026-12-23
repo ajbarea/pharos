@@ -41,7 +41,7 @@ Formal Partial Order Algebra over **Sensitivity Levels** (`OPEN` < `INTERNAL` < 
 
 <div class="docs-card" markdown>
 ### 🎯 Permutation Shortcut Gate
-Adversarial surface feature detector verifying that dataset class labels cannot be predicted by surface tells (sentence length, digit count, timestamp width) without reading narrative content (*z* < 2.0 null threshold).
+Surface feature probe measuring how well class labels can be predicted by surface tells (sentence length, digit count, timestamp presence) without reading narrative content. A corpus passes when that baseline is at most 0.72 and a permutation null was computed beside it.
 </div>
 
 <div class="docs-card" markdown>

@@ -31,7 +31,7 @@ plausibly drives both.
 
 Needs no model and no network.
 
-    uv run python scripts/measure_tagged_aggregation.py --out results/tagged.json
+    uv run python scripts/measure_tagged_aggregation.py --out results/tagged_aggregation.json
 """
 
 import argparse

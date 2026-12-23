@@ -42,7 +42,7 @@ class DecisionRecord:
     provenance_stamp: dict[str, Any] = field(default_factory=dict)
 
     def digest(self) -> str:
-        """SHA-256 cryptographic hash of the record's payload for chain integrity."""
+        """SHA-256 of this record's payload. Records are not linked to each other."""
         payload = json.dumps(asdict(self), sort_keys=True, ensure_ascii=False)
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 

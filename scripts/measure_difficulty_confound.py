@@ -28,7 +28,7 @@ non-zero if one of them stops converging in either estimator.
 
 Needs no model and no network.
 
-    uv run python scripts/measure_difficulty_confound.py --out results/difficulty.json
+    uv run python scripts/measure_difficulty_confound.py --out results/difficulty_confound.json
 """
 
 import argparse

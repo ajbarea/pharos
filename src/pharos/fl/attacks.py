@@ -1,7 +1,6 @@
 """Byzantine attack primitives, for exercising the aggregation rules.
 
-Round-level attack simulations: sign-flipping, IPM (Inner Product Manipulation),
-Gaussian noise injection, and Sybil client injection.
+Two attacks on one client's weights: sign flipping and Gaussian noise.
 """
 
 from __future__ import annotations

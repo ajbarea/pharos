@@ -10,10 +10,9 @@ So this makes reading them one command. It runs every measurement that needs no 
 and no network, groups the structured events by level, and prints warnings in full
 because those are the ones that mean something is off.
 
-What "clean" looks like here is not silence. The warnings below are *expected*: three
-headline claims that their samples cannot resolve, one tagging scheme whose aggregate
-leak the per-analyst metric cannot see, and the consensus cliff. Each is a real finding
-that the code is correctly reporting. What would be suspicious is a warning that is not
+What "clean" looks like here is not silence. The warnings in `EXPECTED_WARNINGS` are
+*expected*, such as headline claims that their samples cannot resolve and the consensus
+cliff. Each is a real finding that the code is correctly reporting. What would be suspicious is a warning that is not
 on that list, or the disappearance of one that is.
 
     uv run python scripts/logcheck.py

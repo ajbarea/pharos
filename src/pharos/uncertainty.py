@@ -1,14 +1,14 @@
 """Intervals for scores whose measurement is itself noisy.
 
-Finding 9 established that a Pharos score taken under the reasoning decode moves
-when nothing changes: 10% of tasks disagree with themselves across identical calls
-at temperature 0. A single-pass number therefore has two error sources, and quoting
-it bare hides both.
+A single-pass number has two possible error sources, and quoting it bare hides both.
 
 - **Between-task.** The usual one. Some events are harder than others, and a
   different sample of 30 would score differently. Shrinks as tasks are added.
 - **Within-task.** Run-to-run instability on the *same* task. Does not shrink with
-  more tasks at all; only more runs per task reduce it.
+  more tasks at all; only more runs per task reduce it. Finding 9 first put this at
+  10% of tasks and then retracted it: repeating one prompt had measured a prefix cache
+  warming up. Finding 5's controlled replication still moved two of four conditions
+  between runs, so the term is kept.
 
 Reporting a binomial interval over `n` tasks accounts for the first and silently
 assumes the second is zero. That assumption is what this module removes.
@@ -164,7 +164,9 @@ def variance_split(trials: Iterable[Trial]) -> VarianceSplit:
 
     Within-task uses each task's own Bernoulli variance across its runs, averaged.
     A task answered identically every time contributes zero, which is the property
-    that makes the split readable: it is exactly the instability finding 9 measured.
+    that makes the split readable: a nonzero term means some task disagreed with itself.
+    Repeating one prompt back to back can produce that from a cache warming up, which is
+    what finding 9 turned out to have measured.
     """
     grouped = _by_task(trials)
     per_task = []

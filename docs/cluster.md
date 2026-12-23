@@ -57,7 +57,7 @@ Slurm cgroups restrict `--cpus-per-task` (e.g., 8 cores allocated on a 96-core n
 ```
 
 !!! warning "Fixing Thread Mismatches"
-    Every Pharos job automatically logs thread mismatch warnings on launch and exports `OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK`.
+    Every Pharos job that computes exports `OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK` (`prefetch-models.sbatch` only downloads), and the gate and the adapter runs log a thread mismatch on launch.
 
 ### ⚠️ Trap 2: Session-Bound Interactive Jobs
 
@@ -71,7 +71,7 @@ Interactive `srun` sessions or backgrounded `ollama pull` commands terminate if 
 ## Verified Cluster Achievements
 
 * ⚠️ **Cross-machine gate reproducibility**: repeated 2026-08-04 on the corrected corpus, and the earlier bit-for-bit claim did not survive. The *corpus* is bit-identical -- its SHA-256 agrees at every seed -- but 2 of 7 surface baselines differ, by 1.2e-05 and 6.5e-06, with numpy, scikit-learn, scipy and the BLAS at identical versions. The BLAS selects kernels by processor (AVX-512 on the Xeon, AVX2 on the Ryzen), changing reduction order inside the probe fit. No verdict moves: the gap to the 0.720 ceiling is ~4 orders of magnitude larger. Repeat it with `sbatch cluster/gate-determinism.sbatch` and `scripts/measure_gate_determinism.py --compare`.
-* ✅ **Gradient Learnability**: Validated on NVIDIA A100-PCIE-40GB (`torch 2.13.0+cu130`, `peft 0.20.0`). LoRA adapter fine-tuning moved triage F1 from **0.469 to 1.000**.
+* ✅ **Gradient Learnability**: Validated on NVIDIA A100-PCIE-40GB (`torch 2.13.0+cu130`, `peft 0.20.0`). LoRA adapter fine-tuning moved triage F1 from **0.537 to 1.000**.
 
 ---
 
@@ -86,5 +86,5 @@ Interactive `srun` sessions or backgrounded `ollama pull` commands terminate if 
     All model checkpoints and evaluation corpora used by Pharos are public. Unauthenticated downloads work, with rate-limit warnings.
 
 !!! info "Shared Filesystem Cache"
-    All cluster job scripts export `HF_HOME` pointing to shared home storage rather than transient node-local scratch, avoiding redundant weight downloads across nodes.
+    All cluster job scripts except the model-free `gate-determinism.sbatch` export `HF_HOME` pointing to shared home storage rather than transient node-local scratch, avoiding redundant weight downloads across nodes.
 

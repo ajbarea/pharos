@@ -3,8 +3,8 @@
 Finding 11 found the leak this module exists to close: a stream of individually
 approved contributions names the analyst who sent it, at 0.820 for the most highly
 cleared, from an attack that reads no content. Findings 12 and 13 then closed both
-ways of recovering per-contributor reliability *after* the fact. What was left open,
-and is stated as the open problem in the README, is the other direction: compute the
+ways of recovering per-contributor reliability *after* the fact. What was left open
+is the other direction: compute the
 estimate **under** aggregation, so the per-analyst stream the attack reads never
 exists.
 

@@ -195,4 +195,6 @@ def test_export_refuses_a_corpus_that_fails_its_own_gate(tmp_path, monkeypatch, 
     monkeypatch.setattr(cli, "build_manifest", unusable)
     assert main(["export", "--seed", "5", "--events", "120", "--out", str(tmp_path)]) == 1
     assert not (tmp_path / "corpus.jsonl").exists()
-    assert "refusing to export" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "refusing to export" in err
+    assert "must be at most 0.0" in err, "a refusal names the value it compared against"

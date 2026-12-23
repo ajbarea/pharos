@@ -1,8 +1,8 @@
-"""Differential Privacy (DP) Noise Injector for Shared LoRA Aggregation.
+"""L2 clipping plus Gaussian noise for weights about to be shared.
 
-Implements Differential Privacy mechanisms (Gaussian / Laplace noise with
-L2 clipping) to guarantee privacy budget (epsilon, delta) protection for shared
-adapters.
+One mechanism: clip the weight vector to `clip_norm`, then add Gaussian noise scaled by
+the classic (epsilon, delta) formula. It covers a single release and keeps no account
+of a budget spent over several rounds.
 """
 
 from __future__ import annotations

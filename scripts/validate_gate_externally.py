@@ -6,10 +6,9 @@ chance-level surface baseline*. An instance belongs to the positive class becaus
 carries certain content, so positives carry that content more often, so the content
 distribution differs by class, so any surface statistic correlated with it leaks.
 
-That argument is about content-defined labels in general, but it has only ever been
-measured on the corpus we wrote. That is thin support for a claim that broad, and it
-is exactly the kind of claim that is comfortable to believe and expensive to be wrong
-about. This runs the same probe against public datasets nobody here constructed.
+That argument is about content-defined labels in general, and a measurement on the
+corpus we wrote is thin support for a claim that broad. It is exactly the kind of claim
+that is comfortable to believe and expensive to be wrong about. This runs the same probe against public datasets nobody here constructed.
 
 **The sharpest case is an adversarially filtered dataset.** SWAG and HellaSwag were
 built by iteratively discarding examples a discriminator could solve, specifically to

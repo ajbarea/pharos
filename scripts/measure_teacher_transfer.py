@@ -21,12 +21,12 @@ different failure entirely.
 Telling them apart needs a teacher who is *wrong in a known direction* and a second
 scoring against that teacher's own answers. Both are what this adds.
 
-**Not yet run for publication, and finding 9 is why.** This uses the reasoning
-decode, which disagrees with itself on 10% of tasks across identical calls. The
-effect it looks for -- a shift in agreement with the teacher -- is plausibly of that
-size, so a single pass per condition cannot separate the two. It needs repeats and a
-reported spread before any number from it is quotable. The instrument is here; the
-measurement is not done.
+**Not yet run for publication.** Finding 5's controlled replication moved single
+conditions by up to 2.5 points between two runs of the same script. The effect this
+looks for -- a shift in agreement with the teacher -- may be of that size, so a single
+pass per condition cannot separate the two. It needs repeats and a reported spread
+before any number from it is quotable. The instrument is here; the measurement is not
+done.
 
 Runs against Ollama, one call per (teacher, shot count, task).
 

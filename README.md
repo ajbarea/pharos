@@ -236,15 +236,15 @@ make teacher-fleet      # whether adapters inherit their teachers, across 24 of 
    adapter inherits a wrong standard almost exactly and cannot inherit a teacher's
    noise, so a wrong analyst yields a wrong agent while a merely careless one is
    partly repaired by training. Which of the two a teacher makes decides the sign:
-   the correct standard is improved upon, the strictest is made worse. And fidelity
+   the correct standard is improved upon, the most wrong one is made worse. And fidelity
    to the teacher is not an acceptance criterion, because the adapter that reproduces
-   its teacher perfectly scores below answering "escalate" to everything.
+   its teacher perfectly scores below answering ROUTINE to everything.
    `pharos.analyst` supplies the reviewer as a specified policy, and finding 7 reports
    what a review stream is worth: not scarce, but carrying the reviewer's standard
    rather than the world's,
    so a reviewer who over-escalates teaches targets below the majority floor. The
    compartment ruling *is* movable, by an authority rather than by the reviewer, at a
-   cost of 52.5% of the stream.
+   cost of 65% of the stream.
 
 4. **Fleet-level disclosure.** Done, and it produced the result the testbed exists
    for. A per-item gate does not compose: an attack reading no content recovers an
@@ -281,8 +281,9 @@ make teacher-fleet      # whether adapters inherit their teachers, across 24 of 
 7. **The authority of record.** Done, and it is the mechanism step 3 owed. An
    exogenous label breaks the relabelling degeneracy no estimator escapes from the data
    alone. Finding 19 prices it, and the price is a second threshold rather than a rate:
-   5 audited items in 200 repair a bare majority, 100 repair six of nine, 150 repair
-   seven. A partial budget is briefly *worse* than none.
+   across eight corpora the median price is 5 to 80 audited items in 200 for a bare
+   majority, 80 to 120 for six of nine and 120 to 180 for seven, which one corpus never
+   reached. A partial budget is briefly *worse* than none.
 
 8. **Which items to rule on.** Done, and it refuted the prediction written into the
    script before the run. Finding 20 compares four deployable selection policies

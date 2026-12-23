@@ -47,6 +47,8 @@ sbatch cluster/gpu-probe.sbatch       # does the training stack run on this node
 PRE=$(sbatch --parsable cluster/prefetch-models.sbatch)
 sbatch --dependency=afterok:$PRE cluster/sweep.sbatch
 sbatch cluster/adapter.sbatch         # LoRA fine-tune + evaluate
+sbatch cluster/review-adapter.sbatch  # adapters trained on a reviewer's decisions
+sbatch cluster/gate-determinism.sbatch  # the cluster half of the cross-machine check
 ```
 
 `verify.sbatch` requests **no GPU** on purpose. Generation, the lattice, and the gate
@@ -92,8 +94,8 @@ verify job sat at the same byte of output for twenty minutes before this was fou
 and the obvious readings -- hung network call, deadlock, undersized machine -- were
 all wrong.
 
-Every job script now exports `OMP_NUM_THREADS` and its siblings from
-`SLURM_CPUS_PER_TASK`, and every run logs the mismatch itself rather than leaving you
+Every job script that computes exports `OMP_NUM_THREADS` and its siblings from
+`SLURM_CPUS_PER_TASK`, and the gate and adapter runs log the mismatch rather than leaving you
 to infer it from a stopwatch:
 
 ```json
@@ -126,7 +128,7 @@ sufficient, and any probe should be asked what it is *not* touching.
 ## Hugging Face tokens and cache
 
 Read-only, and never write: Pharos calls `from_pretrained` and `load_dataset` and has
-no upload path anywhere. All six job scripts export the same `HF_HOME` on the shared
+no upload path anywhere. Every job script that loads a model exports the same `HF_HOME` on the shared
 filesystem so a model downloaded by one job is reused by the next. Full policy, and
 why CI needs no token at all, in [`docs/cluster.md`](../docs/cluster.md).
 
@@ -140,16 +142,16 @@ previous version of this file quoted figures whose logs no longer existed.
 metadata validated, and the gate run on the seed list CI uses.
 
 
-**The gate is reproducible across platforms.** Surface baselines of 0.6547, 0.6588,
-and 0.6675 on seeds 1, 7, and 101 are bit-identical between a WSL laptop and an
-RHEL 9 cluster node with a different CPU count, kernel, and libc. Generation and
-gating make no model calls precisely so this would hold; it now holds as a
-measurement rather than a design intention.
+**The corpus is reproducible across platforms, and so is the gate's verdict.** The
+corpus SHA-256 agrees at every seed between a WSL laptop and an RHEL 9 cluster node.
+The surface baseline differs on 2 of 7 seeds, by 1.2e-05 and 6.5e-06, because the BLAS
+picks different kernels on the two processors. No verdict moves. An earlier version of
+this section said the baselines were bit-identical.
 
 **The adapter stack runs, and the rule is gradient-learnable.** On an A100-PCIE-40GB
 under this project's pins -- torch 2.13.0+cu130, peft 0.20.0, transformers 5.14.1 --
 peft correctly freezes a wrapped base at 3.02% trainable, and a LoRA fine-tune of
-Qwen2.5-3B-Instruct moves triage F1 from 0.469 to 1.000 on a held-out split. Read
+Qwen2.5-3B-Instruct moves triage F1 from 0.537 to 1.000 on a held-out split. Read
 that score with its caveat: it is saturated, and sixty flawless answers still bound
 the true error rate only at 5%. See [`docs/findings.md`](../docs/findings.md).
 

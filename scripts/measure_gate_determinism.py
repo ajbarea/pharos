@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Surface baselines at full precision, so two machines can be compared exactly.
 
-The README claims the gate produces bit-identical surface baselines on a WSL laptop and
-on an RHEL 9 cluster node with a different CPU count, kernel, and libc, and says the
-property is the claim while the values move whenever the generator does. A claim of
+The README once claimed the gate produces bit-identical surface baselines on a WSL
+laptop and on an RHEL 9 cluster node with a different CPU count, kernel, and libc. This
+script refuted it: the corpus is bit-identical and 2 of 7 baselines are not. A claim of
 bit-identity cannot be checked against rounded output: 0.6378 on two machines is
 consistent with a difference in the eleventh decimal, which is exactly the kind of
 difference a different BLAS or a different core count produces.
@@ -103,10 +103,17 @@ def compare(left: Path, right: Path) -> int:
     # remedies, and testing them in the other order reports the second for the first: one
     # artifact carrying a digest against one that does not compares a string to None,
     # which is unequal, which reads as a corpus difference nobody can act on.
-    if not all("corpus_sha256" in v for v in (*a["baselines"].values(), *b["baselines"].values())):
+    undigested = [
+        f"{path} seed {seed}"
+        for path, artifact in ((left, a), (right, b))
+        for seed, row in artifact["baselines"].items()
+        if "corpus_sha256" not in row
+    ]
+    if undigested:
         print(
             "refusing to compare: an artifact predates the corpus digest, so whether the\n"
-            "  two machines scored the same corpus cannot be established. Regenerate both.",
+            "  two machines scored the same corpus cannot be established. Regenerate both.\n"
+            f"  no corpus_sha256 in: {', '.join(undigested)}",
             file=sys.stderr,
         )
         return 2

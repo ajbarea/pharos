@@ -45,6 +45,7 @@ belong here.
 - `uv run ruff format --check .`
 - `uv run ruff check .`
 - `uv run ty check`
+- `make zizmor actionlint`
 
 ### Phase 4 — Test
 
@@ -84,8 +85,9 @@ belong here.
   `tests/test_docs_claims.py`: clones `kourai-khryseai` beside this repository and runs
   the one exemption test the per-PR gate can only skip). Not a required check, and it is
   the only workflow whose failure arrives by notification rather than on a pull request.
-- required checks on `main`: all three `lint-and-test` legs plus `shortcut-gate`
-  (which also replays the analyst grid over the committed verdicts). 3.14 was
+- required checks on `main`: all three `lint-and-test` legs, `shortcut-gate`
+  (which also replays the analyst grid over the committed verdicts), and `build`, the
+  docs site. 3.14 was
   added late, and until 2026-08-15 it was the only leg not required — while also
   being the strictest coverage denominator, since a bare annotation is not an
   executable statement there. The Codecov upload moved to the same leg for the
@@ -104,8 +106,8 @@ belong here.
   dataclass fields leave the denominator. The gap is the durable part, four tenths of a
   point in both runs measured so far; the totals move with every commit, so read them from
   the run rather than from here (on 2026-08-18, 92.74% on 3.12 and 3.13 against 92.34% on
-  3.14). The strictest leg is the one not required on `main`, and the
-  leg that uploads to Codecov is the most generous. See the comment beside the pytest
+  3.14). That leg is required on
+  `main` and is the one that uploads to Codecov. See the comment beside the pytest
   step in `ci.yml`.
 
 ## slop_ground_truth

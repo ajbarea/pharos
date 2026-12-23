@@ -61,7 +61,7 @@ VERDICT           USABLE
 
 1. ✅ **Label Variation**: Labels must vary across the generated corpus.
 2. ✅ **Permutation Null Verification**: Computed explicitly via label shuffling ($p_{\text{null}} \approx 0.50$).
-3. ✅ **Ceiling Cap**: Surface baseline AUC must remain below `MAX_SURFACE_BASELINE` (**0.72**).
+3. ✅ **Ceiling Cap**: Surface baseline AUC must be at or below `MAX_SURFACE_BASELINE` (**0.72**).
 
 ---
 
@@ -69,12 +69,12 @@ VERDICT           USABLE
 
 `scripts/validate_gate_externally.py`
 
-Running the exact same shortcut probe against established public NLP corpora:
+Running the shortcut probe, on eight of its ten features, against established public NLP corpora:
 
 | Public Corpus | Dataset Type | $n$ Tasks | Surface Baseline | Permutation Null | $z$-Score |
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | **`ag_news`** | Unfiltered News | 3,800 | 0.6642 | $0.5006 \pm 0.020$ | **+8.09** |
-| **`imdb`** | Unfiltered Reviews | 12,000 | 0.5648 | $0.4996 \pm 0.010$ | **+7.01** |
+| **`imdb`** | Unfiltered Reviews | 12,000 | 0.5648 | $0.4996 \pm 0.009$ | **+7.01** |
 | **`hellaswag`** | **Adversarially Filtered** | 12,000 | 0.5358 | $0.5005 \pm 0.010$ | **+3.65** |
 
 !!! note "Adversarial Filtering Limits"

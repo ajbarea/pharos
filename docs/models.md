@@ -20,7 +20,7 @@ qwen2.5-14b      qwen2.5:14b-instruct               14B     9.0     no         y
 
 ## Model Selection Syntax
 
-Any script or endpoint accepting `--model` accepts a registry key, raw tag, or passthrough:
+The Ollama-backed measurement scripts accept a registry key, raw tag, or passthrough for `--model`. `train_adapter.py` takes a Hugging Face model id instead, and `measure_edge_cost.py` takes raw tags only:
 
 ```bash
 # Using a registry key

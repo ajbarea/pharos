@@ -110,10 +110,9 @@ fi
 # EVENTS - EVAL constant at 1140 keeps every run's training data the same size as
 # the first sweep's and makes the comparison across sizes clean.
 #
-# 600 is not arbitrary: scripts/measure_power.py puts the minimum detectable effect
-# at 60 tasks at 0.233, which does not resolve the 0.083 gap between the careless
-# teacher's adapter and that teacher. At 600 the minimum detectable is 0.070, which
-# does.
+# 600 is not arbitrary: scripts/measure_power.py puts the minimum detectable effect at
+# 0.250 for 60 tasks and 0.075 for 600. The careless teacher's adapter leads that teacher
+# by about 0.04 to 0.06, so 60 tasks say nothing about it and 600 settle only its sign.
 EVAL_TASKS="${PHAROS_EVAL_TASKS:-600}"
 EVENTS="${PHAROS_EVENTS:-$((1140 + EVAL_TASKS))}"
 

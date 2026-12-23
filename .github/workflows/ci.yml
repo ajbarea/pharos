@@ -73,6 +73,11 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run ruff check .
       - run: uv run ty check
+      # The token is for zizmor's online audits, such as known-vulnerable actions.
+      - run: uv run zizmor .github/workflows/
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: uv run actionlint
       # --cov-branch changes what is being measured, not just how it is reported: a
       # partially-taken `if` now counts against the total. The floor tracks that
       # stricter measure. It sat at 88 while scripts/ was largely untested; the

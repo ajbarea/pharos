@@ -21,10 +21,10 @@ retracted an unqualified "bit-identical" twice, and this is the scope that survi
 Every artifact in `results/` carries the version, commit, platform, model, and seed
 behind it, so any number here traces back to the run and the machine that produced
 it. That matters because the model-dependent numbers are not bit-reproducible across
-machines, while the gate is.
+machines, while the corpus is.
 
 !!! note "Regenerating"
-    `make results` reruns the four Ollama-backed measurements into `results/`. It
+    `make results` reruns the five Ollama-backed measurements into `results/`. It
     needs Ollama serving the model each script names, and it is slow: the label
     fidelity pass alone is 360 sequential model calls. Findings 3b and 6 are cluster
     jobs and are not part of this target. `make review` regenerates finding 7 and
@@ -88,18 +88,18 @@ measurements use, and the class balance is read from the corpus rather than assu
 
 | Evaluation size | 95% half-width | Smallest resolvable difference |
 | --- | --- | --- |
-| 24 | 0.208 | 0.417 |
+| 24 | 0.188 | 0.375 |
 | 30 | 0.183 | 0.367 |
 | 40 | 0.150 | 0.300 |
-| 60 | 0.117 | 0.233 |
-| 120 | 0.079 | 0.158 |
-| 240 | 0.065 | 0.129 |
-| 600 | 0.035 | 0.070 |
-| 2000 | 0.020 | 0.041 |
+| 60 | 0.125 | 0.250 |
+| 120 | 0.083 | 0.167 |
+| 240 | 0.063 | 0.125 |
+| 600 | 0.038 | 0.075 |
+| 2000 | 0.021 | 0.042 |
 
 The second column is the number that matters: two conditions separate only when the
-gap between them exceeds roughly one half-width on each side, which is exactly how
-`uncertainty.resolves` decides.
+gap between them exceeds roughly one half-width on each side, which is stricter than
+the test in `uncertainty.resolves_difference`.
 
 **Every headline claim against the size it was actually run at:**
 
@@ -109,6 +109,11 @@ the stated-rule ceiling, and an adversary's guessing prior are all computed exac
 from a generated corpus, so they carry no sampling noise of their own and the gap has
 to clear one half-width rather than two. Charging them double was an error in an
 earlier version of this section, and it understated two claims.
+
+The four finding 5 rows count each of the 600 tasks four times, once per shot count, so
+their n is 600 rather than 2400. At 600 the 2-shot gap of 0.049 is unresolved, because
+the table's rule asks for 0.075; the other three verdicts stand
+([#124](https://github.com/ajbarea/pharos/issues/124)).
 
 <!-- BEGIN GENERATED: power-claims -->
 | Finding | n | Gap it rests on | vs | Verdict | Claim |
@@ -158,14 +163,14 @@ that are not are mostly ones it already declines to make. Two deserve naming:
     to two numbers that were never measured together.
 
     The claims are now read from the artifacts, so only the *shape* of each claim is
-    written down. Three of the eleven remain unresolved at the size they were run,
-    and the table above says which and what each would need.
+    written down. The table marks three of the eleven unresolved at the size they were
+    run and says what each would need. Finding 5's 2-shot row makes four, counted at 600.
 
 - **"8 shots beats 0 shots" was bought, and the claim died.** This table used to say
   it needed n≈600, an order of magnitude more than the 30 it was measured at. We ran
   it. The lift is not there:
   [finding 5](#5-in-context-learning-does-not-close-the-gap) reports 8 shots at
-  0.485 against a zero-shot 0.481, a gap of 0.004 that would need more than 2000
+  0.485 against a zero-shot 0.481, a gap of 0.003 that would need more than 2000
   tasks to separate, and the row above records the refutation rather than deleting
   it. The companion claim, that 2 shots is *worse* than 0, is the closest thing to a
   resolved difference here and still is not one.
@@ -322,9 +327,9 @@ why the failure is mostly leak, and why a tenth of turns (4 of 40) receive a lab
 under-protects their sources.
 
 Leave-one-out is also the ceiling that cheaper estimators approximate, so nothing
-faster repairs it. At 67% exactly correct it is not a **usable** labelling
+faster repairs it. At 33 of 40 exactly correct it is not a **usable** labelling
 mechanism, though the original "rules out the whole family" was stated more
-strongly than 24 turns can support.
+strongly than 40 turns can support.
 
 !!! note "Re-measured 2026-08-03 on the corrected corpus, and once at the wrong n"
     Precision moved from 0.976 to **0.942** and recall from 0.618 to **0.705**; the
@@ -480,7 +485,7 @@ short of the rule, so rule *acquisition* is the whole question.
     All six ran at 100% GPU residency for the 3B-8B models; the 14B sat at 64%, checked
     per model rather than assumed.
 
-### These numbers are not bit-reproducible, and the gate is
+### These numbers are not bit-reproducible, and the corpus is
 
 Worth stating precisely, because the two halves of this repository behave
 differently and the difference is by design.
@@ -697,7 +702,7 @@ smaller corpus is an exact prefix of a larger one, field for field including tex
 `tests/test_generate.py::test_a_smaller_corpus_is_an_exact_prefix_of_a_larger_one`
 asserts every field; it fails on the first report against the pre-fix generator.
 
-!!! warning "The corpus changed, so this page currently spans two of them"
+!!! warning "The corpus changed, and the measurements were re-derived on it"
     The gate was re-run first and still passes, at a surface baseline of 0.6545 against
     a ceiling of 0.72 (it was 0.6559 before), and the class-conditional channel mix is
     unchanged to within a tenth of a point, so the corpus remains usable and remains
@@ -709,15 +714,9 @@ asserts every field; it fails on the first report against the pre-fix generator.
     the six-model sweep, label fidelity, federation eligibility, decode stability, and
     rule learnability.
 
-    **Still on the pre-fix corpus:** `adapter_learnability` and the eight
-    `review_adapter-*` artifacts, which are LoRA fine-tuning runs and need a cluster
-    A100 rather than the local 8 GB card. `edge_cost` was on that list and is not any
-    more; it re-ran on 2026-08-04 once the machine was quiet.
-    **Findings 6 and 10 rest on the remainder**, so until they are re-run, any comparison
-    between one of them and a finding above it is a comparison across two corpora --
-    which is the exact confound
-    [5b](#5b-the-intervals-above-understate-the-uncertainty-measured-by-replication)
-    was withdrawn for. Do not draw one.
+    **Re-derived on 2026-08-04:** `edge_cost`, `adapter_learnability` and the
+    `review_adapter-*` artifacts behind findings 6 and 10. The adapters are LoRA
+    fine-tuning runs, so they waited for a cluster A100.
 
     `external_gate_validation` is unaffected: it runs the gate against three public
     corpora and never calls this generator.
@@ -782,8 +781,8 @@ useful sharpening is that the variation is condition-dependent, so a per-conditi
 interval computed within a single run does not capture it.
 
 **What survives untouched.** The finding is that in-context learning does not close the
-gap, and every value in both runs sits between 0.45 and 0.55 against a stated-rule
-ceiling of 1.000 and a majority floor of 0.693. A ten-point band is irrelevant to a
+gap, and every value in both runs sits between 0.43 and 0.51 against a stated-rule
+ceiling of 1.000 and a majority floor of 0.685. An eight-point band is irrelevant to a
 claim about a fifty-point shortfall, whichever source it comes from. This section was
 never load-bearing for the finding; it was an attempt to strengthen a caveat, and it
 overreached.
@@ -796,9 +795,11 @@ range and both were already declined on other grounds:
 [finding 5](#5-in-context-learning-does-not-close-the-gap)'s shot-count ordering, and
 the six-model ordering in
 [finding 3b](#3b-over-escalation-is-universal-and-scale-does-not-fix-it), which the
-text refuses to present as a ranking. The claims this project does make -- recall
-exactly 1.000 in every model, a fleet inheriting its teacher's error rate to within
-0.002, a consensus cliff from 1.000 to 0.660 -- are all far outside that band.
+text refuses to present as a ranking. Two claims this project does make -- recall
+exactly 1.000 in every model, and a consensus cliff from 1.000 to 0.660 -- are far
+outside that band. [Finding 10](#10-a-fleet-learns-its-analysts-standard-not-the-worlds)'s
+inheritance to within 0.020 is inside it, and is smaller than the 0.025 that one
+condition moved between runs C and D.
 
 !!! note "What would settle it, and what is queued"
     Two runs bound nothing even when they are controlled, and these were not. Two
@@ -865,7 +866,7 @@ epochs over 1,140 training tuples, evaluated on 60 held-out tasks.
 
 | | Accuracy | Majority | Precision | Recall | F1 | Unparsed |
 | --- | --- | --- | --- | --- | --- | --- |
-| Base | 0.300 | 0.717 | 0.319 | 0.882 | 0.469 | 8 / 60 |
+| Base | 0.333 | 0.700 | 0.367 | 1.000 | 0.537 | 9 / 60 |
 | **Adapter** | **1.000** | 0.667 | 1.000 | 1.000 | **1.000** | 0 / 60 |
 | Ceiling (rule stated, checklist) | 1.000 | | 1.000 | 1.000 | 1.000 | |
 
@@ -886,7 +887,7 @@ Four things that keep this honest:
   automatically; it did not before, and the gap was found by this run passing every
   existing check while plainly deserving a caveat.
 - **The base row is worse than it looks and should not be quoted alone.** It sits
-  below its own majority floor and left 8 of 60 answers unparsable, both of which
+  below its own majority floor and left 9 of 60 answers unparsable, both of which
   the validity checks flagged at runtime. It is a fair starting point for a delta,
   not a measurement of the model.
 - **Clean labels are not analyst decisions.** The training signal here is the
@@ -907,7 +908,8 @@ verdict.
 
 Eight reviewers, each a parameter grid entry in `pharos.analyst` differing from the
 by-the-book reviewer on exactly one axis, review the 40 triage proposals each of the
-six sweep models actually produced -- 1,920 decisions in all. The proposals are
+six sweep models actually produced -- 1,912 decisions in all, because one
+`mistral-7b` answer did not parse. The proposals are
 real; the reviewers are not, and the caveat at the bottom of this section is the
 load-bearing one.
 
@@ -924,7 +926,7 @@ load-bearing one.
 
 *Targets*: share of decisions handing the learner a verdict to train on. *Correct*:
 share of those targets matching the world. *Escalated*: share of decisions passed to
-an authority rather than settled. *Recovered*: share of the 21 unreleasable proposals
+an authority rather than settled. *Recovered*: share of the 26 unreleasable proposals
 whose correction clears the ceiling unaided. *Addressed*: share either recovered or
 escalated. The by-the-book row is a control, not a result: its threshold is the
 world's own rule and it never slips, so 1.000 is what it is defined to produce.
@@ -933,12 +935,13 @@ world's own rule and it never slips, so 1.000 is what it is defined to produce.
 6 both described analyst decisions as scarcer than labels. For a binary verdict they
 are not: an acceptance is a target, a revision is a target, an escalation carries one
 too, and only a bare rejection costs anything. A reviewer who revises just a quarter
-of the time still supplies a usable target on 0.83 to 0.88 of decisions. Scarcity is
+of the time still supplies a usable target on 0.85 to 0.95 of decisions. Scarcity is
 the wrong worry.
 
 **The targets are the reviewer's opinion, not the model's.** Target accuracy is
-identical across all six models -- not close, identical, because a corrected verdict
-is the reviewer's own call and an accepted one is a call the reviewer agreed with.
+identical across the five models with 40 parsed answers (`mistral-7b` has 39, so its
+shares differ slightly) -- not close, identical, because a corrected verdict is the
+reviewer's own call and an accepted one is a call the reviewer agreed with.
 Review does not import what the model knew; it exports the reviewer's standard. That
 is the mechanism behind the next row, and it is why the number is a property of the
 reviewer alone.
@@ -964,11 +967,11 @@ one failed asks the learner to fix an error it cannot locate. That axis exists
 because the output is governed; a preference over ungoverned text has nothing
 corresponding to it.
 
-**The disclosure boundary moves, but only by an authority, and the toll is half the
-stream.** This paragraph replaces one that was wrong, and the correction is the most
+**The disclosure boundary moves, but only by an authority, and the toll is about two
+thirds of the stream.** This paragraph replaces one that was wrong, and the correction is the most
 useful thing in this finding.
 
-Of the 40 proposals, 21 carry a compartment the aggregator is not cleared for. No
+Of the 40 proposals, 26 carry a compartment the aggregator is not cleared for. No
 keep-compartments reviewer's own correction clears the ceiling -- recovery is
 **0.00**, exactly as first measured, and that part reproduces. The first version
 concluded from it that *review cannot move the disclosure boundary*. That conclusion
@@ -976,21 +979,21 @@ was an artifact of the instrument: `shared_eligible` returned a boolean, so a
 reviewer had two doors, and the option a real analyst reaches for first was not
 representable.
 
-Given a third disposition, all 21 are **authorizable**: the block is a compartment
+Given a third disposition, all 26 are **authorizable**: the block is a compartment
 shortfall, which finding 2 had already identified as a policy act rather than an
 engineering problem, and a policy act is what an authority exists to perform. Every
 escalating reviewer addresses **1.00** of the blocked set. The `no-escalation` row
 differs from `by-the-book` on that one parameter and addresses **0.00**, so the whole
 of the original claim sits in that parameter.
 
-What replaces it is a cost rather than an impossibility. **21 of 40 decisions become
-escalations** -- 52.5% of the review stream lands on whoever rules on compartments,
+What replaces it is a cost rather than an impossibility. **26 of 40 decisions become
+escalations** -- 65% of the review stream lands on whoever rules on compartments,
 for every reviewer applying the fail-closed default. The boundary is movable; what a
 fleet has to budget for is the authority's queue. The reviewer who sheds compartments
 escalates nothing and recovers everything, which is the same bimodality finding 2
 reported, now with its price visible on both sides.
 
-Ensemble agreement over the four actions is Fleiss' kappa 0.435 to 0.450 across the
+Ensemble agreement over the four actions is Fleiss' kappa 0.346 to 0.387 across the
 six models. That number is a property of the grid this project
 chose and should not be read as an estimate of anything.
 
@@ -999,7 +1002,7 @@ chose and should not be read as an estimate of anything.
     where `shared_eligible` returned a boolean and a reviewer therefore had two
     doors. Recovery of 0.00 reproduces exactly; the conclusion drawn from it does
     not. With a third disposition every blocked proposal is addressed, and the real
-    result is the 52.5% escalation load that replaces the impossibility. The
+    result is the escalation load, now 65%, that replaces the impossibility. The
     `no-escalation` row reproduces the original run and is kept for that purpose.
 
 !!! warning "The reviewers are parameters, not people"
@@ -1088,9 +1091,9 @@ is not even correlated with it.
 !!! warning "What this does not measure"
     Target accuracy is a property of the review stream, not of a model trained on
     it. Whether a learner reproduces the reviewer's standard, or is pulled toward
-    the world's rule by its own prior, is the open experiment: an adapter trained
-    on each reviewer's targets and evaluated against **both** the world and the
-    teacher. That is a GPU job and it has not been run. The reviewers here remain
+    the world's rule by its own prior, needs an adapter trained on each reviewer's
+    targets and evaluated against **both** the world and the teacher. That is
+    [finding 10](#10-a-fleet-learns-its-analysts-standard-not-the-worlds). The reviewers here remain
     parameterised decision procedures, so every row bounds a mechanism and
     estimates no population.
 
@@ -1114,6 +1117,9 @@ different experiments, and only the second one is the reproducibility question.
 | --- | --- | --- |
 | Repeat one prompt 3x | 0 / 30 | **4 / 30 (13.3%)** |
 | Repeat the whole sweep | **0 / 30** | **0 / 30** |
+
+The table is the 2026-08-01 run. The committed artifact, re-run on the corrected corpus
+on 2026-08-04, has 1 of 30 where the table has 4, and the same zeros elsewhere.
 
 **Single-pass measurements reproduce exactly.** Two complete sweeps, each task
 called once in the same order, agree on every task in both decode regimes, and
@@ -1167,7 +1173,7 @@ systematically wrong and that no amount of carefulness repairs it. Neither said 
 a *model* does with such targets. This does.
 
 Four LoRA adapters on Qwen2.5-3B-Instruct, A100-40GB, 1,140 training tuples each,
-identical except for who labelled them. Every adapter is scored twice on the same 60
+identical except for who labelled them. Every adapter is scored twice on the same 600
 held-out tasks and the same decode: once against the world, once against **its own
 teacher's answers**.
 
@@ -1200,28 +1206,30 @@ identity rather than a tendency.
 **Random error is filtered; systematic error is not.** The contrast is the finding,
 and the careless teacher is the only row that breaks the inheritance pattern. It slips
 15% of the time, its targets match the world on 0.855, and its adapter matches the
-world on 0.902 while matching the teacher on only 0.790. It tracks the underlying rule
+world on 0.897 while matching the teacher on only 0.782. It tracks the underlying rule
 more closely than the teacher that taught it. Given a consistent wrong rule instead,
 the adapter became that rule.
 
-!!! success "Bought and confirmed 2026-08-01"
+!!! warning "Bought 2026-08-01, corrected 2026-12-23: the margin was the wrong subtraction"
     This was the one claim here the [power analysis](#what-these-sizes-can-resolve)
-    priced as unresolvable at the size it was run. At 60 tasks the gap between the
-    careless adapter and its teacher was 0.083 against a minimum detectable 0.233, and
-    this section said so and declined to claim a margin.
+    priced as unresolvable at 60 tasks, so it was run again at 600. This box then quoted
+    0.083 at 60 tasks and 0.115 at 600 as the careless adapter's lead over its teacher.
+    Those are the distance between the adapter's own two scores, against the world and
+    against its teacher's answers. The lead is the adapter's score against the world
+    minus the teacher's.
 
-    Remeasured at 600 the gap **widened to 0.112**, against a difference half-width of
-    0.042, so it now resolves. Both figures score one decode against two references
-    over the same evaluation set, which makes the real test paired and therefore
-    tighter than the independent one quoted. The direction reported at 60 tasks was
-    right, and the margin is now measured rather than declined.
+    In the run tabled above that is 0.8967 against 0.8553, a gap of **0.041**. The
+    half-width on the difference is 0.032 (600 tasks for the adapter, 1,140 targets for
+    the teacher), so the direction holds.
 
-    Worth stating alongside [finding 5](#5-in-context-learning-does-not-close-the-gap),
-    where the same purchase destroyed the claim. The power table is not a retraction
-    machine; it prices claims, and the prices come back both ways.
+    The power table's row comes from another run of the same policy, `t3s0.15` in the
+    [24-teacher grid](#at-fleet-scale-24-teachers-both-axes-crossed): 0.923 against
+    0.864, a gap of 0.059. The table uses a stricter rule, 0.075 at this size, and marks
+    it unresolved. The 0.041 here would not pass that rule either. So the sign is
+    supported in both runs, and the size of the lead is not settled.
 
 So the two error types finding 8 separated at the level of the target stream stay
-separated after training. Carelessness is partly repaired by learning, by nearly four
+separated after training. Carelessness is partly repaired by learning, by about four
 points. **Wrongness is preserved by it** to within two points, which is the more
 unsettling half of the result: there is no dilution, no regression toward the model's
 prior, and nothing in the training signal that notices the rule is wrong.
@@ -1266,18 +1274,18 @@ Accuracy on 600 held-out tasks, 1740 training tuples per adapter. The last colum
 <!-- END GENERATED: teacher-inheritance-xseed -->
 
 Both conclusions hold on a corpus with zero overlap. The systematically wrong teachers
-are still tracked closely, now within about two points rather than half a point, and
-the careless teacher is still the only one improved upon: 0.943 against its teacher's
-0.823, a gap of 0.125 against a difference half-width of 0.038, resolved on its own
-terms.
+are still tracked closely, now within about one point rather than two, and
+the careless teacher is still the only one clearly improved upon: its adapter matches
+the world on 0.9483 where the teacher's own targets match it on 0.8575, a gap of 0.091
+against a difference half-width of 0.025.
 
 !!! warning "Do not read the two tables as a controlled comparison"
     The cross-corpus run trained on **1,740** tuples where the same-corpus run trained
     on **1,140**. That is not an oversight in either run but a consequence of the
     design: when evaluation comes from a different corpus, nothing has to be held out
     of the training one. So the differences *between* the tables, the filtering effect
-    growing from +0.041 to +0.091 and the inheritance loosening from two points to
-    two, are confounded with 53% more training data and cannot be attributed to
+    growing from +0.041 to +0.091 and the inheritance tightening from two points to
+    one, are confounded with 53% more training data and cannot be attributed to
     cross-corpus evaluation. What each table supports on its own is the same pair of
     conclusions, which is the claim being made.
 
@@ -1289,8 +1297,8 @@ Four teachers is four case studies, and two of the three claims above are ones f
 points cannot separate: the named teachers vary standard *and* carefulness together, so
 "systematic" and "random" are never independently manipulated. The grid crosses three
 escalation thresholds with eight slip rates and trains all 24, one A100 job per point.
-It also runs on the **corrected** generator, so unlike the tables above it is directly
-comparable with every other finding on this page.
+It also runs on the **corrected** generator, so it is directly comparable with every
+other finding on this page.
 
 <!-- BEGIN GENERATED: teacher-fleet -->
 | Teacher | Targets vs world | Adapter vs **world** | Adapter vs **teacher** | Ceiling `1-s` | Inherited |
@@ -1357,7 +1365,7 @@ A fleet-wide average would report a net gain and hide this entirely.
 !!! danger "Agreement with the analyst is not an acceptance criterion"
     `t1s0` reproduces its teacher at **1.000** -- perfect fidelity, the best score in
     the table -- while agreeing with the world on **0.467**, below the 0.690 obtainable
-    by answering "escalate" to everything. The validity check refuses it on both
+    by answering ROUTINE to everything. The validity check refuses it on both
     counts. An operator holding only the fidelity column would have shipped a model
     indistinguishable from a stub.
 
@@ -1455,16 +1463,16 @@ is large enough to populate every compartment cell, which the saturation grid pu
 
 | Events | Structures across 5 corpus seeds | Recovery |
 | --- | --- | --- |
-| 20 | 5 distinct | 0.000 to 0.205 |
-| 40 | 5 distinct | 0.075 to 0.205 |
-| 80 | 2 distinct | 0.170 to 0.205 |
+| 20 | 5 distinct | 0.095 to 0.125 |
+| 40 | 5 distinct | 0.095 to 0.205 |
+| 80 | 2 distinct | 0.205 |
 | **150** | **1** | **0.205** |
 | 200 | 1 | 0.205 |
 | 400 | 1 | 0.205 |
 
 Two consequences. The headline runs at 200 events, above saturation, so it measures
-the lattice rather than a draw. And every small corpus **understates** the leak rather
-than overstating it, which is the safe direction but means a short run cannot be
+the lattice rather than a draw. And a small corpus **understates** the leak or
+matches it, and never overstates it, which is the safe direction but means a short run cannot be
 quoted as reassurance. It also settles which uncertainty belongs on the number: the
 interval is over the fleet, because the fleet is the only thing being sampled.
 
@@ -1519,7 +1527,7 @@ protection for a third of that cost (25.5% of the volume against 79.8%), and is
 the version worth deploying.
 
 **Subsampling is dominated on both axes.** At p=0.05 it still leaks while destroying
-95% of the volume and silencing 108 of 200 analysts. It removes contributions
+95% of the volume and silencing 116 of 200 analysts. It removes contributions
 uniformly when the identifying signal is concentrated in the rare ones. (This was our
 first guess at the mechanism and it was wrong -- we assumed the signal lived in the
 *pattern of absences* and would survive suppression of rare tasks. Suppressing the
@@ -1847,7 +1855,7 @@ ratio for *one* indicator, and the attack observes all of them: two clearances i
 fleet are separated by as many as **198 tasks**, so the guarantee against an adversary
 telling one from the other is the budget composed over that set. At the strongest
 setting tested, a per-indicator ε of **0.41** looks excellent and the composed ε is
-**66.7**, which is not a privacy guarantee in any usual sense. It costs **75.6% label
+**67.5**, which is not a privacy guarantee in any usual sense. It costs **77.2% label
 noise** to get there.
 
 Quoting the per-indicator figure alone would describe a mechanism far stronger than the

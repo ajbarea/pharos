@@ -17,7 +17,7 @@ make setup     # uv sync --all-groups
 | :--- | :--- | :--- |
 | `make test` | Runs the test suite | 92% branch-coverage floor enforced |
 | `make gate` | Generates a corpus & runs shortcut gating | Exits non-zero if corpus fails validation (blocks CI) |
-| `make results` | Regenerates all measurement artifacts | Requires Ollama serving models locally |
+| `make results` | Regenerates the five Ollama-backed measurement artifacts | Requires Ollama serving models locally |
 
 ---
 
@@ -37,7 +37,7 @@ VERDICT           USABLE
 !!! info "Key Metrics Explained"
 
     * **`strict band ... met: False` is NOT a failure**: The strict band represents a theoretical ideal that content-defined ground truth cannot achieve. The `VERDICT` line is the ultimate authority.
-    * **Surface Baseline**: The accuracy a model achieves without reading task content. Downstream models must be benchmarked against this baseline, not against random guess (0.50).
+    * **Surface Baseline**: The AUC a model achieves without reading task content. Downstream models must be benchmarked against this baseline, not against random guess (0.50).
     * **`significant: True`**: Indicates the observed signal is statistically distinct from label shuffling. The gate is measuring genuine task structure rather than noise.
 
 ---
@@ -92,7 +92,7 @@ uv run python -m pharos.cli gate
 
 !!! note "The collector is optional; the log is not"
     With no OTLP endpoint configured, every span becomes a no-op and measurements still
-    go to `stdout` as structured JSON. A run is therefore analysable from its own output
+    go to `stderr` as structured JSON. A run is therefore analysable from its own output
     alone, which matters because a result usually outlives the collector that watched it.
     What degrades without a collector is the *export*, never the number.
 
