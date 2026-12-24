@@ -14,6 +14,7 @@ import socket
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -295,6 +296,89 @@ def test_a_collector_without_a_login_is_named_and_its_errors_kept(tmp_path):
     )
     assert {"127.0.0.1:9"} == {line["endpoint"] for line in lines if "endpoint" in line}
     assert "connection refused" in [line["message"] for line in lines]
+
+
+# --- the same rules in this process, one at a time ------------------------------
+
+
+@pytest.fixture
+def loggers():
+    """`run_program` moves the handlers to the root logger, which later tests must not see."""
+    telemetry.configure()  # once in a process, so what it set up must be what goes back
+    kept = [logging.getLogger(name) for name in ("", "pharos", "opentelemetry")]
+    before = [(logger, list(logger.handlers), logger.propagate) for logger in kept]
+    yield
+    for logger, handlers, propagate in before:
+        logger.handlers[:], logger.propagate = handlers, propagate
+
+
+@pytest.mark.parametrize(
+    ("ends", "code", "events"),
+    [
+        (lambda: None, None, []),
+        (lambda: 3, 3, [("program.failed", "exit code 3", 3)]),
+        (
+            lambda: telemetry.give_up("no corpora loaded", 2),
+            2,
+            [("program.refused", "no corpora loaded", None), ("program.failed", "exit code 2", 2)],
+        ),
+        (lambda: sys.exit("no artifacts"), "no artifacts", [("program.failed", "no artifacts", 1)]),
+        (lambda: sys.exit(0), 0, []),
+    ],
+)
+def test_run_program_logs_how_it_ended_and_keeps_the_code(loggers, ends, code, events):
+    log = Path(os.environ["PHAROS_LOG_FILE"])
+    before = len(log.read_text(encoding="utf-8").splitlines())
+    try:
+        ended = telemetry.run_program(ends)
+    except SystemExit as stop:
+        ended = stop.code
+    assert ended == code
+    lines = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()[before:]]
+    assert [(r["event"], r["message"], r.get("exit_code")) for r in lines] == events
+
+
+@pytest.mark.parametrize(
+    ("address", "shown", "login"),
+    [
+        ("http://localhost:4318", "localhost:4318", False),
+        ("https://[::1]:4318/", "[::1]:4318", False),
+        ("collector", "collector", False),
+        ("http://me:hunter2@localhost:4318", "localhost:4318", True),
+        ("http://localhost:4318/hunter2", "an address that is not a plain host", True),
+        ("http://localhost:4318?key=a@hunter2", "an address that is not a plain host", True),
+    ],
+)
+def test_an_address_is_shown_as_a_host_and_its_login_noticed(monkeypatch, address, shown, login):
+    for name in list(os.environ):
+        if name.startswith("OTEL_"):
+            monkeypatch.delenv(name)
+    monkeypatch.setattr(telemetry, "_endpoint", address)
+    assert (telemetry._where(address), telemetry._collector_has_login()) == (shown, login)
+    said = logging.LogRecord("urllib3.pool", 30, "pool.py", 1, "to %s", (address,), None, "urlopen")
+    kept = telemetry._hide_login(said)
+    if login:
+        assert isinstance(kept, logging.LogRecord)
+        assert kept.getMessage().startswith("pool.urlopen: its text may hold")
+        assert said.getMessage() == f"to {address}", "another handler still gets the record whole"
+    else:
+        assert kept is True
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_HEADERS", "authorization=hunter2")
+    assert telemetry._collector_has_login()
+    said.name = "pharos"
+    assert telemetry._hide_login(said) is True, "our own lines are never hidden"
+
+
+def test_the_explorer_gives_up_with_uvicorns_code(monkeypatch, capsys):
+    web = pytest.importorskip("pharos.web")
+
+    def refuse(*_args, **_kwargs):
+        raise SystemExit(3)
+
+    monkeypatch.setitem(sys.modules, "uvicorn", SimpleNamespace(run=refuse))
+    monkeypatch.setattr(web, "create_app", lambda: None)
+    assert web.serve(port=81) == 3
+    assert "could not listen on 127.0.0.1:81" in capsys.readouterr().err
 
 
 def test_no_trace_ids_when_tracing_is_inactive():
