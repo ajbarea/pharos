@@ -167,6 +167,13 @@ def name_of(record: dict[str, object]) -> str:
     return str(event or f"{record.get('target')}: {record.get('message')}")
 
 
+def detail_of(record: dict[str, object]) -> dict[str, object]:
+    """What a line says beyond its name: its values, and its text when the name lacks it."""
+    said = {k: v for k, v in record.items() if k not in LINE_KEYS}
+    text = str(record.get("message"))
+    return said if text in name_of(record) else {"message": text, **said}
+
+
 def verify_scoped_exemptions() -> list[str]:
     """Check that every scoped tolerance still names something real.
 
@@ -322,8 +329,7 @@ def main() -> int:
     if unexpected:
         print("\nUNEXPECTED WARNINGS -- these are the ones to look at:")
         for script, record in unexpected:
-            detail = {k: v for k, v in record.items() if k not in LINE_KEYS}
-            print(f"  {script}: {name_of(record)} {detail}")
+            print(f"  {script}: {name_of(record)} {detail_of(record)}")
     else:
         print("\nno unexpected warnings")
 

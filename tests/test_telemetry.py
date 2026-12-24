@@ -10,6 +10,7 @@ import json
 import logging
 import os
 import re
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -19,6 +20,10 @@ import pytest
 from pharos import telemetry
 from pharos.gate import run_gate
 from pharos.generate import GeneratorConfig, generate
+
+ROOT = Path(__file__).resolve().parent.parent
+#: The Slurm jobs that name a log. The others run nothing of this package.
+JOBS = [p for p in sorted((ROOT / "cluster").glob("*.sbatch")) if "PHAROS_LOG" in p.read_text()]
 
 
 def test_spans_are_no_ops_without_configuration():
@@ -82,10 +87,12 @@ def test_the_level_is_for_this_package_and_a_library_only_warns(tmp_path):
     lines, _ = _in_a_process(
         tmp_path,
         "import logging\n"
-        "from pharos.telemetry import record_routine\n"
-        "record_routine('generate.reports', 1200)\n"
-        "logging.getLogger('httpx').info('a request')\n"
-        "logging.getLogger('httpx').warning('a refused request')\n",
+        "from pharos.telemetry import record_routine, run_program\n"
+        "def main():\n"
+        "    record_routine('generate.reports', 1200)\n"
+        "    logging.getLogger('httpx').info('a request')\n"
+        "    logging.getLogger('httpx').warning('a refused request')\n"
+        "run_program(main)\n",
         PHAROS_LOG_LEVEL="DEBUG",
     )
     assert [line["message"] for line in lines] == [
@@ -96,16 +103,48 @@ def test_the_level_is_for_this_package_and_a_library_only_warns(tmp_path):
     ]
 
 
-def test_a_host_program_keeps_its_own_info_lines(tmp_path):
-    _, done = _in_a_process(
+@pytest.mark.parametrize("pharos_first", [True, False])
+def test_a_host_program_keeps_its_own_logging(tmp_path, pharos_first):
+    """The sweep module sets the log up when it is imported, before or after the host's own."""
+    ours = "import pharos.governance.sweep\n"
+    theirs = "logging.basicConfig(level=logging.INFO, format='host %(message)s')\n"
+    lines, done = _in_a_process(
         tmp_path,
         "import logging\n"
-        "logging.basicConfig(level=logging.INFO, format='host %(message)s')\n"
-        "from pharos.telemetry import record\n"
+        + (ours + theirs if pharos_first else theirs + ours)
+        + "from pharos.telemetry import record\n"
         "record('gate.probe_auc', 0.5)\n"
-        "logging.getLogger('host').info('still here')\n",
+        "logging.getLogger('host').info('still here')\n"
+        "logging.getLogger('host').warning('and warning')\n",
     )
-    assert "host still here" in done.stderr
+    shown = done.stderr.splitlines()
+    assert [line for line in shown if line.startswith("host")] == [
+        "host still here",
+        "host and warning",
+    ]
+    assert len(shown) == 3 and sum("gate.probe_auc" in line for line in shown) == 1
+    assert [line["event"] for line in lines] == ["process.start", "gate.probe_auc", "process.stop"]
+
+
+@pytest.mark.parametrize("script", JOBS, ids=lambda p: p.stem)
+@pytest.mark.parametrize("array", [False, True])
+def test_a_slurm_job_names_its_log_as_an_array_or_not(script, array):
+    """Slurm sets the array's variables only for an array, and the jobs stop at an unset one."""
+    lines = script.read_text(encoding="utf-8").splitlines()
+    named = [line for line in lines if line.startswith("export PHAROS_LOG_FILE=")]
+    assert (len(JOBS), len(named)) == (5, 1)
+    env = {"SLURM_JOB_NAME": "job", "SLURM_JOB_ID": "9"}
+    if array:
+        env |= {"SLURM_ARRAY_JOB_ID": "7", "SLURM_ARRAY_TASK_ID": "4"}
+    done = subprocess.run(  # noqa: S603
+        ["bash", "-c", f"set -euo pipefail\n{named[0]}\necho $PHAROS_LOG_FILE"],  # noqa: S607
+        env={"PATH": os.environ["PATH"], **env},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    of_an_array = array and "ARRAY" in named[0]
+    assert done.stdout == f"cluster/logs/job-{'7_4' if of_an_array else '9'}.jsonl\n"
 
 
 @pytest.mark.parametrize("empty", [{}, {"PHAROS_LOG_FILE": ""}])
@@ -140,6 +179,7 @@ def test_the_log_goes_to_the_users_log_folder_by_default(tmp_path, empty):
             ["program.refused", "program.failed"],
         ),
         ("return 3", 3, "exit code 3", ["program.failed"]),
+        ("raise SystemExit('')", 1, "exit code 1", ["program.failed"]),
         ("raise SystemExit(0)", 0, None, []),
         ("return None", 0, None, []),
     ],
@@ -156,8 +196,46 @@ def test_a_program_that_gives_up_logs_why(tmp_path, body, code, said, events):
     if events:
         assert lines[1]["message"] == said and lines[-2]["exit_code"] == code
     # The terminal shows what it showed before: the reason once, and nothing of the log's.
-    shown = said if said and ("give_up" in body or "SystemExit('" in body) else ""
+    shown = said if said and ("give_up" in body or "SystemExit('n" in body) else ""
     assert done.stderr.strip() == shown
+
+
+@pytest.mark.parametrize("stderr", ["2>&-", "2>/dev/full"])
+def test_a_refusal_is_logged_when_stderr_cannot_be_written(tmp_path, stderr):
+    if stderr.endswith("full") and not Path("/dev/full").exists():
+        pytest.skip("this system has no /dev/full")
+    log = tmp_path / "run.jsonl"
+    body = (
+        "from pharos.telemetry import give_up, run_program\n"
+        "raise SystemExit(run_program(lambda: give_up('no', 4)))"
+    )
+    done = subprocess.run(  # noqa: S603
+        ["sh", "-c", f'"$0" -c "$1" {stderr}', sys.executable, body],  # noqa: S607
+        env={**os.environ, "PHAROS_LOG_FILE": str(log)},
+        check=False,
+    )
+    lines = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+    assert (lines[1]["event"], lines[1]["message"]) == ("program.refused", "no")
+    if stderr == "2>&-":
+        assert done.returncode == 4
+
+
+def test_the_explorer_says_which_address_was_taken(tmp_path):
+    pytest.importorskip("uvicorn")
+    pytest.importorskip("fastapi")
+    with socket.socket() as taken:
+        taken.bind(("127.0.0.1", 0))
+        taken.listen()
+        port = taken.getsockname()[1]
+        lines, done = _in_a_process(
+            tmp_path,
+            "from pharos.telemetry import run_program\n"
+            "from pharos.web import serve\n"
+            f"raise SystemExit(run_program(lambda: serve(port={port})))\n",
+        )
+    assert done.returncode not in (0, None)
+    (refused,) = [line for line in lines if line["event"] == "program.refused"]
+    assert refused["message"] == f"The explorer could not listen on 127.0.0.1:{port}"
 
 
 def test_a_crash_before_the_first_measurement_is_logged(tmp_path):
@@ -176,6 +254,11 @@ def test_a_crash_before_the_first_measurement_is_logged(tmp_path):
         {"PHAROS_OTLP_ENDPOINT": "http://collector:hunter2@127.0.0.1:9"},
         {"PHAROS_OTLP_ENDPOINT": "http://collector:hunter2/x@127.0.0.1:9"},
         {"PHAROS_OTLP_ENDPOINT": "http://127.0.0.1:9?key=hunter2"},
+        {"PHAROS_OTLP_ENDPOINT": "http://127.0.0.1:9?key=a@hunter2"},
+        {"PHAROS_OTLP_ENDPOINT": "http://127.0.0.1:9/v1@hunter2"},
+        {"PHAROS_OTLP_ENDPOINT": "http://127.0.0.1:9/hunter2"},
+        {"PHAROS_OTLP_ENDPOINT": "http://127.0.0.1:hunter2"},
+        {"PHAROS_OTLP_ENDPOINT": "127.0.0.1:9/hunter2"},
         {
             "PHAROS_OTLP_ENDPOINT": "http://127.0.0.1:9",
             "OTEL_EXPORTER_OTLP_HEADERS": "Authorization: Bearer hunter2",
@@ -186,10 +269,12 @@ def test_the_collectors_login_never_reaches_the_log(tmp_path, env):
     lines, done = _in_a_process(
         tmp_path,
         "from opentelemetry import trace\n"
-        "from pharos.telemetry import get_logger, record, span\n"
-        "get_logger()\n"
-        "with span('s'):\n    record('gate.null_z', 1)\n"
-        "trace.get_tracer_provider().force_flush()\n",
+        "import pharos.governance.sweep\n"  # which sets the log up before run_program does
+        "from pharos.telemetry import record, run_program, span\n"
+        "def main():\n"
+        "    with span('s'):\n        record('gate.null_z', 1)\n"
+        "    trace.get_tracer_provider().force_flush()\n"
+        "run_program(main)\n",
         OTEL_EXPORTER_OTLP_TIMEOUT="1",
         **env,
     )
@@ -202,9 +287,9 @@ def test_a_collector_without_a_login_is_named_and_its_errors_kept(tmp_path):
     lines, _ = _in_a_process(
         tmp_path,
         "import logging\n"
-        "from pharos.telemetry import get_logger\n"
-        "get_logger()\n"
-        "logging.getLogger('opentelemetry.exporter').warning('connection refused')\n",
+        "from pharos.telemetry import run_program\n"
+        "log = logging.getLogger('opentelemetry.exporter')\n"
+        "run_program(lambda: log.warning('connection refused'))\n",
         PHAROS_OTLP_ENDPOINT="http://127.0.0.1:9",
         OTEL_EXPORTER_OTLP_TIMEOUT="1",
     )

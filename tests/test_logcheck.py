@@ -267,16 +267,23 @@ def test_each_warning_a_script_logs_is_loud_and_says_who_warned_of_what(tmp_path
         "from pharos.telemetry import get_logger, record\n"
         "record('gate.probe_auc', 0.5)\n"
         "get_logger().warning('x', extra={'event': 'consensus.cliff', 'n_wrong': 5})\n"
-        "logging.getLogger('sklearn.svm').warning('did not converge')\n"
+        "from pharos.telemetry import give_up, run_program\n"
+        "def main():\n"
+        "    logging.getLogger('sklearn.svm').warning('did not converge')\n"
+        "    return give_up('no corpora loaded', 2)\n"
+        "raise SystemExit(run_program(main))\n"
     )
     records, code = logcheck.run(str(probe), debug=False)
-    assert code == 0
-    assert [(logcheck.name_of(r), r["level"] in logcheck.LOUD) for r in records] == [
-        ("gate.probe_auc", False),
-        ("consensus.cliff", True),
-        ("sklearn.svm: did not converge", True),
+    assert code == 2
+    assert [
+        (logcheck.name_of(r), r["level"] in logcheck.LOUD, logcheck.detail_of(r)) for r in records
+    ] == [
+        ("gate.probe_auc", False, {"value": 0.5}),
+        ("consensus.cliff", True, {"message": "x", "n_wrong": 5}),
+        ("sklearn.svm: did not converge", True, {}),
+        ("program.refused", True, {"message": "no corpora loaded"}),
+        ("program.failed", True, {"message": "exit code 2", "exit_code": 2}),
     ]
-    assert {k for r in records for k in r if k not in logcheck.LINE_KEYS} == {"value", "n_wrong"}
 
 
 def _make_ci_recipe() -> list[str]:

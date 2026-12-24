@@ -23,7 +23,8 @@ produced it rather than re-derived.
 
 `applog.py`, the logger techne keeps for every program, writes the lines: JSON to the file
 `PHAROS_LOG_FILE` names, or to `pharos.log` in the user's log folder, and plain text to
-stderr. Every line of one process carries the same `run_id`.
+stderr. Every line of one process carries the same `run_id`. A program run by `run_program`
+also logs its libraries' warnings; one that only imports pharos keeps its own logging.
 
 Enable tracing by setting `PHAROS_OTLP_ENDPOINT` (or calling `configure` directly). Without
 it you still get the logs, which is the useful default for a research tool.
@@ -44,6 +45,11 @@ from pharos import __version__, applog
 
 _LOGGER_NAME = "pharos"
 _CONFIGURED = False
+
+#: The loggers whose lines go to the log in any program: this package's, and the exporter's,
+#: which quotes a malformed login on the terminal when nothing handles its lines.
+_HEARD = (_LOGGER_NAME, "opentelemetry")
+_HANDLERS: list[logging.Handler] = []
 
 #: Set when the OpenTelemetry SDK is importable AND configured. Kept separate from
 #: mere importability so an installed-but-unconfigured environment stays silent.
@@ -134,18 +140,31 @@ def _is_news(record: logging.LogRecord) -> bool:
 def _gave_up(code: object, cause: BaseException | None) -> None:
     if code in (None, 0):
         return
-    reason = code if isinstance(code, str) else str(cause) if cause else f"exit code {code}"
+    number = code if isinstance(code, int) else 1
+    said = "" if isinstance(code, int) else str(code)
     get_logger().error(
-        reason,
-        extra={"event": "program.failed", "exit_code": code if isinstance(code, int) else 1},
+        said or str(cause or "") or f"exit code {number}",
+        extra={"event": "program.failed", "exit_code": number},
     )
 
 
 def give_up(message: str, code: int = 1) -> int:
-    """Say on stderr, and in the log file, why this program stops. Returns CODE to exit with."""
-    sys.stderr.write(f"{message}\n")
+    """Say in the log file, and on stderr, why this program stops. Returns CODE to exit with."""
     get_logger().error(message, extra={"event": "program.refused"})
+    if sys.stderr is not None:  # None when the caller closed it
+        sys.stderr.write(f"{message}\n")
     return code
+
+
+def _log_for_the_whole_program() -> None:
+    """Hear every library too, not this package alone: only right in a program of our own."""
+    for name in _HEARD:
+        logger = logging.getLogger(name)
+        for handler in list(logger.handlers):
+            if handler in _HANDLERS:
+                logger.removeHandler(handler)
+                logging.getLogger().addHandler(handler)
+        logger.propagate = True
 
 
 def run_program(main: Callable[[], int | None]) -> int | None:
@@ -156,6 +175,7 @@ def run_program(main: Callable[[], int | None]) -> int | None:
     logger sees it.
     """
     configure()
+    _log_for_the_whole_program()
     try:
         code = main()
     except SystemExit as stop:
@@ -170,18 +190,26 @@ def run_program(main: Callable[[], int | None]) -> int | None:
 _COLLECTOR_LOGGERS = ("opentelemetry", "urllib3", "requests")
 
 
+#: An address in full: a login, if it has one, then the host and port. Anything more, such as a
+#: path or a query, may be a key, so an address with more does not match.
+_ADDRESS = re.compile(
+    r"(?:https?://)?(?P<login>[^/?#]*@)?(?P<where>(?:[\w.-]+|\[[\da-fA-F:]+\])(?::\d{1,5})?)/*"
+)
+
+
 def _collector_has_login() -> bool:
+    """Whether the collector's address or headers hold, or may hold, a secret."""
+    if any(v for k, v in os.environ.items() if re.fullmatch("OTEL_.*HEADERS", k)):
+        return True
     given = [_endpoint, *(v for k, v in os.environ.items() if re.fullmatch("OTEL_.*ENDPOINT", k))]
-    headers = any(v for k, v in os.environ.items() if re.fullmatch("OTEL_.*HEADERS", k))
-    return headers or any(set("@?") & set(value) for value in given)
+    found = [_ADDRESS.fullmatch(value) for value in given if value]
+    return any(address is None or address["login"] for address in found)
 
 
 def _where(endpoint: str) -> str:
     """The collector's host and port, for the log: an address may hold a login."""
-    found = re.fullmatch(
-        r"(?:https?://)?([\w.-]+|\[[\da-fA-F:]+\])(:\d{1,5})?/*", endpoint.rpartition("@")[2]
-    )
-    return f"{found[1]}{found[2] or ''}" if found else "an address that is not a plain host"
+    found = _ADDRESS.fullmatch(endpoint)
+    return str(found["where"]) if found else "an address that is not a plain host"
 
 
 def _hide_login(record: logging.LogRecord) -> bool | logging.LogRecord:
@@ -249,12 +277,18 @@ def configure(
             max_bytes=_LOG_BYTES,
         )
         # That level is for this package. A library speaks up only to warn: `httpx` alone
-        # logs a line per model call at INFO. The root logger goes back to the level it had,
-        # WARNING unless a program that uses this package chose another for its own lines.
+        # logs a line per model call at INFO. The root logger goes back to what it was, since
+        # it belongs to the program that imports this package: with a handler of ours on it,
+        # that program's own `basicConfig` would do nothing. `run_program` takes it over.
         logger.setLevel(root.level)
         root.setLevel(before)
-        for handler in root.handlers:
+        logger.propagate = False
+        for handler in list(root.handlers):
             if handler not in others:
+                root.removeHandler(handler)
+                _HANDLERS.append(handler)
+                for name in _HEARD:
+                    logging.getLogger(name).addHandler(handler)
                 handler.addFilter(_hide_login)
                 if isinstance(handler, applog._Stderr):
                     handler.addFilter(_is_news)

@@ -472,5 +472,11 @@ def serve(host: str = "127.0.0.1", port: int = 8080) -> int:
         import uvicorn
     except ImportError:
         return give_up("The explorer needs the ui group: uv sync --group ui")
-    uvicorn.run(create_app(), host=host, port=port, log_level="info")
+    try:
+        uvicorn.run(create_app(), host=host, port=port, log_level="info")
+    except SystemExit as stop:
+        # uvicorn keeps its reason to its own logger, on the terminal.
+        if not isinstance(stop.code, int) or stop.code == 0:
+            raise
+        return give_up(f"The explorer could not listen on {host}:{port}", stop.code)
     return 0

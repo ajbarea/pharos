@@ -75,7 +75,7 @@ export HF_HUB_DISABLE_TELEMETRY=1
 
 cd "$SLURM_SUBMIT_DIR"
 mkdir -p cluster/logs results
-export PHAROS_LOG_FILE="cluster/logs/$SLURM_JOB_NAME-${SLURM_ARRAY_JOB_ID}_$SLURM_ARRAY_TASK_ID.jsonl"
+export PHAROS_LOG_FILE="cluster/logs/$SLURM_JOB_NAME-${SLURM_ARRAY_JOB_ID:-$SLURM_JOB_ID}${SLURM_ARRAY_TASK_ID:+_$SLURM_ARRAY_TASK_ID}.jsonl"
 
 echo ">>> node $(hostname)"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
