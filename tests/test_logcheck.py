@@ -197,6 +197,21 @@ def test_run_collects_structured_records_and_ignores_the_rest(tmp_path, monkeypa
     assert [r["level"] for r in records] == ["INFO", "WARN"]
 
 
+def test_run_reads_the_lines_a_full_log_moved_aside(tmp_path, monkeypatch):
+    logcheck = _logcheck_module()
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "probe.py").write_text(
+        "from pharos import telemetry\n"
+        "telemetry._LOG_BYTES = 600\n"
+        "for n in range(4):\n"
+        "    telemetry.record('x.result', n)\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(logcheck, "ROOT", tmp_path)
+    records, _ = logcheck.run("probe.py", debug=False)
+    assert [r["value"] for r in records] == [0, 1, 2, 3]
+
+
 def test_a_script_that_never_logs_has_no_records(tmp_path, monkeypatch):
     logcheck = _logcheck_module()
     (tmp_path / "scripts").mkdir()
