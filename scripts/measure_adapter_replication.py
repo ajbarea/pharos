@@ -37,7 +37,7 @@ from pathlib import Path
 from typing import Any
 
 from pharos.provenance import run_provenance
-from pharos.telemetry import get_logger, record
+from pharos.telemetry import get_logger, record, run_program
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
@@ -183,4 +183,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_program(main))

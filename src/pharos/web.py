@@ -25,7 +25,6 @@ numpy, scikit-learn, and OpenTelemetry.
 """
 
 import itertools
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -44,6 +43,7 @@ from pharos.gate import run_gate
 from pharos.generate import GeneratorConfig, generate
 from pharos.labels import Capacity, Compartment, Label, Sensitivity, declassify, join
 from pharos.tasks import TriageTask, build_triage_tasks
+from pharos.telemetry import give_up
 from pharos.world import SIGNIFICANT_PATTERN
 
 STATIC = Path(__file__).parent / "static"
@@ -471,7 +471,6 @@ def serve(host: str = "127.0.0.1", port: int = 8080) -> int:
     try:
         import uvicorn
     except ImportError:
-        print("The explorer needs the ui group: uv sync --group ui", file=sys.stderr)  # noqa: T201
-        return 1
+        return give_up("The explorer needs the ui group: uv sync --group ui")
     uvicorn.run(create_app(), host=host, port=port, log_level="info")
     return 0

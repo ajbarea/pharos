@@ -22,7 +22,6 @@ the verdicts come from disk, so this runs in CI and reproduces exactly.
 
 import argparse
 import json
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -44,7 +43,7 @@ from pharos.generate import GeneratorConfig, generate
 from pharos.labels import declassify
 from pharos.provenance import run_provenance
 from pharos.tasks import TriageTask, build_triage_tasks
-from pharos.telemetry import get_logger, record
+from pharos.telemetry import get_logger, give_up, record, run_program
 from pharos.validity import check_sample_size
 
 LOG = get_logger()
@@ -193,11 +192,9 @@ def main() -> int:
 
     artifacts = sorted(args.results.glob("triage_lift-*.json"))
     if not artifacts:
-        print(
-            f"no triage_lift-*.json under {args.results}; run scripts/sweep_models.sh first",
-            file=sys.stderr,
+        return give_up(
+            f"no triage_lift-*.json under {args.results}; run scripts/sweep_models.sh first"
         )
-        return 1
 
     print(f"{len(tasks)} triage tasks at seed {SEED}, {len(DEFAULT_ENSEMBLE)} reviewers")
     print(f"reviewing proposals from {len(artifacts)} model artifacts")
@@ -264,4 +261,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_program(main))

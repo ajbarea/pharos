@@ -25,10 +25,10 @@ within-task term is expected to be small here.
 """
 
 import json
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from pharos.telemetry import give_up, run_program
 from pharos.uncertainty import Interval, Trial, cluster_bootstrap, resolves
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"
@@ -92,10 +92,7 @@ def main() -> int:
         )
 
     if not rows:
-        print(
-            f"no sweep artifacts in {RESULTS}. Run scripts/sweep_models.sh first.", file=sys.stderr
-        )
-        return 1
+        return give_up(f"no sweep artifacts in {RESULTS}. Run scripts/sweep_models.sh first.")
 
     header = (
         f"{'MODEL':<14} {'N':>3} {'ACC':>6} {'95% INTERVAL':>16} {'MAJ':>6} "
@@ -168,4 +165,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_program(main))

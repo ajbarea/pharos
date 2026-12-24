@@ -31,10 +31,12 @@ it you still get the logs, which is the useful default for a research tool.
 """
 
 import atexit
+import copy
 import logging
 import os
+import re
 import sys
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from typing import Any, override
 
@@ -48,6 +50,7 @@ _CONFIGURED = False
 _TRACING_ACTIVE = False
 _tracer: Any = None
 _meter: Any = None
+_endpoint = ""  # the collector's address as it was given, login and all: never log it
 _histograms: dict[str, Any] = {}
 
 
@@ -73,6 +76,8 @@ class _WarningTally(logging.Handler):
 
     @override
     def emit(self, record: logging.LogRecord) -> None:
+        if not _is_news(record):
+            return
         event = str(getattr(record, "event", None) or record.getMessage())
         self.counts[(record.levelname, event)] = self.counts.get((record.levelname, event), 0) + 1
 
@@ -121,6 +126,77 @@ def _print_warning_summary() -> None:
         sys.stderr.flush()
 
 
+def _is_news(record: logging.LogRecord) -> bool:
+    """False for how the program ended: the terminal already has the reason, once."""
+    return not str(getattr(record, "event", "")).startswith("program.")
+
+
+def _gave_up(code: object, cause: BaseException | None) -> None:
+    if code in (None, 0):
+        return
+    reason = code if isinstance(code, str) else str(cause) if cause else f"exit code {code}"
+    get_logger().error(
+        reason,
+        extra={"event": "program.failed", "exit_code": code if isinstance(code, int) else 1},
+    )
+
+
+def give_up(message: str, code: int = 1) -> int:
+    """Say on stderr, and in the log file, why this program stops. Returns CODE to exit with."""
+    sys.stderr.write(f"{message}\n")
+    get_logger().error(message, extra={"event": "program.refused"})
+    return code
+
+
+def run_program(main: Callable[[], int | None]) -> int | None:
+    """Run a program's MAIN with its log open from the first line, and log how it failed.
+
+    Without this a script that refuses to run leaves the same two lines as one that worked:
+    Python tells no exit handler the exit code. An exception needs nothing here, since the
+    logger sees it.
+    """
+    configure()
+    try:
+        code = main()
+    except SystemExit as stop:
+        _gave_up(stop.code, stop.__cause__)
+        raise
+    _gave_up(code, None)
+    return code
+
+
+#: The libraries that talk to the collector. They quote its address and headers when either is
+#: malformed, cut at any point, so what they say is not kept when there is a login to repeat.
+_COLLECTOR_LOGGERS = ("opentelemetry", "urllib3", "requests")
+
+
+def _collector_has_login() -> bool:
+    given = [_endpoint, *(v for k, v in os.environ.items() if re.fullmatch("OTEL_.*ENDPOINT", k))]
+    headers = any(v for k, v in os.environ.items() if re.fullmatch("OTEL_.*HEADERS", k))
+    return headers or any(set("@?") & set(value) for value in given)
+
+
+def _where(endpoint: str) -> str:
+    """The collector's host and port, for the log: an address may hold a login."""
+    found = re.fullmatch(
+        r"(?:https?://)?([\w.-]+|\[[\da-fA-F:]+\])(:\d{1,5})?/*", endpoint.rpartition("@")[2]
+    )
+    return f"{found[1]}{found[2] or ''}" if found else "an address that is not a plain host"
+
+
+def _hide_login(record: logging.LogRecord) -> bool | logging.LogRecord:
+    if record.name.partition(".")[0] not in _COLLECTOR_LOGGERS or not _collector_has_login():
+        return True
+    kept = copy.copy(record)
+    kind = record.exc_info[0] if isinstance(record.exc_info, tuple) else None
+    kept.msg = "%s: its text may hold the collector's login and is left out" + (
+        f" ({kind.__name__})" if kind else ""
+    )
+    kept.args = (f"{record.module}.{record.funcName}",)
+    kept.exc_info = kept.exc_text = kept.stack_info = None
+    return kept
+
+
 def _add_ids(record: logging.LogRecord) -> bool:
     """Name the active span on a record, so its line can be tied to the trace."""
     trace_id, span_id = _current_ids()
@@ -155,7 +231,7 @@ def configure(
     Returns True when tracing is active. Idempotent: calling twice is harmless, so a
     library entry point and a script can both call it.
     """
-    global _CONFIGURED, _TRACING_ACTIVE, _tracer, _meter
+    global _CONFIGURED, _TRACING_ACTIVE, _tracer, _meter, _endpoint
     logger = logging.getLogger(_LOGGER_NAME)
 
     if not _CONFIGURED:
@@ -163,6 +239,8 @@ def configure(
         # without editing a call site. `record_routine` is invisible at the default level by
         # design, and a developer chasing a corpus-generation question needs a way to see it
         # that does not involve changing code.
+        root = logging.getLogger()
+        before, others = root.level, list(root.handlers)
         applog.setup(
             _LOGGER_NAME,
             __version__,
@@ -171,10 +249,15 @@ def configure(
             max_bytes=_LOG_BYTES,
         )
         # That level is for this package. A library speaks up only to warn: `httpx` alone
-        # logs a line per model call at INFO.
-        root = logging.getLogger()
+        # logs a line per model call at INFO. The root logger goes back to the level it had,
+        # WARNING unless a program that uses this package chose another for its own lines.
         logger.setLevel(root.level)
-        root.setLevel(max(root.level, logging.WARNING))
+        root.setLevel(before)
+        for handler in root.handlers:
+            if handler not in others:
+                handler.addFilter(_hide_login)
+                if isinstance(handler, applog._Stderr):
+                    handler.addFilter(_is_news)
         logger.addFilter(_add_ids)
         # Counts warnings for the exit summary. Attached to this logger rather than
         # wrapping a handler, so it tallies every warning regardless of where the records
@@ -186,6 +269,7 @@ def configure(
     endpoint = otlp_endpoint or os.environ.get("PHAROS_OTLP_ENDPOINT")
     if not endpoint or _TRACING_ACTIVE:
         return _TRACING_ACTIVE
+    _endpoint = endpoint
 
     try:
         from opentelemetry import metrics, trace
@@ -201,7 +285,11 @@ def configure(
     except ImportError:
         logger.info(
             "otel_unavailable",
-            extra={"hint": "install the 'otel' extra to export traces", "endpoint": endpoint},
+            extra={
+                "event": "otel.unavailable",
+                "hint": "install the 'otel' extra to export traces",
+                "endpoint": _where(endpoint),
+            },
         )
         return False
 
@@ -218,7 +306,14 @@ def configure(
     _meter = metrics.get_meter(_LOGGER_NAME)
 
     _TRACING_ACTIVE = True
-    logger.info("otel_configured", extra={"endpoint": endpoint, "service_name": service_name})
+    logger.info(
+        "otel_configured",
+        extra={
+            "event": "otel.configured",
+            "endpoint": _where(endpoint),
+            "service_name": service_name,
+        },
+    )
     return True
 
 

@@ -49,7 +49,7 @@ from sklearn.model_selection import StratifiedKFold
 from sklearn.preprocessing import StandardScaler
 
 from pharos.provenance import run_provenance
-from pharos.telemetry import log_execution_context, progress
+from pharos.telemetry import give_up, log_execution_context, progress, run_program
 
 #: Below this, bag-of-words cannot predict the label either, which means the label is
 #: not a property of the text rather than that the corpus is clean. Set just above
@@ -306,8 +306,7 @@ def main() -> int:
     print("loading public corpora")
     corpora = load_corpora(args.limit, args.seed)
     if not corpora:
-        print("no corpora loaded", file=sys.stderr)
-        return 1
+        return give_up("no corpora loaded")
 
     results = []
     for corpus in corpora:
@@ -391,4 +390,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_program(main))

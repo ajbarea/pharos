@@ -15,6 +15,7 @@ from pharos.export import write_corpus
 from pharos.generate import GeneratorConfig, generate
 from pharos.manifest import build_manifest
 from pharos.models import DEFAULT_KEY, catalog
+from pharos.telemetry import give_up, run_program
 
 
 def _report(manifest) -> None:
@@ -139,15 +140,13 @@ def _export(config: GeneratorConfig, out: Path) -> int:
     manifest = build_manifest(config)
     _report(manifest)
     if not manifest.usable:
-        print(
+        return give_up(
             "refusing to export: this corpus did not pass its own gate\n"
             f"  surface baseline {manifest.gate.surface_baseline:.4f} "
             f"(must be at most {manifest.max_surface_baseline}), "
             f"null trials {manifest.gate.null_trials} (at least 1), "
-            f"label cells {len(manifest.label_histogram)} (at least 2)",
-            file=sys.stderr,
+            f"label cells {len(manifest.label_histogram)} (at least 2)"
         )
-        return 1
 
     corpus_path = out / "corpus.jsonl"
     size, digest = write_corpus(reports, corpus_path)
@@ -166,4 +165,4 @@ def _export(config: GeneratorConfig, out: Path) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run_program(main))

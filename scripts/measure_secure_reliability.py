@@ -72,7 +72,7 @@ from pharos.inference import (
 from pharos.labels import Capacity, Label, declassify, join
 from pharos.provenance import run_provenance
 from pharos.tasks import TriageTask, build_triage_tasks
-from pharos.telemetry import get_logger, record
+from pharos.telemetry import get_logger, record, run_program
 from pharos.validity import check_sample_size
 
 # Matched to finding 12 so the cliff is comparable rather than merely similar.
@@ -386,4 +386,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_program(main))

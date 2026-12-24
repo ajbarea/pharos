@@ -14,6 +14,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from pharos import telemetry
 from pharos.gate import run_gate
 from pharos.generate import GeneratorConfig, generate
@@ -36,7 +38,7 @@ def test_a_span_does_not_swallow_exceptions():
         raise AssertionError("span swallowed the exception")
 
 
-def _run_program(tmp_path, body: str, **env: str):
+def _in_a_process(tmp_path, body: str, **env: str):
     """One fresh process, since logging is set up once in each. Its file, stderr and stdout."""
     log = tmp_path / "run.jsonl"
     done = subprocess.run(  # noqa: S603
@@ -52,7 +54,7 @@ def _run_program(tmp_path, body: str, **env: str):
 
 def test_a_run_leaves_one_json_line_per_measurement(tmp_path):
     """A measurement must be queryable without parsing a string back."""
-    lines, done = _run_program(
+    lines, done = _in_a_process(
         tmp_path,
         "from pharos.telemetry import get_logger, record, record_routine\n"
         "record('gate.surface_baseline', 0.5867, seed=7)\n"
@@ -77,7 +79,7 @@ def test_a_run_leaves_one_json_line_per_measurement(tmp_path):
 
 def test_the_level_is_for_this_package_and_a_library_only_warns(tmp_path):
     """`httpx` logs a line per model call at INFO, which would bury a sweep's own lines."""
-    lines, _ = _run_program(
+    lines, _ = _in_a_process(
         tmp_path,
         "import logging\n"
         "from pharos.telemetry import record_routine\n"
@@ -92,6 +94,122 @@ def test_the_level_is_for_this_package_and_a_library_only_warns(tmp_path):
         "a refused request",
         "stopped",
     ]
+
+
+def test_a_host_program_keeps_its_own_info_lines(tmp_path):
+    _, done = _in_a_process(
+        tmp_path,
+        "import logging\n"
+        "logging.basicConfig(level=logging.INFO, format='host %(message)s')\n"
+        "from pharos.telemetry import record\n"
+        "record('gate.probe_auc', 0.5)\n"
+        "logging.getLogger('host').info('still here')\n",
+    )
+    assert "host still here" in done.stderr
+
+
+@pytest.mark.parametrize("empty", [{}, {"PHAROS_LOG_FILE": ""}])
+def test_the_log_goes_to_the_users_log_folder_by_default(tmp_path, empty):
+    env = {k: v for k, v in os.environ.items() if k != "PHAROS_LOG_FILE"}
+    subprocess.run(
+        [sys.executable, "-c", "from pharos.telemetry import record; record('gate.null_z', 1)"],
+        env={**env, "HOME": str(tmp_path), "XDG_STATE_HOME": str(tmp_path / "state"), **empty},
+        cwd=tmp_path,
+        check=True,
+        capture_output=True,
+    )
+    (log,) = tmp_path.rglob("pharos.log")
+    assert '"gate.null_z"' in log.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("body", "code", "said", "events"),
+    [
+        ("raise SystemExit('no artifacts here')", 1, "no artifacts here", ["program.failed"]),
+        (
+            "try:\n        1 / 0\n    except ZeroDivisionError as e:\n"
+            "        raise SystemExit(5) from e",
+            5,
+            "division by zero",
+            ["program.failed"],
+        ),
+        (
+            "return give_up('no corpora loaded', 2)",
+            2,
+            "no corpora loaded",
+            ["program.refused", "program.failed"],
+        ),
+        ("return 3", 3, "exit code 3", ["program.failed"]),
+        ("raise SystemExit(0)", 0, None, []),
+        ("return None", 0, None, []),
+    ],
+)
+def test_a_program_that_gives_up_logs_why(tmp_path, body, code, said, events):
+    lines, done = _in_a_process(
+        tmp_path,
+        "from pharos.telemetry import give_up, run_program\n"
+        f"def main():\n    {body}\n"
+        "raise SystemExit(run_program(main))\n",
+    )
+    assert done.returncode == code
+    assert [line["event"] for line in lines[1:-1]] == events
+    if events:
+        assert lines[1]["message"] == said and lines[-2]["exit_code"] == code
+    # The terminal shows what it showed before: the reason once, and nothing of the log's.
+    shown = said if said and ("give_up" in body or "SystemExit('" in body) else ""
+    assert done.stderr.strip() == shown
+
+
+def test_a_crash_before_the_first_measurement_is_logged(tmp_path):
+    lines, _ = _in_a_process(
+        tmp_path,
+        "from pharos.telemetry import run_program\n"
+        "def main():\n    raise OverflowError('port must be 0-65535')\n"
+        "run_program(main)\n",
+    )
+    assert lines[1]["exception.message"] == "port must be 0-65535"
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"PHAROS_OTLP_ENDPOINT": "http://collector:hunter2@127.0.0.1:9"},
+        {"PHAROS_OTLP_ENDPOINT": "http://collector:hunter2/x@127.0.0.1:9"},
+        {"PHAROS_OTLP_ENDPOINT": "http://127.0.0.1:9?key=hunter2"},
+        {
+            "PHAROS_OTLP_ENDPOINT": "http://127.0.0.1:9",
+            "OTEL_EXPORTER_OTLP_HEADERS": "Authorization: Bearer hunter2",
+        },
+    ],
+)
+def test_the_collectors_login_never_reaches_the_log(tmp_path, env):
+    lines, done = _in_a_process(
+        tmp_path,
+        "from opentelemetry import trace\n"
+        "from pharos.telemetry import get_logger, record, span\n"
+        "get_logger()\n"
+        "with span('s'):\n    record('gate.null_z', 1)\n"
+        "trace.get_tracer_provider().force_flush()\n",
+        OTEL_EXPORTER_OTLP_TIMEOUT="1",
+        **env,
+    )
+    assert any(line["event"] == "gate.null_z" for line in lines)
+    assert "hunter2" not in json.dumps(lines) + done.stderr
+    assert any("is left out" in line["message"] for line in lines)
+
+
+def test_a_collector_without_a_login_is_named_and_its_errors_kept(tmp_path):
+    lines, _ = _in_a_process(
+        tmp_path,
+        "import logging\n"
+        "from pharos.telemetry import get_logger\n"
+        "get_logger()\n"
+        "logging.getLogger('opentelemetry.exporter').warning('connection refused')\n",
+        PHAROS_OTLP_ENDPOINT="http://127.0.0.1:9",
+        OTEL_EXPORTER_OTLP_TIMEOUT="1",
+    )
+    assert {"127.0.0.1:9"} == {line["endpoint"] for line in lines if "endpoint" in line}
+    assert "connection refused" in [line["message"] for line in lines]
 
 
 def test_no_trace_ids_when_tracing_is_inactive():

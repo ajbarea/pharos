@@ -46,7 +46,7 @@ from pharos.models import resolve
 from pharos.prompting import balanced_shots, build_prompt, parse_verdict
 from pharos.provenance import run_provenance
 from pharos.tasks import TriageTask, build_triage_tasks
-from pharos.telemetry import get_logger, progress
+from pharos.telemetry import get_logger, progress, run_program
 from pharos.validity import check_classification
 
 LOG = get_logger()
@@ -248,4 +248,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_program(main))

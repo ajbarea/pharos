@@ -32,6 +32,7 @@ from pharos.fl import (
     add_gaussian_dp_noise,
     apply_sign_flip,
 )
+from pharos.telemetry import run_program
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT / "results"
@@ -221,7 +222,7 @@ def run_fl_benchmark_sweep(
     return output_payload
 
 
-if __name__ == "__main__":
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--clients", type=int, default=20)
     parser.add_argument("--dim", type=int, default=100)
@@ -236,3 +237,7 @@ if __name__ == "__main__":
         seed=args.seed,
         out=args.out,
     )
+
+
+if __name__ == "__main__":
+    run_program(main)

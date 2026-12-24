@@ -152,8 +152,19 @@ SCRIPT_SCOPED_WARNINGS = {
 
 #: What every line carries, so what is left is what one warning says.
 LINE_KEYS = frozenset(
-    ("ts", "level", "target", "event", "message", "service", "version", "run_id", "metric")
+    (
+        *("ts", "level", "target", "event", "message", "service", "version", "run_id", "metric"),
+        *("trace_id", "span_id"),
+    )
 )
+#: The levels to look at, as the logger spells them.
+LOUD = frozenset({"WARN", "ERROR", "CRITICAL"})
+
+
+def name_of(record: dict[str, object]) -> str:
+    """What a line is called. A library's line has no event, so its logger and text say it."""
+    event = record.get("event") or record.get("metric")
+    return str(event or f"{record.get('target')}: {record.get('message')}")
 
 
 def verify_scoped_exemptions() -> list[str]:
@@ -266,17 +277,15 @@ def main() -> int:
         if code != 0:
             failures.append(f"{script} exited {code}")
         levels: Counter[str] = Counter(str(r.get("level", "?")) for r in records)
-        events: Counter[str] = Counter(
-            str(r.get("metric") or r.get("event") or "?") for r in records
-        )
+        events: Counter[str] = Counter(name_of(r) for r in records)
         summary = ", ".join(f"{lvl.lower()}={n}" for lvl, n in sorted(levels.items()))
         print(f"\n{script}  ({len(records)} records: {summary or 'none'})")
         for name, count in events.most_common():
             print(f"    {name} x{count}")
         for record in records:
-            if record.get("level") not in {"WARN", "ERROR", "CRITICAL"}:
+            if record.get("level") not in LOUD:
                 continue
-            name = str(record.get("event") or record.get("metric") or "?")
+            name = name_of(record)
             seen_warnings.add(name)
             if name in SCRIPT_SCOPED_WARNINGS.get(script, frozenset()):
                 used_scope.setdefault(script, set()).add(name)
@@ -313,9 +322,8 @@ def main() -> int:
     if unexpected:
         print("\nUNEXPECTED WARNINGS -- these are the ones to look at:")
         for script, record in unexpected:
-            name = str(record.get("event") or record.get("metric"))
             detail = {k: v for k, v in record.items() if k not in LINE_KEYS}
-            print(f"  {script}: {name} {detail}")
+            print(f"  {script}: {name_of(record)} {detail}")
     else:
         print("\nno unexpected warnings")
 

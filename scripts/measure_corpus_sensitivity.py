@@ -53,7 +53,7 @@ from typing import Any
 from pharos.governance import ALPHA, DEPLOYABLE, REFUSED_EXIT
 from pharos.governance import PERMUTATIONS as _PERMUTATIONS
 from pharos.provenance import run_provenance
-from pharos.telemetry import get_logger, progress, record
+from pharos.telemetry import get_logger, progress, record, run_program
 
 LOG = get_logger()
 
@@ -604,4 +604,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_program(main))

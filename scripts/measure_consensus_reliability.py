@@ -51,7 +51,7 @@ from pharos.inference import dawid_skene
 from pharos.labels import declassify
 from pharos.provenance import run_provenance
 from pharos.tasks import TriageTask, build_triage_tasks
-from pharos.telemetry import get_logger, record
+from pharos.telemetry import get_logger, record, run_program
 from pharos.uncertainty import Trial, summarize
 from pharos.validity import check_sample_size
 
@@ -309,4 +309,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_program(main))

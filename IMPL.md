@@ -5,6 +5,9 @@
 - `src/pharos/applog.py` is techne's copy: never edit it here, run techne's `sync_logger.py` instead.
 - `telemetry.configure` sets it up on first use. JSON goes to `PHAROS_LOG_FILE` or the user's log folder, plain lines to stderr.
 - `scripts/logcheck.py` reads each script's file, no longer its stderr. The Slurm jobs name a `.jsonl` beside their `.err`.
+- A program's last line is `run_program(main)`, and a refusal is `give_up(why)`: both put the reason in the log.
+- A collector's address or headers never reach the log. A library's error text about them is left out.
+- Review round 1 is answered. Next: CI, round 2 (the last), merge.
 - Verify: `uv run pytest tests/test_telemetry.py tests/test_logcheck.py`, `uv run python scripts/logcheck.py`; artifacts in `results/` unchanged.
 
 ## Figures, phase 2 (ajbarea/techne#528) ✅

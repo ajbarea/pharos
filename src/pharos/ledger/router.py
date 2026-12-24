@@ -52,7 +52,7 @@ class ProvenanceRouter:
             # visible with `PHAROS_LOG_LEVEL=DEBUG`, and the span above carries the
             # record and task ids either way.
             record_routine(
-                "ledger.routing", 1, target=verdict.target.value, analyst=record_data.analyst_id
+                "ledger.routing", 1, routed_to=verdict.target.value, analyst=record_data.analyst_id
             )
             return verdict
 

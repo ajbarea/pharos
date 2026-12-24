@@ -11,7 +11,6 @@ itself. Two ways it can quietly stop working, both of which leave it exiting 0:
 Neither is hypothetical for a list maintained by hand alongside the code it names.
 """
 
-import json
 import subprocess
 import sys
 from pathlib import Path
@@ -259,15 +258,25 @@ def test_logcheck_passes_on_this_repository():
     assert "EXPECTED WARNINGS THAT DID NOT FIRE" not in completed.stdout
 
 
-def test_expected_warning_json_is_parseable_as_the_records_it_describes():
-    """The record shape logcheck keys on -- `event` or `metric`, plus `level`."""
+def test_each_warning_a_script_logs_is_loud_and_says_who_warned_of_what(tmp_path):
+    """Real lines from a real run: this package's warning by its event, a library's by its text."""
     logcheck = _logcheck_module()
-    line = json.dumps(
-        {"logger": "pharos", "level": "WARNING", "event": "consensus.cliff", "n_wrong": 5}
+    probe = tmp_path / "probe.py"
+    probe.write_text(
+        "import logging\n"
+        "from pharos.telemetry import get_logger, record\n"
+        "record('gate.probe_auc', 0.5)\n"
+        "get_logger().warning('x', extra={'event': 'consensus.cliff', 'n_wrong': 5})\n"
+        "logging.getLogger('sklearn.svm').warning('did not converge')\n"
     )
-    parsed = json.loads(line)
-    assert parsed["event"] in logcheck.EXPECTED_WARNINGS
-    assert parsed["level"] in {"WARNING", "ERROR", "CRITICAL"}
+    records, code = logcheck.run(str(probe), debug=False)
+    assert code == 0
+    assert [(logcheck.name_of(r), r["level"] in logcheck.LOUD) for r in records] == [
+        ("gate.probe_auc", False),
+        ("consensus.cliff", True),
+        ("sklearn.svm: did not converge", True),
+    ]
+    assert {k for r in records for k in r if k not in logcheck.LINE_KEYS} == {"value", "n_wrong"}
 
 
 def _make_ci_recipe() -> list[str]:
