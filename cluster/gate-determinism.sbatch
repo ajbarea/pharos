@@ -49,6 +49,7 @@ export NUMEXPR_NUM_THREADS="${SLURM_CPUS_PER_TASK:-1}"
 
 cd "$SLURM_SUBMIT_DIR"
 mkdir -p cluster/logs results
+export PHAROS_LOG_FILE="cluster/logs/$SLURM_JOB_NAME-$SLURM_JOB_ID.jsonl"
 
 echo ">>> node $(hostname)  |  $(nproc) cpus  |  $(uname -m)  |  $(uname -r)"
 echo ">>> commit $(git rev-parse --short=12 HEAD)  dirty=$(git status --porcelain --untracked-files=no | wc -l)"

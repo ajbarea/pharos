@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from pharos.provenance import run_provenance
+from pharos.telemetry import run_program
 from pharos.web import STATIC, create_app
 
 #: Seeds frozen into the bundle. The CI gate list, trimmed: every extra seed
@@ -125,4 +126,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_program(main))

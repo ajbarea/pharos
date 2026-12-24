@@ -36,6 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from pharos.governance import REFUSED_EXIT as _REFUSED_EXIT
 from pharos.provenance import run_provenance
+from pharos.telemetry import give_up, run_program
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results" / "guard_mutations.json"
@@ -133,8 +134,7 @@ def _suite_fails() -> bool:
 
 
 def _refuse(message: str) -> None:
-    print(f"refusing: {message}", file=sys.stderr)
-    raise SystemExit(REFUSED_EXIT)
+    raise SystemExit(give_up(f"refusing: {message}", REFUSED_EXIT))
 
 
 def main() -> int:
@@ -232,4 +232,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_program(main))

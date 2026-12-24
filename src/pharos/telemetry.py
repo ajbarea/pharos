@@ -21,29 +21,42 @@ of the bridge pattern: one identifier ties a generation, its gate, and its
 permutation null together, so a surprising number can be traced to the run that
 produced it rather than re-derived.
 
-Enable by setting `PHAROS_OTLP_ENDPOINT` (or calling `configure` directly). Without
-it you still get JSON logs, which is the useful default for a research tool.
+`applog.py`, the logger techne keeps for every program, writes the lines: JSON to the file
+`PHAROS_LOG_FILE` names, or to `pharos.log` in the user's log folder, and plain text to
+stderr. Every line of one process carries the same `run_id`. A program run by `run_program`
+also logs its libraries' warnings; one that only imports pharos keeps its own logging.
+
+Enable tracing by setting `PHAROS_OTLP_ENDPOINT` (or calling `configure` directly). Without
+it you still get the logs, which is the useful default for a research tool.
 `docker compose up -d` brings up a collector, Jaeger, and Prometheus to point at.
 """
 
 import atexit
-import json
+import copy
 import logging
 import os
+import re
 import sys
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
-from datetime import UTC, datetime
 from typing import Any, override
+
+from pharos import __version__, applog
 
 _LOGGER_NAME = "pharos"
 _CONFIGURED = False
+
+#: The loggers whose lines go to the log in any program: this package's, and the exporter's,
+#: which quotes a malformed login on the terminal when nothing handles its lines.
+_HEARD = (_LOGGER_NAME, "opentelemetry")
+_HANDLERS: list[logging.Handler] = []
 
 #: Set when the OpenTelemetry SDK is importable AND configured. Kept separate from
 #: mere importability so an installed-but-unconfigured environment stays silent.
 _TRACING_ACTIVE = False
 _tracer: Any = None
 _meter: Any = None
+_endpoint = ""  # the collector's address as it was given, login and all: never log it
 _histograms: dict[str, Any] = {}
 
 
@@ -69,11 +82,17 @@ class _WarningTally(logging.Handler):
 
     @override
     def emit(self, record: logging.LogRecord) -> None:
+        if not _is_news(record):
+            return
         event = str(getattr(record, "event", None) or record.getMessage())
         self.counts[(record.levelname, event)] = self.counts.get((record.levelname, event), 0) + 1
 
 
 _TALLY = _WarningTally()
+
+#: A measurement with DEBUG on logs far more than a service does, and its lines outlive the
+#: run, so the file may grow further than the logger's default before the oldest is dropped.
+_LOG_BYTES = 16 * 1024 * 1024
 
 
 def warning_tally() -> dict[tuple[str, str], int]:
@@ -113,72 +132,105 @@ def _print_warning_summary() -> None:
         sys.stderr.flush()
 
 
-class JsonFormatter(logging.Formatter):
-    """One JSON object per line, with trace correlation when a span is active.
+def _is_news(record: logging.LogRecord) -> bool:
+    """False for how the program ended: the terminal already has the reason, once."""
+    return not str(getattr(record, "event", "")).startswith("program.")
 
-    Structured output is what makes a run queryable after the fact. Extra fields
-    passed via `logger.info(..., extra={...})` are merged into the object, so a
-    measurement travels as typed values rather than inside a message string.
-    """
 
-    _RESERVED = frozenset(
-        {
-            "args",
-            "asctime",
-            "created",
-            "exc_info",
-            "exc_text",
-            "filename",
-            "funcName",
-            "levelname",
-            "levelno",
-            "lineno",
-            "module",
-            "msecs",
-            "message",
-            "msg",
-            "name",
-            "pathname",
-            "process",
-            "processName",
-            "relativeCreated",
-            "stack_info",
-            "taskName",
-            "thread",
-            "threadName",
-        }
+def _gave_up(code: object, cause: BaseException | None) -> None:
+    if code in (None, 0):
+        return
+    number = code if isinstance(code, int) else 1
+    said = "" if isinstance(code, int) else str(code)
+    get_logger().error(
+        said or str(cause or "") or f"exit code {number}",
+        extra={"event": "program.failed", "exit_code": number},
     )
 
-    @override
-    def format(self, record: logging.LogRecord) -> str:
-        payload: dict[str, object] = {
-            # RFC 3339 with milliseconds. `%z` alone gives `-0400`, which strict RFC 3339
-            # parsers reject for the missing colon, and second resolution left the gate's
-            # own lines unorderable: it emits both probe AUCs, the baseline, and the
-            # duration inside one second, so a log that exists to explain a slow run
-            # could not say which part of it was slow.
-            "timestamp": datetime.fromtimestamp(record.created, tz=UTC)
-            .astimezone()
-            .isoformat(timespec="milliseconds"),
-            "level": record.levelname,
-            "logger": record.name,
-            "message": record.getMessage(),
-        }
-        payload.update(
-            {
-                key: value
-                for key, value in record.__dict__.items()
-                if key not in self._RESERVED and not key.startswith("_")
-            }
-        )
-        if record.exc_info:
-            payload["exception"] = self.formatException(record.exc_info)
 
-        trace_id, span_id = _current_ids()
-        if trace_id:
-            payload["trace_id"] = trace_id
-            payload["span_id"] = span_id
-        return json.dumps(payload, default=str)
+def give_up(message: str, code: int = 1) -> int:
+    """Say in the log file, and on stderr, why this program stops. Returns CODE to exit with."""
+    get_logger().error(message, extra={"event": "program.refused"})
+    if sys.stderr is not None:  # None when the caller closed it
+        sys.stderr.write(f"{message}\n")
+    return code
+
+
+def _log_for_the_whole_program() -> None:
+    """Hear every library too, not this package alone: only right in a program of our own."""
+    for name in _HEARD:
+        logger = logging.getLogger(name)
+        for handler in list(logger.handlers):
+            if handler in _HANDLERS:
+                logger.removeHandler(handler)
+                logging.getLogger().addHandler(handler)
+        logger.propagate = True
+
+
+def run_program(main: Callable[[], int | None]) -> int | None:
+    """Run a program's MAIN with its log open from the first line, and log how it failed.
+
+    Without this a script that refuses to run leaves the same two lines as one that worked:
+    Python tells no exit handler the exit code. An exception needs nothing here, since the
+    logger sees it.
+    """
+    configure()
+    _log_for_the_whole_program()
+    try:
+        code = main()
+    except SystemExit as stop:
+        _gave_up(stop.code, stop.__cause__)
+        raise
+    _gave_up(code, None)
+    return code
+
+
+#: The libraries that talk to the collector. They quote its address and headers when either is
+#: malformed, cut at any point, so what they say is not kept when there is a login to repeat.
+_COLLECTOR_LOGGERS = ("opentelemetry", "urllib3", "requests")
+
+
+#: An address in full: a login, if it has one, then the host and port. Anything more, such as a
+#: path or a query, may be a key, so an address with more does not match.
+_ADDRESS = re.compile(
+    r"(?:https?://)?(?P<login>[^/?#]*@)?(?P<where>(?:[\w.-]+|\[[\da-fA-F:]+\])(?::\d{1,5})?)/*"
+)
+
+
+def _collector_has_login() -> bool:
+    """Whether the collector's address or headers hold, or may hold, a secret."""
+    if any(v for k, v in os.environ.items() if re.fullmatch("OTEL_.*HEADERS", k)):
+        return True
+    given = [_endpoint, *(v for k, v in os.environ.items() if re.fullmatch("OTEL_.*ENDPOINT", k))]
+    found = [_ADDRESS.fullmatch(value) for value in given if value]
+    return any(address is None or address["login"] for address in found)
+
+
+def _where(endpoint: str) -> str:
+    """The collector's host and port, for the log: an address may hold a login."""
+    found = _ADDRESS.fullmatch(endpoint)
+    return str(found["where"]) if found else "an address that is not a plain host"
+
+
+def _hide_login(record: logging.LogRecord) -> bool | logging.LogRecord:
+    if record.name.partition(".")[0] not in _COLLECTOR_LOGGERS or not _collector_has_login():
+        return True
+    kept = copy.copy(record)
+    kind = record.exc_info[0] if isinstance(record.exc_info, tuple) else None
+    kept.msg = "%s: its text may hold the collector's login and is left out" + (
+        f" ({kind.__name__})" if kind else ""
+    )
+    kept.args = (f"{record.module}.{record.funcName}",)
+    kept.exc_info = kept.exc_text = kept.stack_info = None
+    return kept
+
+
+def _add_ids(record: logging.LogRecord) -> bool:
+    """Name the active span on a record, so its line can be tied to the trace."""
+    trace_id, span_id = _current_ids()
+    if trace_id:
+        record.trace_id, record.span_id = trace_id, span_id
+    return True
 
 
 def _current_ids() -> tuple[str | None, str | None]:
@@ -201,47 +253,57 @@ def configure(
     service_name: str = "pharos",
     otlp_endpoint: str | None = None,
     level: int = logging.INFO,
-    json_logs: bool = True,
 ) -> bool:
     """Set up logging and, when an endpoint is available, tracing and metrics.
 
     Returns True when tracing is active. Idempotent: calling twice is harmless, so a
     library entry point and a script can both call it.
     """
-    global _CONFIGURED, _TRACING_ACTIVE, _tracer, _meter
+    global _CONFIGURED, _TRACING_ACTIVE, _tracer, _meter, _endpoint
     logger = logging.getLogger(_LOGGER_NAME)
 
-    # An environment override so routine DEBUG metrics can be turned on without
-    # editing a call site. `record_routine` is invisible at the default level by
-    # design, and a developer chasing a corpus-generation question needs a way to see
-    # it that does not involve changing code.
-    requested = os.environ.get("PHAROS_LOG_LEVEL")
-    if requested:
-        resolved = logging.getLevelNamesMapping().get(requested.upper())
-        if resolved is None:
-            logger.warning(
-                "telemetry.bad_log_level",
-                extra={"event": "telemetry.bad_log_level", "requested": requested},
-            )
-        else:
-            level = resolved
-
     if not _CONFIGURED:
-        handler = logging.StreamHandler()
-        handler.setFormatter(JsonFormatter() if json_logs else logging.Formatter())
-        logger.addHandler(handler)
-        # Counts warnings for the exit summary. Attached to the same logger rather than
-        # wrapping the stream handler, so it tallies every warning regardless of where
-        # the records are being written or whether anything is reading them.
+        # `PHAROS_LOG_LEVEL` outranks `level`, so routine DEBUG metrics can be turned on
+        # without editing a call site. `record_routine` is invisible at the default level by
+        # design, and a developer chasing a corpus-generation question needs a way to see it
+        # that does not involve changing code.
+        root = logging.getLogger()
+        before, others = root.level, list(root.handlers)
+        applog.setup(
+            _LOGGER_NAME,
+            __version__,
+            file=os.environ.get("PHAROS_LOG_FILE") or True,
+            level=level,
+            max_bytes=_LOG_BYTES,
+        )
+        # That level is for this package. A library speaks up only to warn: `httpx` alone
+        # logs a line per model call at INFO. The root logger goes back to what it was, since
+        # it belongs to the program that imports this package: with a handler of ours on it,
+        # that program's own `basicConfig` would do nothing. `run_program` takes it over.
+        logger.setLevel(root.level)
+        root.setLevel(before)
+        logger.propagate = False
+        for handler in list(root.handlers):
+            if handler not in others:
+                root.removeHandler(handler)
+                _HANDLERS.append(handler)
+                for name in _HEARD:
+                    logging.getLogger(name).addHandler(handler)
+                handler.addFilter(_hide_login)
+                if isinstance(handler, applog._Stderr):
+                    handler.addFilter(_is_news)
+        logger.addFilter(_add_ids)
+        # Counts warnings for the exit summary. Attached to this logger rather than
+        # wrapping a handler, so it tallies every warning regardless of where the records
+        # are being written or whether anything is reading them.
         logger.addHandler(_TALLY)
         atexit.register(_print_warning_summary)
-        logger.setLevel(level)
-        logger.propagate = False
         _CONFIGURED = True
 
     endpoint = otlp_endpoint or os.environ.get("PHAROS_OTLP_ENDPOINT")
     if not endpoint or _TRACING_ACTIVE:
         return _TRACING_ACTIVE
+    _endpoint = endpoint
 
     try:
         from opentelemetry import metrics, trace
@@ -257,7 +319,11 @@ def configure(
     except ImportError:
         logger.info(
             "otel_unavailable",
-            extra={"hint": "install the 'otel' extra to export traces", "endpoint": endpoint},
+            extra={
+                "event": "otel.unavailable",
+                "hint": "install the 'otel' extra to export traces",
+                "endpoint": _where(endpoint),
+            },
         )
         return False
 
@@ -274,12 +340,19 @@ def configure(
     _meter = metrics.get_meter(_LOGGER_NAME)
 
     _TRACING_ACTIVE = True
-    logger.info("otel_configured", extra={"endpoint": endpoint, "service_name": service_name})
+    logger.info(
+        "otel_configured",
+        extra={
+            "event": "otel.configured",
+            "endpoint": _where(endpoint),
+            "service_name": service_name,
+        },
+    )
     return True
 
 
 def get_logger() -> logging.Logger:
-    """The package logger, configuring JSON output on first use."""
+    """The package logger, set up on first use."""
     if not _CONFIGURED:
         configure()
     return logging.getLogger(_LOGGER_NAME)
@@ -458,7 +531,12 @@ def _emit_metric(metric: str, value: float, level: int, attributes: dict[str, ob
     get_logger().log(
         level,
         metric,
-        extra={"metric": metric, "value": value, **{str(k): v for k, v in attributes.items()}},
+        extra={
+            "event": metric,
+            "metric": metric,
+            "value": value,
+            **{str(k): v for k, v in attributes.items()},
+        },
     )
     if not _TRACING_ACTIVE or _meter is None:
         return

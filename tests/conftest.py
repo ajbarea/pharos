@@ -18,7 +18,9 @@ together.
 """
 
 import json
+import os
 import sys
+import tempfile
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -28,6 +30,9 @@ SCRIPTS = ROOT / "scripts"
 RESULTS = ROOT / "results"
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
+
+# The suite's lines, and those of the scripts it starts, stay out of the user's own log.
+os.environ["PHAROS_LOG_FILE"] = str(Path(tempfile.mkdtemp(prefix="pharos-log-")) / "pharos.log")
 
 
 @cache

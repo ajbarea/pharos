@@ -56,7 +56,7 @@ from pharos.inference import (
 from pharos.labels import declassify
 from pharos.provenance import run_provenance
 from pharos.tasks import build_triage_tasks
-from pharos.telemetry import get_logger, record
+from pharos.telemetry import get_logger, record, run_program
 from pharos.validity import check_sample_size
 
 SEED = 7
@@ -298,4 +298,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_program(main))

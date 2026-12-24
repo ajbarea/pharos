@@ -40,7 +40,7 @@ from typing import Any
 from pharos.governance import exact_wrong_majority
 from pharos.governance.sweep import MeasurementFailedError, run_measurement
 from pharos.provenance import run_provenance
-from pharos.telemetry import get_logger, progress, record
+from pharos.telemetry import get_logger, progress, record, run_program
 
 ROOT = Path(__file__).resolve().parent.parent
 LOG = get_logger()
@@ -216,4 +216,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_program(main))

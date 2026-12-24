@@ -34,7 +34,6 @@ Needs no model and no network.
 import argparse
 import json
 import statistics
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -47,7 +46,7 @@ from pharos.inference import agreement_with, cc_rasch, dawid_skene, glad
 from pharos.labels import declassify
 from pharos.provenance import run_provenance
 from pharos.tasks import TriageTask, build_triage_tasks
-from pharos.telemetry import get_logger, record
+from pharos.telemetry import get_logger, give_up, record, run_program
 from pharos.validity import check_sample_size
 from pharos.world import SIGNIFICANT_PATTERN
 
@@ -466,16 +465,14 @@ def main() -> int:
         if carries_the_claim(r) and not r.cc_rasch_converged
     ]
     if stalled_load_bearing:
-        print(
+        return give_up(
             "\nFAIL: these rows carry the published claim and did not converge:\n  "
             + "\n  ".join(stalled_load_bearing)
             + "\nTheir magnitudes cannot be quoted, so the finding no longer stands as"
-            " written.",
-            file=sys.stderr,
+            " written."
         )
-        return 1
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_program(main))

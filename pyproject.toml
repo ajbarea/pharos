@@ -198,6 +198,8 @@ markers = [
 
 [tool.ty.src]
 include = ["src", "tests", "scripts"]
+# techne's shared logger, copied by its sync script and type-checked there under its rules.
+exclude = ["src/pharos/applog.py"]
 
 # scripts/ is not a package and is imported by path at runtime, so the type checker
 # needs the directory as a module root or every `from measure_... import` is an
@@ -245,6 +247,10 @@ include = ["scripts/train_adapter.py", "scripts/validate_gate_externally.py"]
 
 [tool.ty.overrides.rules]
 import-not-found = "ignore"
+
+[tool.coverage.run]
+# techne's shared logger, copied by its sync script and tested there.
+omit = ["src/pharos/applog.py"]
 
 [tool.coverage.report]
 # What coverage can honestly measure here.

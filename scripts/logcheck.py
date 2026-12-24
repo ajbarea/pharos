@@ -24,6 +24,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -149,6 +150,30 @@ SCRIPT_SCOPED_WARNINGS = {
 }
 
 
+#: What every line carries, so what is left is what one warning says.
+LINE_KEYS = frozenset(
+    (
+        *("ts", "level", "target", "event", "message", "service", "version", "run_id", "metric"),
+        *("trace_id", "span_id"),
+    )
+)
+#: The levels to look at, as the logger spells them.
+LOUD = frozenset({"WARN", "ERROR", "CRITICAL"})
+
+
+def name_of(record: dict[str, object]) -> str:
+    """What a line is called. A library's line has no event, so its logger and text say it."""
+    event = record.get("event") or record.get("metric")
+    return str(event or f"{record.get('target')}: {record.get('message')}")
+
+
+def detail_of(record: dict[str, object]) -> dict[str, object]:
+    """What a line says beyond its name: its values, and its text when the name lacks it."""
+    said = {k: v for k, v in record.items() if k not in LINE_KEYS}
+    text = str(record.get("message"))
+    return said if text in name_of(record) else {"message": text, **said}
+
+
 def verify_scoped_exemptions() -> list[str]:
     """Check that every scoped tolerance still names something real.
 
@@ -192,26 +217,23 @@ def verify_scoped_exemptions() -> list[str]:
 def run(script: str, *, debug: bool) -> tuple[list[dict[str, object]], int]:
     """Run one script and return its structured log records and exit code."""
     env_level = "DEBUG" if debug else "INFO"
-    completed = subprocess.run(  # noqa: S603
-        [sys.executable, str(ROOT / "scripts" / script)],
-        capture_output=True,
-        text=True,
-        cwd=ROOT,
-        env={**os.environ, "PHAROS_LOG_LEVEL": env_level},
-        check=False,
-    )
-    records: list[dict[str, object]] = []
-    for line in (completed.stdout + completed.stderr).splitlines():
-        line = line.strip()
-        if not line.startswith("{"):
-            continue
-        try:
-            parsed = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if "logger" in parsed:
-            records.append(parsed)
-    return records, completed.returncode
+    with tempfile.TemporaryDirectory() as folder:
+        log = Path(folder) / "pharos.jsonl"
+        completed = subprocess.run(  # noqa: S603
+            [sys.executable, str(ROOT / "scripts" / script)],
+            capture_output=True,
+            text=True,
+            cwd=ROOT,
+            env={**os.environ, "PHAROS_LOG_LEVEL": env_level, "PHAROS_LOG_FILE": str(log)},
+            check=False,
+        )
+        # Oldest first. A script that never logs leaves no file.
+        files = sorted(Path(folder).glob("pharos.jsonl*"), reverse=True)
+        lines = [line for f in files for line in f.read_text(encoding="utf-8").splitlines()]
+    records: list[dict[str, object]] = [json.loads(line) for line in lines]
+    # The logger's own lines about the process are not measurements.
+    ours = [r for r in records if not str(r.get("event")).startswith("process.")]
+    return ours, completed.returncode
 
 
 def main() -> int:
@@ -262,17 +284,15 @@ def main() -> int:
         if code != 0:
             failures.append(f"{script} exited {code}")
         levels: Counter[str] = Counter(str(r.get("level", "?")) for r in records)
-        events: Counter[str] = Counter(
-            str(r.get("metric") or r.get("event") or "?") for r in records
-        )
+        events: Counter[str] = Counter(name_of(r) for r in records)
         summary = ", ".join(f"{lvl.lower()}={n}" for lvl, n in sorted(levels.items()))
         print(f"\n{script}  ({len(records)} records: {summary or 'none'})")
         for name, count in events.most_common():
             print(f"    {name} x{count}")
         for record in records:
-            if record.get("level") not in {"WARNING", "ERROR", "CRITICAL"}:
+            if record.get("level") not in LOUD:
                 continue
-            name = str(record.get("event") or record.get("metric") or "?")
+            name = name_of(record)
             seen_warnings.add(name)
             if name in SCRIPT_SCOPED_WARNINGS.get(script, frozenset()):
                 used_scope.setdefault(script, set()).add(name)
@@ -309,13 +329,7 @@ def main() -> int:
     if unexpected:
         print("\nUNEXPECTED WARNINGS -- these are the ones to look at:")
         for script, record in unexpected:
-            name = str(record.get("event") or record.get("metric"))
-            detail = {
-                k: v
-                for k, v in record.items()
-                if k not in {"timestamp", "level", "logger", "message", "event", "metric"}
-            }
-            print(f"  {script}: {name} {detail}")
+            print(f"  {script}: {name_of(record)} {detail_of(record)}")
     else:
         print("\nno unexpected warnings")
 

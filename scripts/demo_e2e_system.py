@@ -28,6 +28,7 @@ from pharos.generate import GeneratorConfig, generate
 from pharos.labels import Sensitivity
 from pharos.ledger import DecisionLedger, ProvenanceRouter, RoutingTarget, record_from_review
 from pharos.tasks import build_triage_tasks
+from pharos.telemetry import run_program
 
 EXPLORER_URL = "http://127.0.0.1:8080/api/vocabulary"
 
@@ -116,4 +117,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_program(main))

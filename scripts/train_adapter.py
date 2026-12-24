@@ -55,7 +55,14 @@ from pharos.generate import GeneratorConfig, generate
 from pharos.prompting import INSTRUCTION_NO_RULE, parse_verdict, reports_block
 from pharos.provenance import run_provenance
 from pharos.tasks import TriageTask, build_triage_tasks
-from pharos.telemetry import get_logger, log_execution_context, progress, record
+from pharos.telemetry import (
+    get_logger,
+    give_up,
+    log_execution_context,
+    progress,
+    record,
+    run_program,
+)
 from pharos.validity import check_classification
 
 LOG = get_logger()
@@ -381,8 +388,7 @@ def main() -> int:
     from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingArguments
 
     if not torch.cuda.is_available():
-        print("no CUDA device; this experiment needs a GPU node", file=sys.stderr)
-        return 1
+        return give_up("no CUDA device; this experiment needs a GPU node")
 
     # ---- data ---------------------------------------------------------------
     reports = generate(GeneratorConfig(seed=args.seed, n_events=args.events))
@@ -673,4 +679,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_program(main))

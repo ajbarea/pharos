@@ -19,7 +19,6 @@ Run from the repo root with Ollama serving:
 import argparse
 import json
 import statistics
-import sys
 from collections import Counter
 from pathlib import Path
 
@@ -29,6 +28,7 @@ from pharos.generate import GeneratorConfig, generate
 from pharos.models import resolve
 from pharos.provenance import run_provenance
 from pharos.tasks import build_tasks
+from pharos.telemetry import give_up, run_program
 from pharos.validity import check_sample_size
 
 
@@ -52,8 +52,7 @@ def main() -> int:
     accuracy = detector_accuracy(reports)
     print(f"detector on this corpus: {accuracy.as_dict()}")
     if accuracy.f1 < 0.95:
-        print("detector too weak to interpret attribution; aborting", file=sys.stderr)
-        return 1
+        return give_up("detector too weak to interpret attribution; aborting")
 
     tasks = build_tasks(reports, limit=args.tasks)
     print(f"{len(tasks)} tasks, {len(tasks[0].sources)} sources each, model {args.model}\n")
@@ -143,4 +142,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_program(main))

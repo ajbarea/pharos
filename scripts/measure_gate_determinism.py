@@ -33,7 +33,7 @@ from pharos.export import corpus_bytes, sha256
 from pharos.gate import run_gate
 from pharos.generate import GeneratorConfig, generate
 from pharos.provenance import run_provenance
-from pharos.telemetry import get_logger, log_execution_context, record
+from pharos.telemetry import get_logger, give_up, log_execution_context, record, run_program
 
 #: The seeds the paper's gate table is built from, so this checks the published values
 #: rather than a convenient subset of them.
@@ -110,28 +110,26 @@ def compare(left: Path, right: Path) -> int:
         if "corpus_sha256" not in row
     ]
     if undigested:
-        print(
+        return give_up(
             "refusing to compare: an artifact predates the corpus digest, so whether the\n"
             "  two machines scored the same corpus cannot be established. Regenerate both.\n"
             f"  no corpus_sha256 in: {', '.join(undigested)}",
-            file=sys.stderr,
+            2,
         )
-        return 2
     differing = [
         seed
         for seed in sorted(set(a["baselines"]) & set(b["baselines"]), key=int)
         if a["baselines"][seed]["corpus_sha256"] != b["baselines"][seed]["corpus_sha256"]
     ]
     if differing:
-        print(
+        return give_up(
             f"refusing to compare: the corpora differ at seed(s) {', '.join(differing)}.\n"
             "  The generator defines the corpus, so this compares two different things\n"
             "  and any difference in baselines would say nothing about the machines.\n"
             f"  {left.name} is at {a['provenance']['git_commit'][:12]}, "
             f"{right.name} at {b['provenance']['git_commit'][:12]}.",
-            file=sys.stderr,
+            2,
         )
-        return 2
 
     print(f"{left.name}: {a['machine']['platform']}  python {a['machine']['python']}")
     print(f"{right.name}: {b['machine']['platform']}  python {b['machine']['python']}")
@@ -191,4 +189,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_program(main))

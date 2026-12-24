@@ -92,13 +92,18 @@ uv run python -m pharos.cli gate
 
 !!! note "The collector is optional; the log is not"
     With no OTLP endpoint configured, every span becomes a no-op and measurements still
-    go to `stderr` as structured JSON. A run is therefore analysable from its own output
-    alone, which matters because a result usually outlives the collector that watched it.
+    go to a log file as JSON, one object per line, and to `stderr` as plain text. A run is
+    therefore analysable from its own log alone, which matters because a result usually
+    outlives the collector that watched it.
     What degrades without a collector is the *export*, never the number.
 
 ```json
-{"timestamp": "2026-08-03T14:53:48.121-04:00", "level": "INFO", "logger": "pharos", "message": "gate.surface_baseline", "metric": "gate.surface_baseline", "value": 0.6545, "n_reports": 1200, "n_folds": 4}
+{"ts": "2026-08-03T18:53:48.121Z", "level": "INFO", "target": "pharos", "event": "gate.surface_baseline", "message": "gate.surface_baseline", "service": "pharos", "version": "0.1.0", "run_id": "c41d09be77f2", "metric": "gate.surface_baseline", "value": 0.6545, "n_reports": 1200, "n_folds": 4}
 ```
+
+The file is `~/.local/state/pharos/log/pharos.log` on Linux, or the one `PHAROS_LOG_FILE`
+names. `run_id` is new for each start, so it picks one run out of the file.
+`PHAROS_LOG_LEVEL=DEBUG` adds the routine measurements.
 
 Timestamps are RFC 3339 with milliseconds because the gate emits both probe AUCs, the
 baseline, and its duration inside the same second. `trace_id` and `span_id` are added to
