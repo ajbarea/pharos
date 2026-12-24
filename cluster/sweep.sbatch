@@ -49,6 +49,7 @@ export HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
 export HF_HUB_DISABLE_TELEMETRY=1
 
 mkdir -p cluster/logs results
+export PHAROS_LOG_FILE="cluster/logs/$SLURM_JOB_NAME-$SLURM_JOB_ID.jsonl"
 
 echo ">>> node: $(hostname)"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader

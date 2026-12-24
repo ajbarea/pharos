@@ -21,20 +21,24 @@ of the bridge pattern: one identifier ties a generation, its gate, and its
 permutation null together, so a surprising number can be traced to the run that
 produced it rather than re-derived.
 
-Enable by setting `PHAROS_OTLP_ENDPOINT` (or calling `configure` directly). Without
-it you still get JSON logs, which is the useful default for a research tool.
+`applog.py`, the logger techne keeps for every program, writes the lines: JSON to the file
+`PHAROS_LOG_FILE` names, or to `pharos.log` in the user's log folder, and plain text to
+stderr. Every line of one process carries the same `run_id`.
+
+Enable tracing by setting `PHAROS_OTLP_ENDPOINT` (or calling `configure` directly). Without
+it you still get the logs, which is the useful default for a research tool.
 `docker compose up -d` brings up a collector, Jaeger, and Prometheus to point at.
 """
 
 import atexit
-import json
 import logging
 import os
 import sys
 from collections.abc import Generator
 from contextlib import contextmanager
-from datetime import UTC, datetime
 from typing import Any, override
+
+from pharos import __version__, applog
 
 _LOGGER_NAME = "pharos"
 _CONFIGURED = False
@@ -75,6 +79,10 @@ class _WarningTally(logging.Handler):
 
 _TALLY = _WarningTally()
 
+#: A measurement with DEBUG on logs far more than a service does, and its lines outlive the
+#: run, so the file may grow further than the logger's default before the oldest is dropped.
+_LOG_BYTES = 16 * 1024 * 1024
+
 
 def warning_tally() -> dict[tuple[str, str], int]:
     """What has been warned about so far, as {(level, event): count}."""
@@ -113,72 +121,12 @@ def _print_warning_summary() -> None:
         sys.stderr.flush()
 
 
-class JsonFormatter(logging.Formatter):
-    """One JSON object per line, with trace correlation when a span is active.
-
-    Structured output is what makes a run queryable after the fact. Extra fields
-    passed via `logger.info(..., extra={...})` are merged into the object, so a
-    measurement travels as typed values rather than inside a message string.
-    """
-
-    _RESERVED = frozenset(
-        {
-            "args",
-            "asctime",
-            "created",
-            "exc_info",
-            "exc_text",
-            "filename",
-            "funcName",
-            "levelname",
-            "levelno",
-            "lineno",
-            "module",
-            "msecs",
-            "message",
-            "msg",
-            "name",
-            "pathname",
-            "process",
-            "processName",
-            "relativeCreated",
-            "stack_info",
-            "taskName",
-            "thread",
-            "threadName",
-        }
-    )
-
-    @override
-    def format(self, record: logging.LogRecord) -> str:
-        payload: dict[str, object] = {
-            # RFC 3339 with milliseconds. `%z` alone gives `-0400`, which strict RFC 3339
-            # parsers reject for the missing colon, and second resolution left the gate's
-            # own lines unorderable: it emits both probe AUCs, the baseline, and the
-            # duration inside one second, so a log that exists to explain a slow run
-            # could not say which part of it was slow.
-            "timestamp": datetime.fromtimestamp(record.created, tz=UTC)
-            .astimezone()
-            .isoformat(timespec="milliseconds"),
-            "level": record.levelname,
-            "logger": record.name,
-            "message": record.getMessage(),
-        }
-        payload.update(
-            {
-                key: value
-                for key, value in record.__dict__.items()
-                if key not in self._RESERVED and not key.startswith("_")
-            }
-        )
-        if record.exc_info:
-            payload["exception"] = self.formatException(record.exc_info)
-
-        trace_id, span_id = _current_ids()
-        if trace_id:
-            payload["trace_id"] = trace_id
-            payload["span_id"] = span_id
-        return json.dumps(payload, default=str)
+def _add_ids(record: logging.LogRecord) -> bool:
+    """Name the active span on a record, so its line can be tied to the trace."""
+    trace_id, span_id = _current_ids()
+    if trace_id:
+        record.trace_id, record.span_id = trace_id, span_id
+    return True
 
 
 def _current_ids() -> tuple[str | None, str | None]:
@@ -201,7 +149,6 @@ def configure(
     service_name: str = "pharos",
     otlp_endpoint: str | None = None,
     level: int = logging.INFO,
-    json_logs: bool = True,
 ) -> bool:
     """Set up logging and, when an endpoint is available, tracing and metrics.
 
@@ -211,32 +158,29 @@ def configure(
     global _CONFIGURED, _TRACING_ACTIVE, _tracer, _meter
     logger = logging.getLogger(_LOGGER_NAME)
 
-    # An environment override so routine DEBUG metrics can be turned on without
-    # editing a call site. `record_routine` is invisible at the default level by
-    # design, and a developer chasing a corpus-generation question needs a way to see
-    # it that does not involve changing code.
-    requested = os.environ.get("PHAROS_LOG_LEVEL")
-    if requested:
-        resolved = logging.getLevelNamesMapping().get(requested.upper())
-        if resolved is None:
-            logger.warning(
-                "telemetry.bad_log_level",
-                extra={"event": "telemetry.bad_log_level", "requested": requested},
-            )
-        else:
-            level = resolved
-
     if not _CONFIGURED:
-        handler = logging.StreamHandler()
-        handler.setFormatter(JsonFormatter() if json_logs else logging.Formatter())
-        logger.addHandler(handler)
-        # Counts warnings for the exit summary. Attached to the same logger rather than
-        # wrapping the stream handler, so it tallies every warning regardless of where
-        # the records are being written or whether anything is reading them.
+        # `PHAROS_LOG_LEVEL` outranks `level`, so routine DEBUG metrics can be turned on
+        # without editing a call site. `record_routine` is invisible at the default level by
+        # design, and a developer chasing a corpus-generation question needs a way to see it
+        # that does not involve changing code.
+        applog.setup(
+            _LOGGER_NAME,
+            __version__,
+            file=os.environ.get("PHAROS_LOG_FILE") or True,
+            level=level,
+            max_bytes=_LOG_BYTES,
+        )
+        # That level is for this package. A library speaks up only to warn: `httpx` alone
+        # logs a line per model call at INFO.
+        root = logging.getLogger()
+        logger.setLevel(root.level)
+        root.setLevel(max(root.level, logging.WARNING))
+        logger.addFilter(_add_ids)
+        # Counts warnings for the exit summary. Attached to this logger rather than
+        # wrapping a handler, so it tallies every warning regardless of where the records
+        # are being written or whether anything is reading them.
         logger.addHandler(_TALLY)
         atexit.register(_print_warning_summary)
-        logger.setLevel(level)
-        logger.propagate = False
         _CONFIGURED = True
 
     endpoint = otlp_endpoint or os.environ.get("PHAROS_OTLP_ENDPOINT")
@@ -279,7 +223,7 @@ def configure(
 
 
 def get_logger() -> logging.Logger:
-    """The package logger, configuring JSON output on first use."""
+    """The package logger, set up on first use."""
     if not _CONFIGURED:
         configure()
     return logging.getLogger(_LOGGER_NAME)
@@ -458,7 +402,12 @@ def _emit_metric(metric: str, value: float, level: int, attributes: dict[str, ob
     get_logger().log(
         level,
         metric,
-        extra={"metric": metric, "value": value, **{str(k): v for k, v in attributes.items()}},
+        extra={
+            "event": metric,
+            "metric": metric,
+            "value": value,
+            **{str(k): v for k, v in attributes.items()},
+        },
     )
     if not _TRACING_ACTIVE or _meter is None:
         return

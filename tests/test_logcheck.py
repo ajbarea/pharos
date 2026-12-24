@@ -174,19 +174,18 @@ def test_a_scoped_tolerance_that_stopped_meaning_anything_fails_the_check(monkey
 
 
 def test_run_collects_structured_records_and_ignores_the_rest(tmp_path, monkeypatch):
-    """Only JSON lines carrying a `logger` are records. Plain output is not evidence."""
+    """Only what a script logged is a record. Plain output is not evidence."""
     logcheck = _logcheck_module()
 
     scripts = tmp_path / "scripts"
     scripts.mkdir()
     (scripts / "probe.py").write_text(
         "import json, sys\n"
+        "from pharos.telemetry import get_logger, progress\n"
         "print('a human-readable table row, not a record')\n"
-        "print('{ not valid json')\n"
-        "print(json.dumps({'no_logger_key': 1}))\n"
-        "print(json.dumps({'logger': 'pharos', 'level': 'INFO', 'event': 'x.ok'}))\n"
-        "print(json.dumps({'logger': 'pharos', 'level': 'WARNING', 'event': 'x.bad'}),"
-        " file=sys.stderr)\n"
+        "print(json.dumps({'event': 'x.printed'}))\n"
+        "progress('x.ok')\n"
+        "get_logger().warning('bad', extra={'event': 'x.bad'})\n"
         "sys.exit(3)\n",
         encoding="utf-8",
     )
@@ -195,9 +194,15 @@ def test_run_collects_structured_records_and_ignores_the_rest(tmp_path, monkeypa
     records, code = logcheck.run("probe.py", debug=False)
     assert code == 3, "a failing measurement must be reported as failing"
     assert [r["event"] for r in records] == ["x.ok", "x.bad"]
-    # stderr is collected too: warnings go there, and dropping it would drop the
-    # only records that matter.
-    assert any(r["level"] == "WARNING" for r in records)
+    assert [r["level"] for r in records] == ["INFO", "WARN"]
+
+
+def test_a_script_that_never_logs_has_no_records(tmp_path, monkeypatch):
+    logcheck = _logcheck_module()
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "probe.py").write_text("print('a table')\n", encoding="utf-8")
+    monkeypatch.setattr(logcheck, "ROOT", tmp_path)
+    assert logcheck.run("probe.py", debug=False) == ([], 0)
 
 
 def test_run_asks_for_debug_records_when_told_to(tmp_path, monkeypatch):
@@ -207,17 +212,17 @@ def test_run_asks_for_debug_records_when_told_to(tmp_path, monkeypatch):
     scripts = tmp_path / "scripts"
     scripts.mkdir()
     (scripts / "probe.py").write_text(
-        "import json, os\n"
-        "print(json.dumps({'logger': 'pharos', 'level': 'INFO',"
-        " 'event': os.environ['PHAROS_LOG_LEVEL']}))\n",
+        "from pharos.telemetry import record, record_routine\n"
+        "record_routine('x.routine', 1)\n"
+        "record('x.result', 1)\n",
         encoding="utf-8",
     )
     monkeypatch.setattr(logcheck, "ROOT", tmp_path)
 
     quiet, _ = logcheck.run("probe.py", debug=False)
     loud, _ = logcheck.run("probe.py", debug=True)
-    assert quiet[0]["event"] == "INFO"
-    assert loud[0]["event"] == "DEBUG"
+    assert [r["event"] for r in quiet] == ["x.result"]
+    assert [r["event"] for r in loud] == ["x.routine", "x.result"]
 
 
 @pytest.mark.slow

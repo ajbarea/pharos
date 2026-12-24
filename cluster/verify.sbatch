@@ -53,6 +53,7 @@ export HF_HUB_DISABLE_TELEMETRY=1
 
 cd "$SLURM_SUBMIT_DIR"
 mkdir -p cluster/logs
+export PHAROS_LOG_FILE="cluster/logs/$SLURM_JOB_NAME-$SLURM_JOB_ID.jsonl"
 
 echo
 echo ">>> provenance"

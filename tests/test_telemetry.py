@@ -8,7 +8,11 @@ an exception or a different number.
 
 import json
 import logging
+import os
 import re
+import subprocess
+import sys
+from pathlib import Path
 
 from pharos import telemetry
 from pharos.gate import run_gate
@@ -32,43 +36,62 @@ def test_a_span_does_not_swallow_exceptions():
         raise AssertionError("span swallowed the exception")
 
 
-def test_logs_are_one_json_object_per_line(caplog):
-    formatter = telemetry.JsonFormatter()
-    record = logging.LogRecord(
-        name="pharos",
-        level=logging.INFO,
-        pathname=__file__,
-        lineno=1,
-        msg="gate.surface_baseline",
-        args=(),
-        exc_info=None,
+def _run_program(tmp_path, body: str, **env: str):
+    """One fresh process, since logging is set up once in each. Its file, stderr and stdout."""
+    log = tmp_path / "run.jsonl"
+    done = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", body],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PHAROS_LOG_FILE": str(log), **env},
+        check=False,
     )
-    record.metric = "gate.surface_baseline"
-    record.value = 0.5867
-    payload = json.loads(formatter.format(record))
-    assert payload["message"] == "gate.surface_baseline"
-    assert payload["metric"] == "gate.surface_baseline"
-    assert payload["value"] == 0.5867
-    assert payload["level"] == "INFO"
+    lines = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+    return lines, done
 
 
-def test_extra_fields_travel_as_typed_values_not_inside_the_message():
+def test_a_run_leaves_one_json_line_per_measurement(tmp_path):
     """A measurement must be queryable without parsing a string back."""
-    formatter = telemetry.JsonFormatter()
-    record = logging.LogRecord(
-        name="pharos",
-        level=logging.INFO,
-        pathname=__file__,
-        lineno=1,
-        msg="generate.reports",
-        args=(),
-        exc_info=None,
+    lines, done = _run_program(
+        tmp_path,
+        "from pharos.telemetry import get_logger, record, record_routine\n"
+        "record('gate.surface_baseline', 0.5867, seed=7)\n"
+        "record_routine('generate.reports', 1200)\n"
+        "get_logger().warning('validity.empty', extra={'event': 'validity.empty', 'n': 0})\n"
+        "raise RuntimeError('boom')\n",
     )
-    record.value = 1200
-    record.seed = 7
-    payload = json.loads(formatter.format(record))
-    assert payload["value"] == 1200 and isinstance(payload["value"], int)
-    assert payload["seed"] == 7
+    start, measured, warned, crashed, stop = lines
+    assert (start["event"], stop["event"]) == ("process.start", "process.stop")
+    assert measured["event"] == measured["metric"] == "gate.surface_baseline"
+    assert (measured["value"], measured["seed"]) == (0.5867, 7)
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z", measured["ts"]), measured["ts"]
+    assert (warned["level"], warned["n"]) == ("WARN", 0)
+    assert crashed["exception.type"] == "RuntimeError"
+    assert "RuntimeError: boom" in crashed["exception.stacktrace"]
+    assert len({line["run_id"] for line in lines}) == 1
+    # A person at the terminal gets plain text, and results keep stdout to themselves.
+    assert "gate.surface_baseline" in done.stderr and '{"ts"' not in done.stderr
+    assert "1 warning(s) this run" in done.stderr
+    assert done.stdout == ""
+
+
+def test_the_level_is_for_this_package_and_a_library_only_warns(tmp_path):
+    """`httpx` logs a line per model call at INFO, which would bury a sweep's own lines."""
+    lines, _ = _run_program(
+        tmp_path,
+        "import logging\n"
+        "from pharos.telemetry import record_routine\n"
+        "record_routine('generate.reports', 1200)\n"
+        "logging.getLogger('httpx').info('a request')\n"
+        "logging.getLogger('httpx').warning('a refused request')\n",
+        PHAROS_LOG_LEVEL="DEBUG",
+    )
+    assert [line["message"] for line in lines] == [
+        "started",
+        "generate.reports",
+        "a refused request",
+        "stopped",
+    ]
 
 
 def test_no_trace_ids_when_tracing_is_inactive():
@@ -166,12 +189,17 @@ def test_logs_gain_trace_correlation_inside_an_active_span():
     try:
         telemetry._tracer = TracerProvider().get_tracer("test")
         telemetry._TRACING_ACTIVE = True
-        formatter = telemetry.JsonFormatter()
+        telemetry.configure()
         with telemetry.span("gate.sweep"):
-            rec = logging.LogRecord("pharos", logging.INFO, __file__, 1, "m", (), None)
-            payload = _json.loads(formatter.format(rec))
-        assert len(payload["trace_id"]) == 32
-        assert len(payload["span_id"]) == 16
+            ids = telemetry._current_ids()
+            telemetry.progress("gate.inside_a_span")
+        telemetry.progress("gate.outside_a_span")
+        lines = Path(os.environ["PHAROS_LOG_FILE"]).read_text(encoding="utf-8").splitlines()
+        inside, outside = (_json.loads(line) for line in lines[-2:])
+        assert inside["event"] == "gate.inside_a_span"
+        assert (inside["trace_id"], inside["span_id"]) == ids
+        # Outside a span a line has no id, or that of the program that started this one.
+        assert outside.get("trace_id") != ids[0]
     finally:
         _reset()
 
@@ -209,20 +237,6 @@ def test_configure_with_an_endpoint_activates_tracing(monkeypatch):
         assert telemetry.configure(otlp_endpoint="http://localhost:4318") is True
     finally:
         _reset()
-
-
-def test_an_exception_is_formatted_into_the_json_payload():
-    import json as _json
-
-    formatter = telemetry.JsonFormatter()
-    try:
-        raise RuntimeError("boom")
-    except RuntimeError:
-        import sys
-
-        rec = logging.LogRecord("pharos", logging.ERROR, __file__, 1, "failed", (), sys.exc_info())
-    payload = _json.loads(formatter.format(rec))
-    assert "RuntimeError: boom" in payload["exception"]
 
 
 def test_a_broken_tracer_yields_no_trace_ids_rather_than_raising():
@@ -311,19 +325,6 @@ def test_no_metric_name_carries_its_unit_as_a_suffix():
 
     offenders = [m for m in _METRIC_META if re.search(r"_(s|ms|us|ns|b|kb|mb|gb|mib|pct)$", m)]
     assert offenders == [], f"unit encoded in metric name: {offenders}"
-
-
-def test_timestamps_are_rfc3339_with_subsecond_precision():
-    """Second resolution left same-second lines unorderable, which the gate produces."""
-    import json
-    import logging
-    import re as _re
-
-    from pharos.telemetry import JsonFormatter
-
-    record = logging.LogRecord("pharos", logging.INFO, __file__, 1, "x", None, None)
-    stamp = json.loads(JsonFormatter().format(record))["timestamp"]
-    assert _re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2}", stamp), stamp
 
 
 def _fresh_tally():

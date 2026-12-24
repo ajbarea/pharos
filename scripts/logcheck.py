@@ -24,6 +24,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -149,6 +150,12 @@ SCRIPT_SCOPED_WARNINGS = {
 }
 
 
+#: What every line carries, so what is left is what one warning says.
+LINE_KEYS = frozenset(
+    ("ts", "level", "target", "event", "message", "service", "version", "run_id", "metric")
+)
+
+
 def verify_scoped_exemptions() -> list[str]:
     """Check that every scoped tolerance still names something real.
 
@@ -192,26 +199,23 @@ def verify_scoped_exemptions() -> list[str]:
 def run(script: str, *, debug: bool) -> tuple[list[dict[str, object]], int]:
     """Run one script and return its structured log records and exit code."""
     env_level = "DEBUG" if debug else "INFO"
-    completed = subprocess.run(  # noqa: S603
-        [sys.executable, str(ROOT / "scripts" / script)],
-        capture_output=True,
-        text=True,
-        cwd=ROOT,
-        env={**os.environ, "PHAROS_LOG_LEVEL": env_level},
-        check=False,
-    )
-    records: list[dict[str, object]] = []
-    for line in (completed.stdout + completed.stderr).splitlines():
-        line = line.strip()
-        if not line.startswith("{"):
-            continue
-        try:
-            parsed = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if "logger" in parsed:
-            records.append(parsed)
-    return records, completed.returncode
+    with tempfile.TemporaryDirectory() as folder:
+        log = Path(folder) / "pharos.jsonl"
+        completed = subprocess.run(  # noqa: S603
+            [sys.executable, str(ROOT / "scripts" / script)],
+            capture_output=True,
+            text=True,
+            cwd=ROOT,
+            env={**os.environ, "PHAROS_LOG_LEVEL": env_level, "PHAROS_LOG_FILE": str(log)},
+            check=False,
+        )
+        # Oldest first. A script that never logs leaves no file.
+        files = sorted(Path(folder).glob("pharos.jsonl*"), reverse=True)
+        lines = [line for f in files for line in f.read_text(encoding="utf-8").splitlines()]
+    records: list[dict[str, object]] = [json.loads(line) for line in lines]
+    # The logger's own lines about the process are not measurements.
+    ours = [r for r in records if not str(r.get("event")).startswith("process.")]
+    return ours, completed.returncode
 
 
 def main() -> int:
@@ -270,7 +274,7 @@ def main() -> int:
         for name, count in events.most_common():
             print(f"    {name} x{count}")
         for record in records:
-            if record.get("level") not in {"WARNING", "ERROR", "CRITICAL"}:
+            if record.get("level") not in {"WARN", "ERROR", "CRITICAL"}:
                 continue
             name = str(record.get("event") or record.get("metric") or "?")
             seen_warnings.add(name)
@@ -310,11 +314,7 @@ def main() -> int:
         print("\nUNEXPECTED WARNINGS -- these are the ones to look at:")
         for script, record in unexpected:
             name = str(record.get("event") or record.get("metric"))
-            detail = {
-                k: v
-                for k, v in record.items()
-                if k not in {"timestamp", "level", "logger", "message", "event", "metric"}
-            }
+            detail = {k: v for k, v in record.items() if k not in LINE_KEYS}
             print(f"  {script}: {name} {detail}")
     else:
         print("\nno unexpected warnings")

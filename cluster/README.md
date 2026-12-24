@@ -58,7 +58,7 @@ scarce GPU idle to run a test suite is antisocial.
 `triton-diagnose.sbatch` exists for the compiler problem below and is not part of the
 normal path.
 
-Logs land in `cluster/logs/<jobname>-<jobid>.out`. Results land in `results/`, which
+Logs land in `cluster/logs/<jobname>-<jobid>.out` and `.err`, and the same log lines as JSON in `.jsonl`. Results land in `results/`, which
 is tracked, so bring them back with `git` or `scp`.
 
 ## Syncing code
