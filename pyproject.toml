@@ -11,9 +11,9 @@ dependencies = [
     # that produced it. What stays true is that telemetry can never *change* a
     # measurement, so a missing collector degrades to silence rather than to an
     # exception or a different result. That is correctness, not optionality.
-    "opentelemetry-api>=1.46.1",
+    "opentelemetry-api>=1.46.2",
     "opentelemetry-sdk>=1.30",
-    "opentelemetry-exporter-otlp-proto-http>=1.45.2",
+    "opentelemetry-exporter-otlp-proto-http>=1.46.2",
 ]
 
 [project.optional-dependencies]
@@ -25,7 +25,7 @@ otel = []
 # runs `uv sync --all-groups`, which would drag a multi-gigabyte CUDA torch into
 # every lint-and-test run for code that only ever executes on a GPU node.
 train = [
-    "torch>=2.15.0",
+    "torch>=2.16.0",
     "peft>=0.22.0",
     # 5.0 floors the merged `warmup_steps`, which accepts a fraction of total steps
     # where 4.x had a separate `warmup_ratio`. On 4.x the float we pass truncates to
@@ -52,7 +52,7 @@ croissant = [
 # The explorer web UI. Optional so the core install stays at numpy, scikit-learn,
 # and OpenTelemetry; the corpus and the gate never need a web server.
 ui = [
-    "fastapi>=0.168.1",
+    "fastapi>=0.168.2",
     "uvicorn>=0.58.0",
     # FastAPI TestClient backend. starlette deprecates plain httpx in favour of httpx2.
     "httpx2>=2.18.1",
@@ -66,18 +66,18 @@ browser = [
 dev = [
     "pytest>=9.2.0",
     "pytest-cov>=6.0",
-    "ruff>=0.17.7",
+    "ruff>=0.17.8",
     "ty>=1.5,<1.6",
-    "hypothesis>=6.177.0",
+    "hypothesis>=6.177.1",
     # Present in dev so the telemetry path is genuinely exercised by the suite rather
     # than pragma-excluded from it.
-    "opentelemetry-api>=1.46.1",
+    "opentelemetry-api>=1.46.2",
     "opentelemetry-sdk>=1.30",
-    "opentelemetry-exporter-otlp-proto-http>=1.45.2",
+    "opentelemetry-exporter-otlp-proto-http>=1.46.2",
     # The docs site. In `dev` rather than run via `uv tool` because the docs
     # workflow builds with `uv run zensical`, matching the sister repositories, and a
     # tool-run version is not pinned by uv.lock so CI and local could drift.
-    "zensical>=0.1.6",
+    "zensical>=0.1.7",
     # Dependency vulnerability scan in CI, matching the sisters.
     "pip-audit",
     # Security scan and syntax check for `.github/workflows/`, in CI and `make ci`.
