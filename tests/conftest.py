@@ -25,6 +25,8 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 RESULTS = ROOT / "results"
@@ -57,3 +59,11 @@ def artifact(name: str) -> dict[str, Any]:
     if not name.endswith(".json"):
         name = f"{name}.json"
     return json.loads(_load(name))
+
+
+@pytest.fixture(autouse=True)
+def _no_inherited_git(monkeypatch):
+    """Git exports GIT_DIR and more to the hooks it runs, and they win over the folder a command
+    runs in: a test's git would act on the repository being committed to."""
+    for name in [n for n in os.environ if n.startswith("GIT_")]:
+        monkeypatch.delenv(name)
