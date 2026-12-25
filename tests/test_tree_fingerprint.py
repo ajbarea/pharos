@@ -22,8 +22,26 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "tree_fingerprint.py"
 
 
-def _module():
-    """The script imported in-process.
+@pytest.fixture
+def tree(tmp_path):
+    """A small repository with the script in it. The tests below edit watched files; in this
+    checkout, a run stopped halfway would leave the edit in the source."""
+    root = tmp_path / "tree"
+    for name in ("src/pharos/secagg.py", "tests/test_x.py", "pyproject.toml", "Makefile"):
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(f"# {name}\n", encoding="utf-8")
+    (root / "scripts").mkdir()
+    shutil.copy(SCRIPT, root / "scripts")
+    git = shutil.which("git")
+    assert git
+    author = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+    for args in (["init", "-q"], ["add", "-A"], [*author, "commit", "-qm", "tree"]):
+        subprocess.run([git, *args], cwd=root, check=True)  # noqa: S603
+    return root
+
+
+def _module(root: Path = ROOT):
+    """The script imported in-process, looking at `root`.
 
     The subprocess tests below are the honest end-to-end check -- they exercise the
     exact invocation the gate uses -- but coverage cannot see into a subprocess, so
@@ -34,12 +52,13 @@ def _module():
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    vars(module)["ROOT"] = root
     return module
 
 
-def _run(*args: str) -> subprocess.CompletedProcess[str]:
+def _run(*args: str, root: Path = ROOT) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # noqa: S603
-        [sys.executable, str(SCRIPT), *args],
+        [sys.executable, str(root / "scripts" / "tree_fingerprint.py"), *args],
         capture_output=True,
         text=True,
         check=False,
@@ -91,39 +110,33 @@ def test_verify_passes_when_nothing_moved(tmp_path):
     assert "unchanged" in verified.stdout
 
 
-def test_verify_refuses_when_a_watched_file_changed(tmp_path):
+def test_verify_refuses_when_a_watched_file_changed(tmp_path, tree):
     """The tracked-file case: the one that produced the wrong 92.52%."""
     stamp = tmp_path / "fp"
-    _run("--write", str(stamp))
+    _run("--write", str(stamp), root=tree)
+    assert _run("--verify", str(stamp), root=tree).returncode == 0
 
-    target = ROOT / "src" / "pharos" / "secagg.py"
-    original = target.read_bytes()
-    try:
-        target.write_bytes(original + b"\n# transient edit\n")
-        result = _run("--verify", str(stamp))
-    finally:
-        target.write_bytes(original)
+    with (tree / "src" / "pharos" / "secagg.py").open("a", encoding="utf-8") as f:
+        f.write("# transient edit\n")
+    result = _run("--verify", str(stamp), root=tree)
 
     assert result.returncode == 2
     assert "changed while the gate was running" in result.stderr
     assert "meaningless" in result.stderr
 
 
-def test_verify_refuses_when_an_untracked_file_appeared(tmp_path):
+def test_verify_refuses_when_an_untracked_file_appeared(tmp_path, tree):
     """A new test file is invisible to `git diff`, and is exactly what gets added.
 
     Fingerprinting only tracked content would miss it, and a test added mid-run
     changes both what is measured and what the coverage denominator is.
     """
     stamp = tmp_path / "fp"
-    _run("--write", str(stamp))
+    _run("--write", str(stamp), root=tree)
+    assert _run("--verify", str(stamp), root=tree).returncode == 0
 
-    intruder = ROOT / "tests" / "test_zz_transient_probe.py"
-    try:
-        intruder.write_text("assert True\n", encoding="utf-8")
-        result = _run("--verify", str(stamp))
-    finally:
-        intruder.unlink(missing_ok=True)
+    (tree / "tests" / "test_zz_transient_probe.py").write_text("assert True\n", encoding="utf-8")
+    result = _run("--verify", str(stamp), root=tree)
 
     assert result.returncode == 2
     assert "changed while the gate was running" in result.stderr
@@ -160,20 +173,18 @@ def test_both_modes_accept_a_path(tmp_path, flag):
     assert result.returncode == 0
 
 
-def test_fingerprint_reacts_to_content_in_process(tmp_path, monkeypatch):
+def test_fingerprint_reacts_to_content_in_process(tree):
     """Same property as the subprocess tests, reached where coverage can see it."""
-    module = _module()
+    module = _module(tree)
 
     before = module.fingerprint()
     assert before == module.fingerprint(), "fingerprint is not stable on a settled tree"
 
-    target = ROOT / "src" / "pharos" / "secagg.py"
+    target = tree / "src" / "pharos" / "secagg.py"
     original = target.read_bytes()
-    try:
-        target.write_bytes(original + b"\n# transient\n")
-        assert module.fingerprint() != before
-    finally:
-        target.write_bytes(original)
+    target.write_bytes(original + b"\n# transient\n")
+    assert module.fingerprint() != before
+    target.write_bytes(original)
     assert module.fingerprint() == before, "restoring the file did not restore the hash"
 
 

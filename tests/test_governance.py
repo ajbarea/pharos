@@ -9,7 +9,8 @@ These are the pieces a third party would call directly, and the ones whose contr
 measurements depend on without restating.
 """
 
-import json
+import tempfile
+from pathlib import Path
 
 import pytest
 
@@ -144,16 +145,37 @@ def test_a_budget_past_the_pool_is_refused_rather_than_clipped():
     assert select("margin", _view(), {}, 0, seed=7) == ()
 
 
-def _stub_script(tmp_path, body: str) -> str:
-    """Write a throwaway script into the scripts directory the runner resolves."""
+@pytest.fixture
+def stub_script(tmp_path, monkeypatch):
+    """Writes a throwaway script where the runner looks for one: a folder of the test's own,
+    never this repository's `scripts/`, whose files are the measurements. No run may touch the
+    committed `results/` either; checked around every test, since the first write is the one that
+    shows."""
     from pharos.governance import sweep
 
-    path = sweep.SCRIPTS / "_tmp_stub_measure.py"
-    path.write_text(body, encoding="utf-8")
-    return path.name
+    root = Path(__file__).resolve().parents[1]
+    assert root / "scripts" == sweep.SCRIPTS  # replaced below, so its own value is checked here
+    results = root / "results"
+
+    def committed():
+        return {f.name: (f.stat().st_size, f.stat().st_mtime_ns) for f in results.iterdir()}
+
+    before = committed()
+    assert before
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    monkeypatch.setattr(sweep, "SCRIPTS", scripts)
+
+    def write(body: str) -> str:
+        name = "_tmp_stub_measure.py"
+        (scripts / name).write_text(body, encoding="utf-8")
+        return name
+
+    yield write
+    assert committed() == before, "a run wrote into the committed results"
 
 
-def test_a_refusal_is_not_a_failure(tmp_path):
+def test_a_refusal_is_not_a_failure(stub_script):
     """The distinction the whole sweep rests on.
 
     A draw that cannot host an experiment says nothing about the finding; a crash says
@@ -161,81 +183,58 @@ def test_a_refusal_is_not_a_failure(tmp_path):
     the first, and the point drops out of the denominator while the rate above it looks
     unchanged.
     """
-    name = _stub_script(
-        tmp_path,
+    name = stub_script(
         f"import sys\nprint('cannot host', file=sys.stderr)\nraise SystemExit({REFUSED_EXIT})\n",
     )
-    try:
-        assert run_measurement(name, ["--seed", "1"], allow_refusal=True) is None
-        with pytest.raises(MeasurementFailedError, match="exited"):
-            run_measurement(name, ["--seed", "1"], allow_refusal=False)
-    finally:
-        from pharos.governance import sweep
-
-        (sweep.SCRIPTS / name).unlink(missing_ok=True)
+    assert run_measurement(name, ["--seed", "1"], allow_refusal=True) is None
+    with pytest.raises(MeasurementFailedError, match="exited"):
+        run_measurement(name, ["--seed", "1"], allow_refusal=False)
 
 
-def test_a_crash_raises_even_where_refusals_are_allowed(tmp_path):
+def test_a_crash_raises_even_where_refusals_are_allowed(stub_script):
     """`allow_refusal` excuses one exit code, not every non-zero one."""
-    name = _stub_script(tmp_path, "raise SystemExit(1)\n")
-    try:
-        with pytest.raises(MeasurementFailedError):
-            run_measurement(name, [], allow_refusal=True)
-    finally:
-        from pharos.governance import sweep
-
-        (sweep.SCRIPTS / name).unlink(missing_ok=True)
+    name = stub_script("raise SystemExit(1)\n")
+    with pytest.raises(MeasurementFailedError):
+        run_measurement(name, [], allow_refusal=True)
 
 
-def test_a_measurement_that_writes_nothing_is_a_failure(tmp_path):
+def test_a_measurement_that_writes_nothing_is_a_failure(stub_script):
     """Exiting zero without writing an artifact would otherwise parse as an empty result."""
-    name = _stub_script(tmp_path, "import sys\nprint('ok')\n")
-    try:
-        with pytest.raises(MeasurementFailedError):
-            run_measurement(name, [], allow_refusal=True)
-    finally:
-        from pharos.governance import sweep
-
-        (sweep.SCRIPTS / name).unlink(missing_ok=True)
+    name = stub_script("import sys\nprint('ok')\n")
+    with pytest.raises(MeasurementFailedError):
+        run_measurement(name, [], allow_refusal=True)
 
 
-def test_a_successful_measurement_is_parsed_and_its_temporary_file_removed(tmp_path):
-    name = _stub_script(
-        tmp_path,
+def test_a_successful_measurement_is_parsed_and_its_temporary_file_removed(
+    stub_script, tmp_path, monkeypatch
+):
+    temporary = tmp_path / "temporary"
+    temporary.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(temporary))
+    name = stub_script(
         "import json, sys\n"
         "out = sys.argv[sys.argv.index('--out') + 1]\n"
         "open(out, 'w').write(json.dumps({'measured': 1}))\n",
     )
-    try:
-        from pharos.governance import sweep
-
-        before = set(sweep.SCRIPTS.parent.glob("*.json"))
-        assert run_measurement(name, [], allow_refusal=True) == {"measured": 1}
-        assert set(sweep.SCRIPTS.parent.glob("*.json")) == before, "left a file behind"
-    finally:
-        from pharos.governance import sweep
-
-        (sweep.SCRIPTS / name).unlink(missing_ok=True)
+    assert run_measurement(name, [], allow_refusal=True) == {"measured": 1}
+    left = [*temporary.iterdir(), *tmp_path.glob("*.json")]
+    assert not left, "left a file behind"
 
 
-def test_the_runner_never_writes_into_results(tmp_path):
+def test_the_runner_never_writes_into_results(stub_script):
     """A sensitivity sweep must not overwrite a committed artifact, and the way it cannot
     is that the caller's `--out` is the runner's temporary file rather than a path the
     caller chose."""
     from pharos.governance import sweep
 
-    name = _stub_script(
-        tmp_path,
+    name = stub_script(
         "import sys\n"
         "out = sys.argv[sys.argv.index('--out') + 1]\n"
         "assert '/results/' not in out, out\n"
         "open(out, 'w').write('{}')\n",
     )
-    try:
-        assert run_measurement(name, [], allow_refusal=False) == {}
-    finally:
-        (sweep.SCRIPTS / name).unlink(missing_ok=True)
-    assert json.loads((sweep.SCRIPTS.parent / "results" / "power.json").read_text())
+    assert run_measurement(name, [], allow_refusal=False) == {}
+    assert not (sweep.SCRIPTS.parent / "results").exists()
 
 
 def test_no_two_submodules_define_the_same_public_name():
