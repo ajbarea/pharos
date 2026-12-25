@@ -2,8 +2,8 @@
 
 ## Branch test/no-live-targets: no test can reach real files
 
-- **Slice** (test setup only): the runner's stub scripts go to a folder of the test's own, no longer into `scripts/`.
-- **Verify**: `uv run pytest tests/test_governance.py`
+- **Slice** (test setup only): the runner's stub scripts go to a folder of the test's own, no longer into `scripts/`; the tree-fingerprint tests edit a small repository of their own, no longer `src/pharos/secagg.py`.
+- **Verify**: `uv run pytest tests/test_governance.py tests/test_tree_fingerprint.py`
 - **Next**: PR, a fresh Opus review until one is clean, merge.
 
 ## Branch feat/shared-logger-654: telemetry writes through techne's shared logger (ajbarea/techne#654)

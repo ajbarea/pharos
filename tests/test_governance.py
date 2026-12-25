@@ -10,6 +10,7 @@ measurements depend on without restating.
 """
 
 import tempfile
+from pathlib import Path
 
 import pytest
 
@@ -147,9 +148,18 @@ def test_a_budget_past_the_pool_is_refused_rather_than_clipped():
 @pytest.fixture
 def stub_script(tmp_path, monkeypatch):
     """Writes a throwaway script where the runner looks for one: a folder of the test's own,
-    never this repository's `scripts/`, whose files are the measurements."""
+    never this repository's `scripts/`, whose files are the measurements. No run may touch the
+    committed `results/` either; checked around every test, since the first write is the one that
+    shows."""
     from pharos.governance import sweep
 
+    results = Path(__file__).resolve().parents[1] / "results"
+
+    def committed():
+        return {f.name: (f.stat().st_size, f.stat().st_mtime_ns) for f in results.iterdir()}
+
+    before = committed()
+    assert before
     scripts = tmp_path / "scripts"
     scripts.mkdir()
     monkeypatch.setattr(sweep, "SCRIPTS", scripts)
@@ -159,7 +169,8 @@ def stub_script(tmp_path, monkeypatch):
         (scripts / name).write_text(body, encoding="utf-8")
         return name
 
-    return write
+    yield write
+    assert committed() == before, "a run wrote into the committed results"
 
 
 def test_a_refusal_is_not_a_failure(stub_script):
@@ -204,7 +215,8 @@ def test_a_successful_measurement_is_parsed_and_its_temporary_file_removed(
         "open(out, 'w').write(json.dumps({'measured': 1}))\n",
     )
     assert run_measurement(name, [], allow_refusal=True) == {"measured": 1}
-    assert not list(temporary.iterdir()), "left a file behind"
+    left = [*temporary.iterdir(), *tmp_path.glob("*.json")]
+    assert not left, "left a file behind"
 
 
 def test_the_runner_never_writes_into_results(stub_script):
