@@ -155,9 +155,9 @@ def stub_script(tmp_path, monkeypatch):
     monkeypatch.setattr(sweep, "SCRIPTS", scripts)
 
     def write(body: str) -> str:
-        path = scripts / "_tmp_stub_measure.py"
-        path.write_text(body, encoding="utf-8")
-        return path.name
+        name = "_tmp_stub_measure.py"
+        (scripts / name).write_text(body, encoding="utf-8")
+        return name
 
     return write
 
