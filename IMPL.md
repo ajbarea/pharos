@@ -1,5 +1,11 @@
 # IMPL
 
+## Branch test/no-live-targets: no test can reach real files
+
+- **Slice** (test setup only): the runner's stub scripts go to a folder of the test's own, no longer into `scripts/`.
+- **Verify**: `uv run pytest tests/test_governance.py`
+- **Next**: PR, a fresh Opus review until one is clean, merge.
+
 ## Branch feat/shared-logger-654: telemetry writes through techne's shared logger (ajbarea/techne#654)
 
 - `src/pharos/applog.py` is techne's copy: never edit it here, run techne's `sync_logger.py` instead.
