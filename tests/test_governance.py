@@ -211,6 +211,8 @@ def test_the_runner_never_writes_into_results(stub_script):
     """A sensitivity sweep must not overwrite a committed artifact, and the way it cannot
     is that the caller's `--out` is the runner's temporary file rather than a path the
     caller chose."""
+    from pharos.governance import sweep
+
     name = stub_script(
         "import sys\n"
         "out = sys.argv[sys.argv.index('--out') + 1]\n"
@@ -218,6 +220,7 @@ def test_the_runner_never_writes_into_results(stub_script):
         "open(out, 'w').write('{}')\n",
     )
     assert run_measurement(name, [], allow_refusal=False) == {}
+    assert not (sweep.SCRIPTS.parent / "results").exists()
 
 
 def test_no_two_submodules_define_the_same_public_name():
