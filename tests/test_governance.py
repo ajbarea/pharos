@@ -153,7 +153,9 @@ def stub_script(tmp_path, monkeypatch):
     shows."""
     from pharos.governance import sweep
 
-    results = Path(__file__).resolve().parents[1] / "results"
+    root = Path(__file__).resolve().parents[1]
+    assert root / "scripts" == sweep.SCRIPTS  # replaced below, so its own value is checked here
+    results = root / "results"
 
     def committed():
         return {f.name: (f.stat().st_size, f.stat().st_mtime_ns) for f in results.iterdir()}

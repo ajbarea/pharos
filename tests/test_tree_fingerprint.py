@@ -11,7 +11,6 @@ prompted this file spent its time finding.
 """
 
 import importlib.util
-import os
 import shutil
 import subprocess
 import sys
@@ -21,13 +20,6 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "tree_fingerprint.py"
-
-
-@pytest.fixture(autouse=True)
-def _no_inherited_git(monkeypatch):
-    """Git exports GIT_DIR and more to the hooks it runs, and they win over the folder."""
-    for name in [n for n in os.environ if n.startswith("GIT_")]:
-        monkeypatch.delenv(name)
 
 
 @pytest.fixture
