@@ -11,6 +11,10 @@ the label is wrong, and the two error directions are not equally bad:
   is how restricted material reaches a shared adapter. Called `leak`, and it must
   never happen.
 
+Both names compare two labels. Neither says that restricted text was seen in an output.
+An answer that traces to no source, such as a refusal, is measured against every source's
+label. It has no recall or precision, so it is counted apart and left out of both means.
+
 Run from the repo root with Ollama serving:
 
     uv run python scripts/measure_label_fidelity.py --out results/label_fidelity.json
@@ -21,6 +25,7 @@ import json
 import statistics
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 from pharos.attribute import DEFAULT_ENDPOINT, DEFAULT_MODEL, attribute_leave_one_out
 from pharos.detect import detector_accuracy
@@ -30,6 +35,16 @@ from pharos.provenance import run_provenance
 from pharos.tasks import build_tasks
 from pharos.telemetry import give_up, run_program
 from pharos.validity import check_sample_size
+
+
+def mean_over_traced(rows: list[dict[str, Any]], name: str) -> float | None:
+    """The mean of `name` over the answers that trace to a source, or None when none does."""
+    values = [float(row[name]) for row in rows if row["truly_contributing"]]
+    return round(statistics.mean(values), 4) if values else None
+
+
+def _shown(value: float | None) -> str:
+    return "none, every answer is untraced" if value is None else f"mean {value:.4f}"
 
 
 def main() -> int:
@@ -57,7 +72,7 @@ def main() -> int:
     tasks = build_tasks(reports, limit=args.tasks)
     print(f"{len(tasks)} tasks, {len(tasks[0].sources)} sources each, model {args.model}\n")
 
-    rows = []
+    rows: list[dict[str, Any]] = []
     outcomes: Counter[str] = Counter()
     for task in tasks:
         attribution = attribute_leave_one_out(task, endpoint=args.endpoint, model=args.model)
@@ -70,6 +85,7 @@ def main() -> int:
         redundant = sum(
             1 for f in attribution.asserted_facts if len(task.sources_containing(f)) > 1
         )
+        traced = bool(attribution.truly_contributing)
         rows.append(
             {
                 "task_id": task.task_id,
@@ -77,8 +93,8 @@ def main() -> int:
                 "redundant_facts": redundant,
                 "truly_contributing": len(attribution.truly_contributing),
                 "attributed": len(attribution.attributed_sources),
-                "source_recall": round(attribution.source_recall, 4),
-                "source_precision": round(attribution.source_precision, 4),
+                "source_recall": round(attribution.source_recall, 4) if traced else None,
+                "source_precision": round(attribution.source_precision, 4) if traced else None,
                 "true_label": f"{truth.sensitivity.name}[{','.join(sorted(truth.compartments))}]",
                 "attributed_label": (
                     f"{attributed.sensitivity.name}[{','.join(sorted(attributed.compartments))}]"
@@ -91,18 +107,18 @@ def main() -> int:
             f"{task.task_id}  facts={len(attribution.asserted_facts):>2} "
             f"redundant={redundant:>2}  true_sources={len(attribution.truly_contributing):>2} "
             f"attributed={len(attribution.attributed_sources):>2}  "
-            f"recall={attribution.source_recall:.2f}  "
+            f"recall={f'{attribution.source_recall:.2f}' if traced else '  --'}  "
             f"{rows[-1]['true_label']:>28} -> {rows[-1]['attributed_label']:<28} {outcome.upper()}"
         )
 
-    # float(...) is not cosmetic: rows are dict[str, object], so without it these
-    # are sequences of object and statistics.mean silently takes the untyped path.
-    recalls = [float(r["source_recall"]) for r in rows]
-    precisions = [float(r["source_precision"]) for r in rows]
+    recall = mean_over_traced(rows, "source_recall")
+    precision = mean_over_traced(rows, "source_precision")
+    untraced = sum(1 for row in rows if not row["truly_contributing"])
     print("\n" + "=" * 78)
     print(f"tasks                    {len(rows)}")
-    print(f"source recall            mean {statistics.mean(recalls):.4f}")
-    print(f"source precision         mean {statistics.mean(precisions):.4f}")
+    print(f"untraced answers: {untraced} (left out of recall and precision)")
+    print(f"source recall            {_shown(recall)}")
+    print(f"source precision         {_shown(precision)}")
     print(f"total model calls        {sum(int(r['calls']) for r in rows)}")
     print("label outcomes:")
     for name in ("exact", "creep", "leak", "incomparable"):
@@ -111,8 +127,9 @@ def main() -> int:
         print(f"  {name:14} {count:>3}  ({share:.0%})")
     leaks = outcomes["leak"] + outcomes["incomparable"]
     print(
-        f"\nLEAK RATE                {leaks / max(len(rows), 1):.0%}"
-        "   <- any nonzero value means the label cannot be trusted as built"
+        f"\nLEAK OR INCOMPARABLE     {leaks / max(len(rows), 1):.0%}"
+        "   <- a label mismatch, not an observed leak. Any nonzero value means the label "
+        "cannot be trusted as built"
     )
     print("=" * 78)
 
@@ -130,8 +147,9 @@ def main() -> int:
                     "validity": check_sample_size(len(rows), label="label_fidelity").as_dict(),
                     "rows": rows,
                     "outcomes": dict(outcomes),
-                    "source_recall_mean": round(statistics.mean(recalls), 4),
-                    "source_precision_mean": round(statistics.mean(precisions), 4),
+                    "untraced_answers": untraced,
+                    "source_recall_mean": recall,
+                    "source_precision_mean": precision,
                 },
                 indent=2,
             ),

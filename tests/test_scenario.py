@@ -225,6 +225,114 @@ def test_loading_by_explicit_path_works(tmp_path):
     assert load(target).name == "maritime-watch"
 
 
+@pytest.mark.parametrize(
+    ("written", "loaded", "named"),
+    [
+        ('compartments = ["LIAISON"]\n', "", "missing field 'compartments'"),
+        ('compartments = ["LIAISON"]', 'compartment = ["LIAISON"]', "unknown field 'compartment'"),
+        ('compartments = ["LIAISON"]', 'compartments = ""', "compartments must be a list"),
+        (
+            'sensitivity = "RESTRICTED"\ncompartments = ["LIAISON"]',
+            "compartments = []",
+            "missing field 'sensitivity'",
+        ),
+    ],
+)
+def test_a_channel_whose_label_is_not_written_out_is_refused(tmp_path, written, loaded, named):
+    """Read as a default, a lost compartment list lets everyone at the level read the channel."""
+    source = (scenario_module.SCENARIO_DIR / "maritime-watch.toml").read_text(encoding="utf-8")
+    assert source.count(written) == 1
+    target = tmp_path / "copy.toml"
+    target.write_text(source.replace(written, loaded), encoding="utf-8")
+    with pytest.raises(ScenarioError, match="LIAISON_TIP") as refused:
+        load(target)
+    assert named in str(refused.value)
+
+
+def test_two_channels_with_one_name_are_refused():
+    """A label is looked up by its channel's name, so the second would replace the first."""
+    twice = (*minimal().channels, ChannelSpec("secret_wire", Sensitivity.OPEN, frozenset()))
+    with pytest.raises(ScenarioError, match=r"share a name.*secret_wire"):
+        validate(minimal(channels=twice))
+
+
+@pytest.mark.parametrize(
+    ("written", "loaded", "named"),
+    [
+        ('sensitivity = "RESTRICTED"', 'sensitivity = ["RESTRICTED"]', "unknown sensitivity"),
+        ('name = "LIAISON_TIP"', 'name = ["LIAISON_TIP"]', "name must be text"),
+        ('compartments = ["LIAISON"]', 'compartments = [["LIAISON"]]', "unknown compartment"),
+    ],
+)
+def test_a_channel_value_of_the_wrong_kind_is_refused_by_name(tmp_path, written, loaded, named):
+    source = (scenario_module.SCENARIO_DIR / "maritime-watch.toml").read_text(encoding="utf-8")
+    assert written in source
+    target = tmp_path / "copy.toml"
+    target.write_text(source.replace(written, loaded), encoding="utf-8")
+    with pytest.raises(ScenarioError, match=named):
+        load(target)
+
+
+@pytest.mark.parametrize(
+    ("written", "named"),
+    [
+        ('scenario = "x"', "scenario must be a table"),
+        ("entities = []", "entities must be a table"),
+        ("patterns = 3", "patterns must be a table"),
+        ('channels = "SENSOR"', "channels must be a list"),
+        ("centers = 3", "centers must be a list"),
+        ('centers = ["MOC-1"]', "each of centers must be a table"),
+        ("operators = 3", "operators must be a list"),
+        ("facts = {}", "facts must be a list"),
+        ('facts = ["a"]', "each of facts must be a table"),
+        ("scenario = {name = 3}", "the scenario's name must be text"),
+        ("scenario = {description = 3}", "description must be text"),
+        ("scenario = {voices = 3}", "voices must be a list"),
+        ('scenario = {voices = "TERSE"}', "voices must be a list"),
+        ("scenario = {voices = [3]}", "each of voices must be text"),
+        ("patterns = {significant = 3}", "significant must be a list"),
+        ('patterns = {significant = "ab"}', "significant must be a list"),
+        ("patterns = {significant = [[]]}", "each of significant must be text"),
+        ("patterns = {decoys = 3}", "decoys must be a list"),
+        ('patterns = {decoys = "ab"}', "decoys must be a list"),
+        ("patterns = {decoys = [3]}", "a decoy's facts must be a list"),
+        ('patterns = {decoys = ["ab"]}', "a decoy's facts must be a list"),
+        ("patterns = {decoys = [[[]]]}", "each of a decoy's facts must be text"),
+        ("entities = {vessel_names = 3}", "vessel_names must be a list"),
+        ('entities = {vessel_names = "Kestrel"}', "vessel_names must be a list"),
+        ("entities = {vessel_names = [3]}", "each of vessel_names must be text"),
+        ("entities = {hull_types = 3}", "hull_types must be a list"),
+        ('entities = {hull_types = "tanker"}', "hull_types must be a list"),
+        ("entities = {hull_types = [3]}", "each of hull_types must be text"),
+        ('entities = {flags = "Panama"}', "flags must be a list"),
+        ("entities = {flags = [3]}", "each of flags must be text"),
+        ("centers = [{}]", "a centre's center_id must be text, got None"),
+        ('centers = [{center_id = "C"}]', "a centre's name must be text, got None"),
+        ('centers = [{center_id = "C", name = "N"}]', "a centre's voice must be text, got None"),
+        ("operators = [{}]", "an operator's operator_id must be text, got None"),
+        ('operators = [{operator_id = "O"}]', "an operator's name must be text, got None"),
+        ("facts = [{}]", "a fact's fact_id must be text, got None"),
+        ('facts = [{fact_id = "a"}]', "a fact's channels must be a list, got None"),
+        ('facts = [{fact_id = "a", channels = [[]]}]', "each of a fact's channels must be text"),
+        (
+            'facts = [{fact_id = "a", channels = []}]',
+            "a fact's renderings must be a list, got None",
+        ),
+        (
+            'facts = [{fact_id = "a", channels = [], renderings = [3]}]',
+            "each of a fact's renderings must be text",
+        ),
+        ('facts = [{fact_id = "a", channels = "X", renderings = []}]', "channels must be a list"),
+        ('facts = [{fact_id = "a", channels = [], renderings = "x"}]', "renderings must be a list"),
+    ],
+)
+def test_a_part_of_the_wrong_kind_is_refused_by_name(tmp_path, written, named):
+    target = tmp_path / "odd.toml"
+    target.write_text(written, encoding="utf-8")
+    with pytest.raises(ScenarioError, match=named):
+        load(target)
+
+
 # --- scenario files are untrusted input by design ---------------------------
 # A scenario is meant to be written by someone else, which makes every rendering in
 # it attacker-controlled. `str.format` on an attacker-controlled template is a known

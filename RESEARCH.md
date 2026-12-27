@@ -410,7 +410,7 @@ qrels are in hand. `talkbank/callhome` is also public (CC-BY-NC-SA-4.0);
 `Salesforce/DiverseSumm` returned 401 and needs auth.
 
 **The three entries that matter most to Pharos are not public.** They have to be
-requested from Bo Light at LAS:
+requested from LAS:
 
 - **Synthetic Org Chart v2 and v3.** v2 adds noise, lateral edges, and email headers;
   v3 adds email bodies and calendar invites. That is an organisational structure with
@@ -421,7 +421,7 @@ requested from Bo Light at LAS:
   nearest public-ish analogue to what Pharos generates: short analyst-written reports
   about entities, with the significance judgement that matters embedded in the text.
   If Pharos's realism is ever challenged, this is the corpus to be challenged against.
-- **LAS Zendia** (SCADS 2025). Synthetic scenario data, also via Bo.
+- **LAS Zendia** (SCADS 2025). Synthetic scenario data, also from LAS.
 
 **What the list does not contain.** MIND and the Text Anonymization Benchmark are
 absent. Both are usable regardless, and the list is what LAS has vetted and can

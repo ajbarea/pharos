@@ -4,7 +4,7 @@
 # loading, then frozen. It must reproduce the published corpus byte for byte;
 # tests/test_scenario.py asserts exactly that against every gated seed. Editing
 # this file changes what every measurement means, so copy it to a new scenario
-# and point --scenario at that instead.
+# and pass that to pharos.scenario.load instead.
 #
 # The invariant the whole file exists to protect: a significant event differs
 # from background ONLY in which facts co-occur. Not in how many facts it

@@ -16,6 +16,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from conftest import artifact
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -719,6 +720,119 @@ def test_label_fidelity_records_a_leak_when_attribution_misses_a_source(monkeypa
     # Dropping a contributing source can only lose compartments, so the outcome must
     # never come back "exact" for every task.
     assert payload["outcomes"].get("exact", 0) < len(payload["rows"])
+
+
+def _untraced(task):
+    """An answer with no fact in it, as from a model that refuses."""
+    nothing = frozenset()
+    return {
+        **_perfect(task),
+        "asserted_facts": nothing,
+        "attributed_sources": nothing,
+        "truly_contributing": nothing,
+    }
+
+
+def test_label_fidelity_reports_no_mean_when_every_answer_is_untraced(
+    monkeypatch, tmp_path, capsys
+):
+    """Recall over nothing is neither 0 nor 1, and a refusal is no evidence of a leak."""
+    import json
+
+    code, out, _ = _run_label_fidelity(monkeypatch, tmp_path, attribution_for=_untraced)
+
+    assert code == 0
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert payload["untraced_answers"] == len(payload["rows"]) == 3
+    assert payload["source_recall_mean"] is None
+    assert payload["source_precision_mean"] is None
+    assert {r["source_recall"] for r in payload["rows"]} == {None}
+    assert {r["source_precision"] for r in payload["rows"]} == {None}
+    printed = capsys.readouterr().out
+    assert "untraced answers: 3" in printed
+    assert "1.00" not in printed.split("model ")[1]
+    assert "a label mismatch, not an observed leak" in printed
+
+
+def test_label_fidelity_leaves_untraced_answers_out_of_both_means(monkeypatch, tmp_path):
+    import json
+
+    seen = []
+
+    def one_refusal(task):
+        seen.append(task)
+        return _untraced(task) if len(seen) == 1 else _under_attributing(task)
+
+    _, out, _ = _run_label_fidelity(monkeypatch, tmp_path, attribution_for=one_refusal)
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert payload["untraced_answers"] == 1
+    traced = [r["source_recall"] for r in payload["rows"][1:]]
+    assert payload["source_recall_mean"] == pytest.approx(sum(traced) / 2, abs=1e-4)
+    assert payload["source_precision_mean"] == 1.0
+
+
+def _blames_an_incomparable_source(task):
+    """The answer came from one source, and attribution names one of another compartment."""
+    truth, blamed = next(
+        (i, j)
+        for i, a in enumerate(task.source_labels)
+        for j, b in enumerate(task.source_labels)
+        if not a.dominates(b) and not b.dominates(a)
+    )
+    return {
+        **_perfect(task),
+        "truly_contributing": frozenset({truth}),
+        "attributed_sources": frozenset({blamed}),
+    }
+
+
+def test_label_fidelity_headline_counts_leaks_and_incomparable_labels(
+    monkeypatch, tmp_path, capsys
+):
+    import json
+
+    kinds = iter([_untraced, _blames_an_incomparable_source, _perfect])
+    _, out, _ = _run_label_fidelity(
+        monkeypatch, tmp_path, attribution_for=lambda task: next(kinds)(task)
+    )
+    outcomes = json.loads(out.read_text(encoding="utf-8"))["outcomes"]
+    assert outcomes == {"leak": 1, "incomparable": 1, "exact": 1}
+    assert "LEAK OR INCOMPARABLE     67%" in capsys.readouterr().out
+
+
+def test_label_fidelity_means_of_the_committed_rows_are_the_published_ones():
+    from measure_label_fidelity import mean_over_traced
+
+    payload = artifact("label_fidelity")
+    for name in ("source_recall", "source_precision"):
+        assert mean_over_traced(payload["rows"], name) == payload[f"{name}_mean"]
+
+
+def test_the_docs_table_refuses_a_run_with_no_recall(monkeypatch, tmp_path, capsys):
+    import json
+
+    import sync_docs_tables
+
+    payload = {**artifact("label_fidelity"), "source_recall_mean": None}
+    (tmp_path / "label_fidelity.json").write_text(json.dumps(payload), encoding="utf-8")
+    monkeypatch.setattr(sync_docs_tables, "RESULTS", tmp_path)
+    with pytest.raises(SystemExit):
+        sync_docs_tables.label_fidelity()
+    assert "no recall to show" in capsys.readouterr().err
+
+
+def test_the_docs_table_refuses_a_run_with_untraced_answers(monkeypatch, tmp_path, capsys):
+    """Beside 20 perfect answers, 20 refusals would read as recall 1.000 and 20 leaks."""
+    import json
+
+    import sync_docs_tables
+
+    payload = {**artifact("label_fidelity"), "untraced_answers": 20}
+    (tmp_path / "label_fidelity.json").write_text(json.dumps(payload), encoding="utf-8")
+    monkeypatch.setattr(sync_docs_tables, "RESULTS", tmp_path)
+    with pytest.raises(SystemExit):
+        sync_docs_tables.label_fidelity()
+    assert "untraced answers in label_fidelity.json: 20" in capsys.readouterr().err
 
 
 def test_label_fidelity_aborts_when_the_detector_is_too_weak_to_interpret(

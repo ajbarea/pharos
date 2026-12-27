@@ -60,7 +60,7 @@ external validator, the explorer) is optional.
 | `pharos.labels` | The product lattice: sensitivity, compartments, capacity. Joins, dominance, type-based declassification |
 | `pharos.disclosure` | The release decision: release, needs-approval, or withhold, each with a reason |
 | `pharos.world` | The fictional maritime watch: channels, officer voices, and the fact vocabulary |
-| `pharos.scenario` | The world as configuration: load a different watch from TOML |
+| `pharos.scenario` | A world as a TOML file, read and checked. The generator does not use one yet |
 | `pharos.generate` | Deterministic corpus generation, reproducible from `(seed, config)` |
 | `pharos.gate` | The shortcut gate: can plant membership be predicted without reading anything? |
 | `pharos.manifest` | The citable record: version, seed, gate verdict, label histogram |
