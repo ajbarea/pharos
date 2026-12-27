@@ -175,10 +175,17 @@ def _enum(kind, value: str, field: str):
 
 
 def _typed(value: Any, kind: type, field: str) -> Any:
-    """`value`, refused by its field's name when it is not the table or list it has to be."""
-    expected = "table" if kind is dict else "list"
-    _require(isinstance(value, kind), f"{field} must be a {expected}, got {value!r}")
+    """`value`, refused by its field's name when it is not the kind it has to be.
+
+    TOML has no null, so a `None` here is a required field the file left out.
+    """
+    expected = "a table" if kind is dict else "a list" if kind is list else "text"
+    _require(isinstance(value, kind), f"{field} must be {expected}, got {value!r}")
     return value
+
+
+def _texts(value: Any, field: str) -> list[str]:
+    return [_typed(x, str, f"each of {field}") for x in _typed(value, list, field)]
 
 
 def _tables(raw: dict[str, Any], field: str) -> list[dict[str, Any]]:
@@ -338,28 +345,38 @@ def load(source: str | Path = DEFAULT_SCENARIO) -> Scenario:
     patterns = _typed(raw.get("patterns", {}), dict, "patterns")
 
     scenario = Scenario(
-        name=meta.get("name", path.stem),
-        description=meta.get("description", ""),
+        name=_typed(meta.get("name", path.stem), str, "the scenario's name"),
+        description=_typed(meta.get("description", ""), str, "description"),
         channels=tuple(_channel(c) for c in _tables(raw, "channels")),
-        voices=tuple(meta.get("voices", raw.get("voices", []))),
+        voices=tuple(_texts(meta.get("voices", raw.get("voices", [])), "voices")),
         centers=tuple(
-            CenterSpec(center_id=c["center_id"], name=c["name"], voice=c["voice"])
+            CenterSpec(
+                center_id=_typed(c.get("center_id"), str, "a centre's center_id"),
+                name=_typed(c.get("name"), str, "a centre's name"),
+                voice=_typed(c.get("voice"), str, "a centre's voice"),
+            )
             for c in _tables(raw, "centers")
         ),
         operators=tuple(
-            OperatorSpec(operator_id=o["operator_id"], name=o["name"])
+            OperatorSpec(
+                operator_id=_typed(o.get("operator_id"), str, "an operator's operator_id"),
+                name=_typed(o.get("name"), str, "an operator's name"),
+            )
             for o in _tables(raw, "operators")
         ),
-        vessel_names=tuple(_typed(entities.get("vessel_names", []), list, "vessel_names")),
-        hull_types=tuple(_typed(entities.get("hull_types", []), list, "hull_types")),
-        flags=tuple(_typed(entities.get("flags", []), list, "flags")),
-        significant_pattern=frozenset(patterns.get("significant", [])),
-        decoy_patterns=tuple(frozenset(d) for d in patterns.get("decoys", [])),
+        vessel_names=tuple(_texts(entities.get("vessel_names", []), "vessel_names")),
+        hull_types=tuple(_texts(entities.get("hull_types", []), "hull_types")),
+        flags=tuple(_texts(entities.get("flags", []), "flags")),
+        significant_pattern=frozenset(_texts(patterns.get("significant", []), "significant")),
+        decoy_patterns=tuple(
+            frozenset(_texts(d, "a decoy's facts"))
+            for d in _typed(patterns.get("decoys", []), list, "decoys")
+        ),
         facts=tuple(
             FactSpec(
-                fact_id=f["fact_id"],
-                channels=frozenset(_typed(f["channels"], list, "a fact's channels")),
-                renderings=tuple(_typed(f["renderings"], list, "a fact's renderings")),
+                fact_id=_typed(f.get("fact_id"), str, "a fact's fact_id"),
+                channels=frozenset(_texts(f.get("channels"), "a fact's channels")),
+                renderings=tuple(_texts(f.get("renderings"), "a fact's renderings")),
             )
             for f in _tables(raw, "facts")
         ),
