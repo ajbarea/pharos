@@ -47,29 +47,25 @@ class DecisionRecord:
         payload = json.dumps(asdict(self), sort_keys=True, ensure_ascii=False)
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
+    def proposed_label(self) -> Label | None:
+        """The label the output was proposed under. None when the text is not a label."""
+        return _read_label(self.proposed_release)
+
     def final_release(self) -> Label | None:
         """The label this record would leave under: the reviewer's correction, else the proposal.
 
-        None when the recorded text is not a label, which clears nothing. The text holds no
-        capacity, and the release gate does not read one from a label already derived.
+        None when the recorded text is not a label, which clears nothing.
         """
-        text = self.proposed_release if self.corrected_release is None else self.corrected_release
-        found = _RENDERED_LABEL.fullmatch(text)
-        if found is None:
-            return None
-        level, inner = found.groups()
-        try:
-            compartments = frozenset(Compartment[name] for name in inner.split(",") if name)
-            return Label(Sensitivity[level], compartments, Capacity.FREETEXT)
-        except KeyError:
-            return None
+        if self.corrected_release is None:
+            return self.proposed_label()
+        return _read_label(self.corrected_release)
 
     def to_json(self) -> str:
         """The record as one line of JSON."""
         return json.dumps(asdict(self))
 
 
-#: What `_render_label` writes, and `DecisionRecord.final_release` reads back.
+#: What `_render_label` writes, and `_read_label` reads back.
 _RENDERED_LABEL = re.compile(r"(\w+)\[((?:\w+(?:,\w+)*)?)\]")
 
 
@@ -78,6 +74,23 @@ def _render_label(label: Label | None) -> str | None:
         return None
     comps = ",".join(sorted(str(c) for c in label.compartments))
     return f"{label.sensitivity.name}[{comps}]"
+
+
+def _read_label(text: str) -> Label | None:
+    """The label `text` renders, or None when it is not one.
+
+    The text holds no capacity, and the release gate does not read one from a label
+    already derived.
+    """
+    found = _RENDERED_LABEL.fullmatch(text)
+    if found is None:
+        return None
+    level, inner = found.groups()
+    try:
+        compartments = frozenset(Compartment[name] for name in inner.split(",") if name)
+        return Label(Sensitivity[level], compartments, Capacity.FREETEXT)
+    except KeyError:
+        return None
 
 
 def record_from_review(

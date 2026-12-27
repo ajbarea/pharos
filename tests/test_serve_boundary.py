@@ -263,7 +263,9 @@ def test_failed_calls_give_their_place_back(explorer, model):
     from pharos.web import MAX_LONG_WORK
 
     model.status = 500
-    assert [explorer.triage()[0] for _ in range(MAX_LONG_WORK + 1)] == [502] * (MAX_LONG_WORK + 1)
+    answers = [explorer.triage() for _ in range(MAX_LONG_WORK + 1)]
+    assert [code for code, _ in answers] == [502] * (MAX_LONG_WORK + 1)
+    assert "Is Ollama running" in answers[0][1]
     model.status = 200
     assert explorer.triage()[0] == 200
 
@@ -274,7 +276,10 @@ def test_a_redirect_from_the_model_server_is_not_followed(explorer, model, statu
     threading.Thread(target=elsewhere.serve_forever, daemon=True).start()
     try:
         model.status, model.moved_to = status, elsewhere.address
-        assert explorer.triage()[0] == 502
+        code, said = explorer.triage()
+        assert code == 502
+        assert "sent a redirect" in said
+        assert "Is Ollama running" not in said
         assert explorer.ask("GET", "/api/models")[0] == 200
         assert elsewhere.asked == []
     finally:
@@ -306,6 +311,8 @@ def test_no_model_request_opens_a_local_file(tmp_path):
         generate_text("x", endpoint=address, model="m")
     with pytest.raises(ValueError, match="must be an http or https URL"):
         mec.evict("m", endpoint=address)
+    with pytest.raises(ValueError, match="must be an http or https URL"):
+        mec.footprint(address)
     assert installed(address) == set()
 
 

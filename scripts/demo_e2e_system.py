@@ -56,7 +56,9 @@ def main() -> int:
     print(f"  generator   {len(reports)} reports over 40 events -> {len(tasks)} triage tasks")
 
     ledger = DecisionLedger()
-    router = ProvenanceRouter()
+    # The reviewers' ceiling, not the stricter one a shared adapter is released under: this
+    # walk has to reach both adapters.
+    router = ProvenanceRouter(ceiling=DEFAULT_CEILING)
     routed: dict[RoutingTarget, int] = {}
     analyst_policy = DEFAULT_ENSEMBLE[0]
 
@@ -78,8 +80,11 @@ def main() -> int:
     check(len(ledger) == len(tasks), f"{len(tasks)} reviews produced {len(ledger)} records")
     digest = ledger[0].digest()
     check(len(digest) == 64, f"a SHA-256 digest is 64 hex characters, got {len(digest)}")
-    check(routed, "the router assigned no record to any target")
+    for target in (RoutingTarget.PERSONAL_ONLY, RoutingTarget.SHARED_FEDERATED):
+        check(routed.get(target), f"the router sent no record to {target.name}")
     print(f"  ledger      {len(ledger)} records, first digest {digest[:16]}...")
+    held = ",".join(sorted(DEFAULT_CEILING.compartments))
+    print(f"  router      ceiling {DEFAULT_CEILING.sensitivity.name}[{held}]")
     for target, count in sorted(routed.items(), key=lambda kv: kv[0].name):
         print(f"  router      {target.name}: {count}")
 

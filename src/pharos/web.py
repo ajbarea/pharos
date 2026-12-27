@@ -38,6 +38,7 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+from urllib.error import HTTPError
 from urllib.parse import urljoin, urlsplit
 
 from pharos import escapes, models
@@ -567,11 +568,10 @@ def create_app(*, host: str = "127.0.0.1", endpoint: str = DEFAULT_ENDPOINT):
                 model=spec.tag,
             )
         except Exception as exc:  # the backend is out of our control
-            raise HTTPException(
-                502,
-                f"model call failed for {spec.tag}: {exc}. Is Ollama running, "
-                f"and has this tag been pulled?",
-            ) from exc
+            hint = "Is Ollama running, and has this tag been pulled?"
+            if isinstance(exc, HTTPError) and 300 <= exc.code < 400:
+                hint = "The model server sent a redirect, and pharos refuses to follow one."
+            raise HTTPException(502, f"model call failed for {spec.tag}: {exc}. {hint}") from exc
 
         upper = answer.upper()
         said_significant = "SIGNIFICANT" in upper

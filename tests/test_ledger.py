@@ -304,50 +304,75 @@ def test_a_router_judges_by_the_ceiling_it_is_given():
     assert ProvenanceRouter(ceiling=legal).route(record).target is RoutingTarget.SHARED_FEDERATED
 
 
-def test_a_use_an_owner_ruled_out_stays_personal():
-    """The release gate's other axis: a cleared label, for a purpose its owner prohibits."""
-    ruled_out = ProhibitedUse(Compartment.SENSOR, Purpose.FLEET_TRAINING)
-    policy = ReleasePolicy(prohibited=frozenset({ruled_out}))
-    record = _revision("OPEN[SENSOR]")
-    # At a ceiling that holds SENSOR, so only the prohibition can hold it back.
-    allowed = ProvenanceRouter(ceiling=DEFAULT_CEILING)
-    ruled = ProvenanceRouter(ceiling=DEFAULT_CEILING, policy=policy)
-    assert allowed.route(record).target is RoutingTarget.SHARED_FEDERATED
-    assert ruled.route(record).target is RoutingTarget.PERSONAL_ONLY
+#: Every way a ban, two labels and a recorded decision can meet, at a ceiling that holds
+#: both compartments, so only the ban, the level and the record can keep one personal.
+#: Each row is one proposed label, first with SENSOR free and then with it banned from fleet
+#: training. Each cell is one corrected label, and says which recorded decisions share the
+#: record: `any` of them, only a `release`, or none (`-`). A recorded prohibition shares none.
+CORRECTED = (None, "OPEN[]", "OPEN[SENSOR]", "OPEN[LEGAL]", "OPEN[")
+ROUTES = {
+    "OPEN[]": ("release release any any -", "release release - any -"),
+    "OPEN[SENSOR]": ("release any release any -", "- - - - -"),
+    "OPEN[LEGAL,SENSOR]": ("release any any any -", "- - - - -"),
+    "PROTECTED[]": ("- any any any -", "- any - any -"),
+    "OPEN[LEGAL": ("- - - - -", "- - - - -"),
+}
+DECISIONS = {
+    "release": ("release", "RELEASABLE", ()),
+    "approval": ("approval", "COMPARTMENT_NOT_HELD", ()),
+    "withhold": ("withhold", "LEVEL_ABOVE_CEILING", ()),
+    "missing": ("", "", ()),
+    "wrong case": ("RELEASE", "RELEASABLE", ()),
+    "unknown": ("unheard of", "UNHEARD_OF", ()),
+    "banned by the gate": ("withhold", "PURPOSE_PROHIBITED", ()),
+    "banned by the reviewer": ("release", "RELEASABLE", ("PURPOSE_PROHIBITED",)),
+}
+
+
+def _bans(*purposes: Purpose) -> ReleasePolicy:
+    return ReleasePolicy(
+        prohibited=frozenset(ProhibitedUse(Compartment.SENSOR, purpose) for purpose in purposes)
+    )
+
+
+@pytest.mark.parametrize("proposed", ROUTES)
+def test_a_ban_holds_whatever_a_reviewer_corrects(proposed):
+    held = frozenset({Compartment.LEGAL, Compartment.SENSOR})
+    ceiling = Label(Sensitivity.INTERNAL, held, Capacity.FREETEXT)
+    free, banned = ROUTES[proposed]
+    policies = (
+        ("nothing", ReleasePolicy(), free),
+        ("another purpose", _bans(Purpose.INCIDENT_REVIEW), free),
+        ("fleet training", _bans(Purpose.FLEET_TRAINING), banned),
+    )
+    wrong = []
+    for name, policy, cells in policies:
+        router = ProvenanceRouter(ceiling=ceiling, policy=policy)
+        for corrected, cell in zip(CORRECTED, cells.split(), strict=True):
+            for decision, (disposition, reason, reasons) in DECISIONS.items():
+                record = dataclasses.replace(
+                    _revision(proposed, corrected),
+                    proposal_disposition=disposition,
+                    proposal_reason=reason,
+                    reasons=reasons,
+                )
+                shared = router.route(record).target is RoutingTarget.SHARED_FEDERATED
+                expected = not decision.startswith("banned") and cell in ("any", decision)
+                if shared is not expected:
+                    wrong.append((name, corrected, decision, "shared" if shared else "personal"))
+    assert wrong == []
 
 
 @pytest.mark.parametrize(
-    "found_by", [{"proposal_reason": "PURPOSE_PROHIBITED"}, {"reasons": ("PURPOSE_PROHIBITED",)}]
+    ("gate", "router"),
+    [
+        (_bans(Purpose.FLEET_TRAINING), ProvenanceRouter()),
+        (ReleasePolicy(), ProvenanceRouter(policy=_bans(Purpose.FLEET_TRAINING))),
+    ],
+    ids=["the gate knows of the ban", "the router knows of the ban"],
 )
-@pytest.mark.parametrize("corrected", [None, "OPEN[]"])
-def test_a_prohibition_on_the_record_holds_whoever_found_it(found_by, corrected):
-    """The router's own policy need not know of it, and no correction lifts it."""
-    record = _revision("OPEN[]", corrected)
-    assert ProvenanceRouter().route(record).target is RoutingTarget.SHARED_FEDERATED
-    held = dataclasses.replace(record, **found_by)
-    assert ProvenanceRouter().route(held).target is RoutingTarget.PERSONAL_ONLY
-
-
-@pytest.mark.parametrize("disposition", ["withhold", "approval", "", "RELEASE", "unheard of"])
-@pytest.mark.parametrize("corrected", [None, "OPEN[]"])
-def test_a_label_the_gate_did_not_release_stays_personal(disposition, corrected):
-    """An unknown answer is not a release. `OPEN[]` as a correction changes nothing here."""
-    record = dataclasses.replace(_revision("OPEN[]", corrected), proposal_disposition=disposition)
-    assert ProvenanceRouter().route(record).target is RoutingTarget.PERSONAL_ONLY
-
-
-def test_a_corrected_label_is_judged_afresh():
-    """The recorded answer is about the proposal, and a correction replaced that label."""
-    record = dataclasses.replace(
-        _revision("PROTECTED[]", "OPEN[]"), proposal_disposition="withhold"
-    )
-    assert ProvenanceRouter().route(record).target is RoutingTarget.SHARED_FEDERATED
-
-
-def test_no_record_with_a_prohibited_source_is_shared():
-    """End to end: an owner rules SENSOR out of fleet training, and a default router obeys."""
-    ruled_out = ProhibitedUse(Compartment.SENSOR, Purpose.FLEET_TRAINING)
-    policy = ReleasePolicy(prohibited=frozenset({ruled_out}))
+def test_no_record_with_a_prohibited_source_is_shared(gate, router):
+    """End to end, whoever knows of the ban. Reviewers here correct some labels to `OPEN[]`."""
     tasks = build_triage_tasks(generate(GeneratorConfig(seed=7, n_events=40)), limit=40)
     routes = []
     for reviewer in DEFAULT_ENSEMBLE:
@@ -357,12 +382,12 @@ def test_no_record_with_a_prohibited_source_is_shared():
                 task.task_id,
                 seed=7,
                 proposal=proposal,
-                decision=admit(proposal.release, DEFAULT_CEILING, policy),
+                decision=admit(proposal.release, DEFAULT_CEILING, gate),
                 review=reviewer.review(task, proposal, seed=7),
                 truth_significant=task.significant,
             )
             if Compartment.SENSOR in task.label.compartments:
-                routes.append(ProvenanceRouter().route(record).target)
+                routes.append(router.route(record).target)
     assert routes
     assert RoutingTarget.SHARED_FEDERATED not in routes
 

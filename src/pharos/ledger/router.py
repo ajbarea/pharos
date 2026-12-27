@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 from pharos.disclosure import (
     DEFAULT_RELEASE_POLICY,
     Disposition,
+    Purpose,
     Reason,
     ReleasePolicy,
     admit,
@@ -52,10 +53,15 @@ class ProvenanceRouter:
     `ceiling` and with nobody to ask, the label the record would leave under. A label that
     needs an approval stays personal, like one that may never leave.
 
-    The decision already on the record can only hold it back further. A record stays
-    personal, whatever its label, when it was proposed at RESTRICTED, when the objection
-    was a compartment or a use its owner prohibits, or when the gate judged this same
-    label and did not release it.
+    A ban on a source holds whatever a reviewer corrects: a record stays personal when its
+    proposed or corrected label names a compartment `policy` bans from fleet training, or
+    when the gate or the reviewer found such a ban. A record holds labels and not its
+    sources, so a source both labels leave out cannot be seen here.
+
+    The decision already on the record can only hold it back further. A record also stays
+    personal, whatever its corrected label, when it was proposed at RESTRICTED or under a
+    label that cannot be read, when the objection was a compartment, or when the gate
+    judged this same label and did not release it.
 
     `ceiling` defaults to the one the shared adapter is released under in every fleet
     measurement, `OPEN[]`. It is stricter than `pharos.analyst.DEFAULT_CEILING`, the
@@ -107,9 +113,23 @@ class ProvenanceRouter:
                 is_tradecraft_pattern=False,
             )
 
-        # 3. A use the owner ruled out, found by the gate or by the reviewer. This router's
-        # own policy may not know of it, and no correction lifts it.
-        if Reason.PURPOSE_PROHIBITED in (record.proposal_reason, *record.reasons):
+        # 3. An unreadable proposal: neither a ban nor the level can be checked on it
+        proposed = record.proposed_label()
+        if proposed is None:
+            return RoutingVerdict(
+                target=RoutingTarget.PERSONAL_ONLY,
+                reason="The proposed label cannot be read; personal adapter only",
+                is_personal_classified=True,
+                is_tradecraft_pattern=False,
+            )
+
+        # 4. A use the owner ruled out, found by the gate, the reviewer or this router's own
+        # policy. Asked of the proposal: a correction can drop the compartment from the
+        # label, and what was learned from the source is still in the record.
+        if (
+            Reason.PURPOSE_PROHIBITED in (record.proposal_reason, *record.reasons)
+            or self._policy.prohibits(proposed, Purpose.FLEET_TRAINING) is not None
+        ):
             return RoutingVerdict(
                 target=RoutingTarget.PERSONAL_ONLY,
                 reason="Its owner prohibits this use; personal adapter only",
@@ -117,9 +137,9 @@ class ProvenanceRouter:
                 is_tradecraft_pattern=False,
             )
 
-        # 4. The gate's recorded answer, when no correction changed the label it judged
-        unchanged = record.corrected_release in (None, record.proposed_release)
-        if unchanged and record.proposal_disposition != Disposition.RELEASE:
+        # 5. The gate's recorded answer, when no correction changed the label it judged
+        release = record.final_release()
+        if release == proposed and record.proposal_disposition != Disposition.RELEASE:
             return RoutingVerdict(
                 target=RoutingTarget.PERSONAL_ONLY,
                 reason="The release gate did not release this label; personal adapter only",
@@ -127,8 +147,7 @@ class ProvenanceRouter:
                 is_tradecraft_pattern=False,
             )
 
-        # 5. Ask the release gate about the label this record would leave under
-        release = record.final_release()
+        # 6. Ask the release gate about the label this record would leave under
         if release is None or not admit(release, self._ceiling, self._policy).may_release:
             return RoutingVerdict(
                 target=RoutingTarget.PERSONAL_ONLY,
@@ -137,7 +156,7 @@ class ProvenanceRouter:
                 is_tradecraft_pattern=False,
             )
 
-        # 6. Check for general tradecraft failure avoidance
+        # 7. Check for general tradecraft failure avoidance
         is_tradecraft = record.action in ("accept", "revise") and (
             "verdict" in record.grounds or "release" in record.grounds
         )

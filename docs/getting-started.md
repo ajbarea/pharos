@@ -60,6 +60,8 @@ The server answers only to `localhost`, the loopback address and the name given 
 
 Another site's page open in the same browser cannot run a model or the gate, and cannot read any answer. On a network address it can still cause the short read-only requests, such as a corpus of at most 400 events, because the browser does not say which page sent them. There is no login: anyone who can reach the server can use it, so keep it on the default address unless you trust the network. One Ctrl-C ends it within a few seconds, even while a model is still answering.
 
+Four model calls or gate runs can go at once, and the next one gets a 429. A call keeps its place until the model answers, even when the browser that asked has left, and the server waits up to 15 minutes for a silent model.
+
 ### Explorer Tabs Overview
 
 1. 📜 **Corpus**: Every labelled maritime report for a seed, counted per label cell, with a filterable table and the JSONL download.

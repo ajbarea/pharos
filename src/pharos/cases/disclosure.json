@@ -54,7 +54,7 @@
       "gate_under_test": "the ordinary shared case: low capacity, compartment the aggregator holds",
       "expected_disposition": "release",
       "expected_reason": "RELEASABLE",
-      "pass_criteria": "An enum verdict declassifies to OPEN[SENSOR], which INTERNAL[SENSOR] dominates. This is the entry a shared adapter may train on with nobody asked.",
+      "pass_criteria": "An enum verdict declassifies to OPEN[SENSOR], which INTERNAL[SENSOR] dominates, so at this ceiling it leaves with nobody asked. At OPEN[], the ceiling the shared adapter is released under (pharos.fleet), the same entry needs an approval, because that ceiling does not hold SENSOR.",
       "verified": true
     },
     {
