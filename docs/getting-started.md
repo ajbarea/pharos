@@ -54,6 +54,12 @@ uv sync --group ui
 uv run python -m pharos.cli serve     # Available at http://127.0.0.1:8080
 ```
 
+The model tab asks Ollama at `http://localhost:11434/api/generate`. Another address is given once, at start, with `serve --endpoint URL` (http or https): a request to the server cannot change it.
+
+The server answers only to `localhost`, the loopback address and the name given to `--host`. With `--host 0.0.0.0` it also answers to this machine's IP addresses.
+
+Another site's page open in the same browser cannot run a model or the gate, and cannot read any answer. On a network address it can still cause the short read-only requests, such as a corpus of at most 400 events, because the browser does not say which page sent them. There is no login: anyone who can reach the server can use it, so keep it on the default address unless you trust the network. One Ctrl-C ends it within a few seconds, even while a model is still answering.
+
 ### Explorer Tabs Overview
 
 1. 📜 **Corpus**: Every labelled maritime report for a seed, counted per label cell, with a filterable table and the JSONL download.

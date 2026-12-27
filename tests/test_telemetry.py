@@ -376,7 +376,7 @@ def test_the_explorer_gives_up_with_uvicorns_code(monkeypatch, capsys):
         raise SystemExit(3)
 
     monkeypatch.setitem(sys.modules, "uvicorn", SimpleNamespace(run=refuse))
-    monkeypatch.setattr(web, "create_app", lambda: None)
+    monkeypatch.setattr(web, "create_app", lambda **_: None)
     assert web.serve(port=81) == 3
     assert "could not listen on 127.0.0.1:81" in capsys.readouterr().err
 
