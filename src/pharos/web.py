@@ -17,6 +17,11 @@ Python API produces, so the page is a client rather than a reimplementation. If 
 UI shows a label, that label came from `pharos.labels`, not from a formatting
 routine written twice.
 
+**The server alone decides what it reaches and whom it answers.** The model's address is
+set when the server starts and no request can name another. A request has to be addressed
+to this server by a name it answers to, and not come from another site's page, so a page
+open in the same browser cannot use the explorer.
+
 FastAPI lives in the optional `ui` dependency group, so the core install stays at
 numpy, scikit-learn, and OpenTelemetry.
 
@@ -24,9 +29,16 @@ numpy, scikit-learn, and OpenTelemetry.
     uv run python -m pharos.cli serve
 """
 
+import asyncio
+import concurrent.futures
+import ipaddress
 import itertools
+import re
+import threading
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+from urllib.parse import urljoin, urlsplit
 
 from pharos import escapes, models
 from pharos.analyst import (
@@ -36,7 +48,7 @@ from pharos.analyst import (
     Proposal,
     evidence_shown,
 )
-from pharos.attribute import DEFAULT_ENDPOINT, generate_text
+from pharos.attribute import DEFAULT_ENDPOINT, generate_text, model_address
 from pharos.disclosure import admit
 from pharos.export import corpus_row
 from pharos.gate import run_gate
@@ -54,6 +66,9 @@ from pharos.tasks import TriageTask, build_triage_tasks
 from pharos.telemetry import give_up
 from pharos.world import SIGNIFICANT_PATTERN
 
+if TYPE_CHECKING:
+    from fastapi import Request
+
 STATIC = Path(__file__).parent / "static"
 
 #: Bounded so a curious click cannot start a minutes-long job. The explorer is for
@@ -68,6 +83,104 @@ MAX_NULL_TRIALS = 40
 #: Rows returned by the corpus endpoint. A large corpus with no cap serialises the whole
 #: of it into one response.
 MAX_LIMIT = 200
+
+#: Bytes in a request body. The largest one the page sends is under 200.
+MAX_BODY = 64 * 1024
+
+#: Gate runs and model calls at once. A model call holds its thread for up to
+#: `REQUEST_TIMEOUT_S`, and the largest gate run computes for a minute or more.
+MAX_LONG_WORK = 4
+
+#: What Ollama's tags and the registry's keys are made of.
+_MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}")
+
+#: Seconds a request may still run after Ctrl-C. Without a limit uvicorn waits for the
+#: slowest one, and a model may take `REQUEST_TIMEOUT_S` to answer.
+SHUTDOWN_GRACE_S = 3
+
+#: The names this machine has for itself, and the addresses that mean every interface.
+LOOPBACK_NAMES = frozenset({"127.0.0.1", "localhost", "::1"})
+EVERY_INTERFACE = frozenset({"", "0.0.0.0", "::"})  # noqa: S104 -- compared, never bound
+
+
+def _is_address(name: str) -> bool:
+    try:
+        ipaddress.ip_address(name)
+    except ValueError:
+        return False
+    return True
+
+
+def _split(address: str) -> tuple[str | None, str | None]:
+    """The host name in `address`, and its host with the port. Neither when it is malformed."""
+    try:
+        parts = urlsplit(address)
+    except ValueError:
+        return None, None
+    return parts.hostname, parts.netloc.lower()
+
+
+def _refusal(request: "Request", host: str) -> tuple[int, str] | None:
+    """Why this server, listening on `host`, must not answer `request`, or None.
+
+    The Host check stops DNS rebinding: a page whose own name is made to resolve to this
+    machine still sends that name. A server on every interface also answers to any plain
+    IP address, which no name can be made into. The port is not compared, so a forwarded
+    port works. Origin and Sec-Fetch-Site stop another site's page from starting work
+    here; a browser sets both and a page cannot. curl sends neither and is let through.
+
+    A browser sends neither with another site's GET to a plain-http network address, since
+    it keeps Sec-Fetch-Site for addresses it trusts. So the routes that do long work take
+    only POST, which always carries Origin. The GETs left are short, and the asking page
+    cannot read their answers.
+
+    # research(2026-12): OWASP cheat sheets, Input Validation (accept only the Host names
+    # you serve) and Cross-Site Request Forgery Prevention (Sec-Fetch-Site, then Origin);
+    # NCC Group, "Preventing DNS Rebinding Attacks" (Host allow-list on loopback services).
+    """
+    sent = request.headers.getlist("host")
+    name = _split(f"//{sent[0]}")[0] if len(sent) == 1 else None
+    answers = LOOPBACK_NAMES | {host.lower()}
+    if not name or not (name in answers or (host in EVERY_INTERFACE and _is_address(name))):
+        return 400, (
+            "this server does not answer to that host name. Open it by the address it "
+            "printed at start, or start it with --host and the name"
+        )
+    origin = request.headers.get("origin")
+    if origin is not None and _split(origin)[1] != sent[0].lower():
+        return 403, "requests from another site's page are refused"
+    site = request.headers.get("sec-fetch-site", "none")
+    if request.url.path.startswith("/api/") and site not in ("same-origin", "none"):
+        return 403, "requests from another site's page are refused"
+    return None
+
+
+async def _long_work[T](slots: threading.BoundedSemaphore, call: Callable[[], T]) -> T:
+    """`call()` in a daemon thread of its own, or a 429 when every slot is taken.
+
+    A daemon thread, so work still running cannot keep the program alive. FastAPI's own
+    worker threads are joined at exit, which made Ctrl-C wait for the model.
+    """
+    from fastapi import HTTPException
+
+    if not slots.acquire(blocking=False):
+        raise HTTPException(429, f"{MAX_LONG_WORK} gate runs or model calls are already running")
+    done: concurrent.futures.Future[T] = concurrent.futures.Future()
+    done.set_running_or_notify_cancel()  # from here a cancelled request leaves it alone
+
+    def run() -> None:
+        try:
+            try:
+                result = call()
+            finally:
+                slots.release()
+        except BaseException as exc:
+            done.set_exception(exc)
+        else:
+            done.set_result(result)
+
+    threading.Thread(target=run, name="long-work", daemon=True).start()
+    return await asyncio.wrap_future(done)
 
 
 def _bounded(name: str, value: int, low: int, high: int) -> int:
@@ -99,9 +212,19 @@ def _int_field(payload: dict[str, Any], name: str, default: int, low: int, high:
     raw = payload.get(name, default)
     try:
         value = int(raw)
-    except (TypeError, ValueError):
+    except (OverflowError, TypeError, ValueError):  # JSON's 1e999 is an infinity
         raise HTTPException(400, f"{name} must be an integer, got {raw!r}") from None
     return _bounded(name, value, low, high)
+
+
+def _model_field(payload: dict[str, Any]) -> models.ModelSpec:
+    """The model a request asks for, or a 400 when it is not shaped like a model's name."""
+    from fastapi import HTTPException
+
+    name = payload.get("model")
+    if name is not None and not (isinstance(name, str) and _MODEL_NAME.fullmatch(name)):
+        raise HTTPException(400, "model must be a registry key or a model tag")
+    return models.resolve(name)
 
 
 def _label_payload(label: Label) -> dict[str, Any]:
@@ -122,7 +245,7 @@ def _parse_label(payload: dict[str, Any]) -> Label:
         sensitivity = Sensitivity[payload["sensitivity"]]
         capacity = Capacity[payload["capacity"]]
         compartments = frozenset(Compartment[c] for c in payload.get("compartments", []))
-    except KeyError as exc:
+    except (AttributeError, KeyError, TypeError) as exc:
         raise ValueError(f"unknown label component: {exc}") from exc
     return Label(sensitivity, compartments, capacity)
 
@@ -292,14 +415,30 @@ def _review(task: TriageTask, verdict: bool, seed: int) -> dict[str, Any]:
     }
 
 
-def create_app():
-    from fastapi import FastAPI, HTTPException
-    from fastapi.responses import FileResponse
+def create_app(*, host: str = "127.0.0.1", endpoint: str = DEFAULT_ENDPOINT):
+    """The explorer, for a server that listens on `host` and asks the model at `endpoint`."""
+    from fastapi import FastAPI, HTTPException, Request
+    from fastapi.responses import FileResponse, JSONResponse
+
+    endpoint = model_address(endpoint)
+    long_work = threading.BoundedSemaphore(MAX_LONG_WORK)
 
     app = FastAPI(
         title="Pharos explorer",
         description="Poke at the corpus, the label lattice, and the gate.",
+        # A body that is not declared as JSON is not read as JSON. A page on another site
+        # can send the undeclared kind without asking first.
+        strict_content_type=True,
+        max_body_size=MAX_BODY,
     )
+
+    @app.middleware("http")
+    async def refuse_other_sites(request: Request, call_next):
+        refused = _refusal(request, host)
+        if refused is not None:
+            status, detail = refused
+            return JSONResponse({"detail": detail}, status_code=status)
+        return await call_next(request)
 
     @app.get("/", include_in_schema=False)
     def index() -> FileResponse:
@@ -308,7 +447,7 @@ def create_app():
     @app.get("/api/models")
     def api_models() -> dict[str, Any]:
         """The model selector's contents, with live installation status."""
-        return {"default": models.DEFAULT_KEY, "models": models.catalog()}
+        return {"default": models.DEFAULT_KEY, "models": models.catalog(urljoin(endpoint, "tags"))}
 
     @app.get("/api/vocabulary")
     def api_vocabulary() -> dict[str, Any]:
@@ -384,14 +523,19 @@ def create_app():
         """Every label cell and every pairwise decision, for drawing the whole lattice."""
         return lattice_table()
 
-    @app.get("/api/gate")
-    def api_gate(seed: int = 7, events: int = 120, null_trials: int = 8) -> dict[str, Any]:
+    # POST, though it changes nothing: see `_refusal`.
+    @app.post("/api/gate")
+    async def api_gate(seed: int = 7, events: int = 120, null_trials: int = 8) -> dict[str, Any]:
         """The gate on a small corpus. Smaller than the published runs, and says so."""
         seed = _bounded("seed", seed, 0, 2**31 - 1)
         events = _bounded("events", events, 1, MAX_EVENTS)
         null_trials = _bounded("null_trials", null_trials, 0, MAX_NULL_TRIALS)
-        reports = generate(GeneratorConfig(seed=seed, n_events=events))
-        result = run_gate(reports, null_trials=null_trials)
+        result = await _long_work(
+            long_work,
+            lambda: run_gate(
+                generate(GeneratorConfig(seed=seed, n_events=events)), null_trials=null_trials
+            ),
+        )
         # The whole verdict, not a summary of it: significance is the baseline against
         # the null's 95th percentile, so a page showing only the mean and spread would
         # be picturing a test the gate does not run.
@@ -406,12 +550,20 @@ def create_app():
         }
 
     @app.post("/api/triage")
-    def api_triage(payload: dict[str, Any]) -> dict[str, Any]:
-        """Run one triage task against the selected model."""
+    async def api_triage(payload: dict[str, Any]) -> dict[str, Any]:
+        """Run one triage task against the selected model, at the address set at start."""
+        if "endpoint" in payload:
+            raise HTTPException(
+                400,
+                "a request cannot name the model's address: it is set when the server "
+                "starts, with `serve --endpoint`",
+            )
         seed = _int_field(payload, "seed", 7, 0, 2**31 - 1)
         index = _int_field(payload, "index", 0, 0, 2**31 - 1)
-        spec = models.resolve(payload.get("model"))
+        spec = _model_field(payload)
+        return await _long_work(long_work, lambda: triage(seed, index, spec))
 
+    def triage(seed: int, index: int, spec: models.ModelSpec) -> dict[str, Any]:
         reports = generate(GeneratorConfig(seed=seed, n_events=40))
         tasks = build_triage_tasks(reports)
         if not tasks:
@@ -421,7 +573,7 @@ def create_app():
         try:
             answer = generate_text(
                 task.prompt,
-                endpoint=payload.get("endpoint", DEFAULT_ENDPOINT),
+                endpoint=endpoint,
                 model=spec.tag,
             )
         except Exception as exc:  # the backend is out of our control
@@ -477,13 +629,23 @@ def create_app():
     return app
 
 
-def serve(host: str = "127.0.0.1", port: int = 8080) -> int:
+def serve(host: str = "127.0.0.1", port: int = 8080, endpoint: str = DEFAULT_ENDPOINT) -> int:
     try:
         import uvicorn
     except ImportError:
         return give_up("The explorer needs the ui group: uv sync --group ui")
     try:
-        uvicorn.run(create_app(), host=host, port=port, log_level="info")
+        app = create_app(host=host, endpoint=endpoint)
+    except ValueError as exc:
+        return give_up(f"The explorer did not start: {exc}")
+    try:
+        uvicorn.run(
+            app,
+            host=host,
+            port=port,
+            log_level="info",
+            timeout_graceful_shutdown=SHUTDOWN_GRACE_S,
+        )
     except SystemExit as stop:
         # uvicorn keeps its reason to its own logger, on the terminal.
         if not isinstance(stop.code, int) or stop.code == 0:

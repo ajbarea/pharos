@@ -61,7 +61,7 @@ def test_installed_degrades_to_empty_when_the_daemon_is_down(monkeypatch):
     def refuse(*args, **kwargs):
         raise urllib.error.URLError("connection refused")
 
-    monkeypatch.setattr(urllib.request, "urlopen", refuse)
+    monkeypatch.setattr(models, "open_model", refuse)
     assert models.installed() == set()
 
 
@@ -76,7 +76,7 @@ def test_installed_degrades_on_malformed_payload(monkeypatch):
         def __exit__(self, *args):
             return False
 
-    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: Response())
+    monkeypatch.setattr(models, "open_model", lambda *a, **k: Response())
     assert models.installed() == set()
 
 

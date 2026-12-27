@@ -10,6 +10,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+from pharos.attribute import DEFAULT_ENDPOINT
 from pharos.croissant import croissant_record, to_json
 from pharos.export import write_corpus
 from pharos.generate import GeneratorConfig, generate
@@ -75,6 +76,11 @@ def main(argv: list[str] | None = None) -> int:
     serve_cmd = sub.add_parser("serve", help="Run the explorer web UI")
     serve_cmd.add_argument("--host", default="127.0.0.1")
     serve_cmd.add_argument("--port", type=int, default=8080)
+    serve_cmd.add_argument(
+        "--endpoint",
+        default=DEFAULT_ENDPOINT,
+        help="The model's http or https address. Set here only: no request can change it",
+    )
 
     args = parser.parse_args(argv)
 
@@ -83,7 +89,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "serve":
         from pharos.web import serve
 
-        return serve(host=args.host, port=args.port)
+        return serve(host=args.host, port=args.port, endpoint=args.endpoint)
 
     try:
         config = GeneratorConfig(seed=args.seed, n_events=args.events, plant_rate=args.plant_rate)
