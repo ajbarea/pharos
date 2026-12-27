@@ -366,6 +366,12 @@ def test_a_server_on_every_interface_answers_to_addresses_and_not_to_names():
         assert client.get("/api/vocabulary", headers={"host": host}).status_code == status, host
 
 
+def test_a_request_with_two_hosts_is_refused(client):
+    """Which of the two a proxy or a browser meant cannot be known, so neither is trusted."""
+    both = [("host", "127.0.0.1"), ("host", "rebound.example")]
+    assert client.get("/api/vocabulary", headers=both).status_code == 400
+
+
 def test_a_server_started_with_a_name_answers_to_it():
     client = TestClient(create_app(host="Lab-PC"))
     assert client.get("/api/vocabulary", headers={"host": "lab-pc:8080"}).status_code == 200

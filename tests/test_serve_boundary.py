@@ -268,7 +268,10 @@ def test_one_ctrl_c_ends_a_waiting_model_call(model):
         explorer.stop()
 
 
-@pytest.mark.parametrize("address", ["file:///etc/hostname", "ftp://127.0.0.1/x", "127.0.0.1", ""])
+@pytest.mark.parametrize(
+    "address",
+    ["file:///etc/hostname", "ftp://127.0.0.1/x", "http:///api/generate", "127.0.0.1", ""],
+)
 def test_serve_does_not_start_with_an_address_that_is_not_http(address):
     done = subprocess.run(  # noqa: S603
         [sys.executable, "-m", "pharos.cli", "serve", "--port", "0", "--endpoint", address],
