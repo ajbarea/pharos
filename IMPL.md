@@ -6,6 +6,13 @@
 - **Verify**: `uv run pytest tests/test_plants_and_scorers.py tests/test_telemetry.py`
 - **Next**: a fresh review of the PR, then merge. `scenarios/maritime-watch.toml` also calls a draft figure freeboard; changing it changes the corpus, so it is a separate decision.
 
+## Branch fix/router-release-gate: the shared adapter takes only what the release gate clears
+
+- **Slice**: `ProvenanceRouter` asks `disclosure.admit` about the label a record would leave under; the ledger exports one record per line; sentences about the corpus gate's null, the router and the ledger match the code.
+- **Done**: 43 of 610 shared records were not cleared before, 0 of 567 now. No artifact in `results/` and no finding uses the router.
+- **Verify**: `uv run pytest tests/test_ledger.py`
+- **Next**: CI, an independent review, merge.
+
 ## Branch feat/shared-logger-654: telemetry writes through techne's shared logger (ajbarea/techne#654)
 
 - `src/pharos/applog.py` is techne's copy: never edit it here, run techne's `sync_logger.py` instead.

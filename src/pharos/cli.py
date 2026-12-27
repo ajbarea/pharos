@@ -47,7 +47,7 @@ def _report(manifest) -> None:
     print("triage score has to be reported against it. It is expected to exceed chance:")
     print("plants carry the significant facts more often by construction, so the fact")
     print("mix differs and shape carries some information. What matters is that the")
-    print("baseline is measured, exceeds the gate's own null, and leaves room above it.")
+    print("baseline is measured beside a permutation null and leaves room above it.")
     print("=" * 68)
 
 

@@ -22,8 +22,8 @@ from pharos.provenance import code_provenance
 
 #: Above this, shape explains too much of the task for a triage score to carry
 #: meaning. Not a purity threshold: the baseline is expected to exceed chance,
-#: and what matters is that it is measured, significant against its own null, and
-#: small enough that a model has room to demonstrate something.
+#: and what matters is that it is measured beside a permutation null and small enough
+#: that a model has room to demonstrate something.
 #:
 #: Raised from 0.65 to 0.72 once coverage was guaranteed. Requiring that every
 #: fact of an event actually be rendered ties report composition to the event fact
@@ -60,8 +60,9 @@ class Manifest:
         published**:
 
         1. The labels vary. A constant label cannot evaluate a disclosure boundary.
-        2. A permutation null was computed, so the baseline is known to exceed the
-           gate's own noise rather than merely to look large.
+        2. A permutation null was computed, so a reader can tell the baseline from the
+           gate's own noise. The baseline need not exceed that null: one that does not
+           is a smaller leak, and `leak_is_significant` reports which case this is.
         3. The baseline sits under `max_surface_baseline`. Above that, shape
            explains too much of the task for a triage score to mean anything.
         """

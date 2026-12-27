@@ -161,8 +161,8 @@ def _rai_block(manifest: Manifest) -> dict[str, str]:
             "surface-only probe attempts to predict plant membership from length, punctuation, "
             "and channel alone, and is compared against a permutation null under the identical "
             f"procedure. This corpus scores {baseline:.4f} against a null of {null_text}. A "
-            "corpus whose baseline is unmeasured, insignificant against its own null, or above "
-            "the ceiling cannot support a triage claim and the gate exits non-zero. Measured "
+            "corpus whose baseline is above the ceiling, or was measured without a null, "
+            "cannot support a triage claim and the gate exits non-zero. Measured "
             "scores additionally carry a validity assessment naming the conditions under which "
             "they should not be quoted."
         ),

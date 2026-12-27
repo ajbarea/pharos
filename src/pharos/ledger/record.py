@@ -8,16 +8,17 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
+from pharos.labels import Capacity, Compartment, Label, Sensitivity
 from pharos.provenance import run_provenance
 
 if TYPE_CHECKING:
     from pharos.analyst import Decision, Proposal
     from pharos.disclosure import ReleaseDecision
-    from pharos.labels import Label
 
 
 @dataclass(frozen=True)
@@ -46,9 +47,30 @@ class DecisionRecord:
         payload = json.dumps(asdict(self), sort_keys=True, ensure_ascii=False)
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
+    def final_release(self) -> Label | None:
+        """The label this record would leave under: the reviewer's correction, else the proposal.
+
+        None when the recorded text is not a label, which clears nothing. The text holds no
+        capacity, and the release gate does not read one from a label already derived.
+        """
+        text = self.proposed_release if self.corrected_release is None else self.corrected_release
+        found = _RENDERED_LABEL.fullmatch(text)
+        if found is None:
+            return None
+        level, inner = found.groups()
+        try:
+            compartments = frozenset(Compartment[name] for name in inner.split(",") if name)
+            return Label(Sensitivity[level], compartments, Capacity.FREETEXT)
+        except KeyError:
+            return None
+
     def to_json(self) -> str:
-        """Serialize record to JSON string."""
-        return json.dumps(asdict(self), indent=2)
+        """The record as one line of JSON."""
+        return json.dumps(asdict(self))
+
+
+#: What `_render_label` writes, and `DecisionRecord.final_release` reads back.
+_RENDERED_LABEL = re.compile(r"(\w+)\[([\w,]*)\]")
 
 
 def _render_label(label: Label | None) -> str | None:
@@ -93,7 +115,7 @@ def record_from_review(
 
 
 class DecisionLedger:
-    """In-memory or persistent decision ledger for an edge analyst node."""
+    """The decision ledger of an edge analyst node, held in memory. Nothing saves it."""
 
     def __init__(self) -> None:
         self._records: list[DecisionRecord] = []
@@ -113,5 +135,5 @@ class DecisionLedger:
         return [r for r in self._records if r.analyst_id == analyst_id]
 
     def export_jsonl(self) -> str:
-        """Export ledger as JSON Lines format."""
+        """The ledger as JSON Lines, one record per line."""
         return "\n".join(r.to_json() for r in self._records) + ("\n" if self._records else "")

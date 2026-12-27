@@ -1,8 +1,22 @@
 """Tests for DecisionLedger and ProvenanceRouter."""
 
-from pharos.analyst import Action, Proposal
+import dataclasses
+import json
+
+import pytest
+
+from pharos.analyst import DEFAULT_CEILING, DEFAULT_ENSEMBLE, Action, Proposal
 from pharos.analyst import Decision as AnalystDecision
-from pharos.disclosure import Disposition, Reason, ReleaseDecision
+from pharos.disclosure import (
+    Disposition,
+    ProhibitedUse,
+    Purpose,
+    Reason,
+    ReleaseDecision,
+    ReleasePolicy,
+    admit,
+)
+from pharos.generate import GeneratorConfig, generate
 from pharos.labels import Capacity, Compartment, Label, Sensitivity
 from pharos.ledger import (
     DecisionLedger,
@@ -11,6 +25,7 @@ from pharos.ledger import (
     RoutingTarget,
     record_from_review,
 )
+from pharos.tasks import build_triage_tasks
 
 
 def test_decision_record_creation_and_hashing():
@@ -163,8 +178,6 @@ def test_every_field_is_covered_by_the_digest():
     later is covered by this test on the day it is added, without anyone remembering to
     extend it.
     """
-    import dataclasses
-
     record = _sample_record()
     baseline = record.digest()
     mutated_any = False
@@ -186,3 +199,126 @@ def test_every_field_is_covered_by_the_digest():
         mutated_any = True
 
     assert mutated_any, "no field was mutable; this test exercised nothing"
+
+
+@pytest.fixture(scope="module")
+def reviewed() -> list[tuple[DecisionRecord, Label]]:
+    """200 generated tasks through all eight reviewers: each record, and its final label."""
+    tasks = build_triage_tasks(generate(GeneratorConfig(seed=7, n_events=400)), limit=200)
+    rows = []
+    for policy in DEFAULT_ENSEMBLE:
+        for task in tasks:
+            proposal = Proposal(task.task_id, task.significant, task.label)
+            review = policy.review(task, proposal, seed=7)
+            record = record_from_review(
+                task.task_id,
+                seed=7,
+                proposal=proposal,
+                decision=admit(proposal.release, DEFAULT_CEILING),
+                review=review,
+                truth_significant=task.significant,
+            )
+            rows.append((record, review.corrected_release or proposal.release))
+    return rows
+
+
+def test_only_what_the_release_gate_clears_reaches_the_shared_adapter(reviewed):
+    """The boundary the router exists for, asked of the release gate itself.
+
+    A reviewer who does not escalate can write a correction that still needs an approval,
+    such as `OPEN[LEGAL]`. 43 of those once reached the shared adapter.
+    """
+    router = ProvenanceRouter()
+    shared = [
+        label
+        for record, label in reviewed
+        if router.route(record).target is RoutingTarget.SHARED_FEDERATED
+    ]
+    assert shared, "a router that shares nothing would pass the check below"
+    held = [label for label in shared if not admit(label, DEFAULT_CEILING).may_release]
+    assert not held, f"{len(held)} of {len(shared)} shared records were not cleared"
+
+
+def test_every_cleared_revision_still_reaches_the_shared_adapter(reviewed):
+    """The good case: the gate holds back what it must and nothing else."""
+    router = ProvenanceRouter()
+    cleared = [
+        record
+        for record, label in reviewed
+        if record.action == "revise"
+        and record.grounds
+        and "RESTRICTED" not in record.proposed_release
+        and "COMPARTMENT_NOT_HELD" not in record.reasons
+        and admit(label, DEFAULT_CEILING).may_release
+    ]
+    assert cleared
+    assert {router.route(record).target for record in cleared} == {RoutingTarget.SHARED_FEDERATED}
+
+
+def _revision(proposed: str, corrected: str | None = None) -> DecisionRecord:
+    return dataclasses.replace(
+        _sample_record(),
+        action="revise",
+        grounds=("verdict",),
+        proposed_release=proposed,
+        corrected_release=corrected,
+    )
+
+
+@pytest.mark.parametrize(
+    ("proposed", "corrected", "target"),
+    [
+        ("OPEN[]", None, RoutingTarget.SHARED_FEDERATED),
+        ("INTERNAL[SENSOR]", None, RoutingTarget.SHARED_FEDERATED),
+        ("PROTECTED[SENSOR]", "OPEN[SENSOR]", RoutingTarget.SHARED_FEDERATED),
+        # Above the ceiling, or in a compartment it does not hold.
+        ("PROTECTED[]", None, RoutingTarget.PERSONAL_ONLY),
+        ("OPEN[LEGAL]", None, RoutingTarget.PERSONAL_ONLY),
+        ("OPEN[LEGAL,SENSOR]", None, RoutingTarget.PERSONAL_ONLY),
+        # The label it would leave under decides, not the one it was proposed under.
+        ("OPEN[]", "OPEN[LEGAL]", RoutingTarget.PERSONAL_ONLY),
+        # RESTRICTED stays local whatever a reviewer corrected it to.
+        ("RESTRICTED[SENSOR]", "OPEN[SENSOR]", RoutingTarget.PERSONAL_ONLY),
+        # A label nobody can read clears nothing.
+        ("", None, RoutingTarget.PERSONAL_ONLY),
+        ("SECRET[]", None, RoutingTarget.PERSONAL_ONLY),
+        ("OPEN", None, RoutingTarget.PERSONAL_ONLY),
+        ("OPEN[SENSOR", None, RoutingTarget.PERSONAL_ONLY),
+        ("OPEN[OTHER]", None, RoutingTarget.PERSONAL_ONLY),
+    ],
+)
+def test_the_label_a_record_would_leave_under_decides_its_route(proposed, corrected, target):
+    assert ProvenanceRouter().route(_revision(proposed, corrected)).target is target
+
+
+def test_a_router_judges_by_the_ceiling_it_is_given():
+    legal = Label(Sensitivity.OPEN, frozenset({Compartment.LEGAL}), Capacity.FREETEXT)
+    record = _revision("OPEN[LEGAL]")
+    assert ProvenanceRouter().route(record).target is RoutingTarget.PERSONAL_ONLY
+    assert ProvenanceRouter(ceiling=legal).route(record).target is RoutingTarget.SHARED_FEDERATED
+
+
+def test_a_use_an_owner_ruled_out_stays_personal():
+    """The release gate's other axis: a cleared label, for a purpose its owner prohibits."""
+    ruled_out = ProhibitedUse(Compartment.SENSOR, Purpose.FLEET_TRAINING)
+    policy = ReleasePolicy(prohibited=frozenset({ruled_out}))
+    record = _revision("OPEN[SENSOR]")
+    assert ProvenanceRouter().route(record).target is RoutingTarget.SHARED_FEDERATED
+    assert ProvenanceRouter(policy=policy).route(record).target is RoutingTarget.PERSONAL_ONLY
+
+
+def test_an_objection_over_a_compartment_stays_personal():
+    """Even when the reviewer's corrected label sheds the compartment and would clear."""
+    record = _revision("PROTECTED[LEGAL]", "OPEN[]")
+    objected = dataclasses.replace(record, reasons=("COMPARTMENT_NOT_HELD",))
+    assert ProvenanceRouter().route(record).target is RoutingTarget.SHARED_FEDERATED
+    assert ProvenanceRouter().route(objected).target is RoutingTarget.PERSONAL_ONLY
+
+
+def test_the_ledger_exports_one_record_per_line():
+    ledger = DecisionLedger()
+    assert ledger.export_jsonl() == ""
+    for proposed in ("OPEN[]", "OPEN[LEGAL]"):
+        ledger.append(_revision(proposed))
+    lines = ledger.export_jsonl().splitlines()
+    assert [json.loads(line)["proposed_release"] for line in lines] == ["OPEN[]", "OPEN[LEGAL]"]

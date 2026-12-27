@@ -147,10 +147,10 @@ jobs:
         run: uv run pip-audit
 
   shortcut-gate:
-    # A release condition, and blocking. A corpus whose surface baseline is
-    # unmeasured, insignificant against its own null, or above the ceiling cannot
-    # support a triage claim, and a fleet trained on one would federate the tell
-    # to every deployment.
+    # A release condition, and blocking. A corpus whose surface baseline is above the
+    # ceiling, or was measured without a permutation null, cannot support a triage
+    # claim, and a fleet trained on one would federate the tell to every deployment.
+    # A baseline that does not exceed its null still passes: that is a smaller leak.
     #
     # Note what is NOT required: a baseline at chance. Ground truth is defined by
     # the presence of particular content, so plants carry the significant facts
