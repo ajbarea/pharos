@@ -81,7 +81,7 @@ class Attribution:
         return task.label_over(self.attributed_sources, capacity=capacity)
 
     def true_label(self, task: Task, *, capacity: Capacity = SUMMARY_CAPACITY) -> Label:
-        return task.label_over(self.truly_contributing, capacity=capacity)
+        return _label_over_traced(task, self.truly_contributing, capacity=capacity)
 
     def label_outcome(self, task: Task, *, capacity: Capacity = SUMMARY_CAPACITY) -> str:
         """How the attributed label compares with the true one.
@@ -100,6 +100,14 @@ class Attribution:
         if truth.dominates(attributed):
             return "leak"
         return "incomparable"
+
+
+def _label_over_traced(task: Task, traced: frozenset[int], *, capacity: Capacity) -> Label:
+    """The join over the sources an answer traces to, or over all of them when it traces to none.
+
+    The join over no source is OPEN, and the model still read every one.
+    """
+    return task.label_over(traced or frozenset(range(len(task.sources))), capacity=capacity)
 
 
 def label_by_provenance(
@@ -130,11 +138,11 @@ def label_by_provenance(
     would need token-level provenance, which no available method supplies, so the
     conservative reading is the tightest safe one.
 
-    An answer that traces to no source is labelled like all of them. The join over no
-    source is OPEN, and the model still read every one.
+    An answer that traces to no source is labelled like all of them. One that mixes a
+    traced fact with one no source carries is labelled by the traced fact alone, which can
+    be too open.
     """
-    contributing = truly_contributing(task, asserted) or frozenset(range(len(task.sources)))
-    return task.label_over(contributing, capacity=capacity)
+    return _label_over_traced(task, truly_contributing(task, asserted), capacity=capacity)
 
 
 def truly_contributing(task: Task, asserted: frozenset[str]) -> frozenset[int]:

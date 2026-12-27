@@ -1,9 +1,11 @@
 """Loading a world from a file, so a scenario is data rather than a code change.
 
-Pharos began as one corpus with its world hardcoded. That made it a dataset. Moving
-the world into a file makes it a generator, and lets someone specify a domain --
-their channels, their compartment assignments, their fact vocabulary, their
-significance rule -- without writing Python or forking anything.
+Pharos began as one corpus with its world hardcoded. A world in a file lets someone
+specify a domain -- their channels, their compartment assignments, their fact
+vocabulary, their significance rule -- without writing Python or forking anything.
+
+`load` reads and checks such a file. Nothing generates a corpus from it yet:
+`pharos.generate` takes its world from `pharos.world`.
 
 **What is data and what is not.** The lattice algebra is not: `Sensitivity` is a
 four-level ladder and `Compartment` a fixed set, both defined in `pharos.labels`,
@@ -26,6 +28,7 @@ the label, not whether the vocabulary is coherent. So `load` refuses:
   disclosure boundary at all
 - a channel that leaves out or misspells part of its label, which would otherwise be
   read as open to everyone at its level
+- two channels with one name, since the second one's label would replace the first's
 
 Each of those was a way to build a broken corpus quietly.
 """
@@ -166,7 +169,7 @@ def _require(condition: object, message: str) -> None:
 def _enum(kind, value: str, field: str):
     try:
         return kind[value] if kind is Sensitivity else kind(value)
-    except (KeyError, ValueError) as exc:
+    except (KeyError, TypeError, ValueError) as exc:
         options = ", ".join(m.name for m in kind)
         raise ScenarioError(f"unknown {field} {value!r}; expected one of: {options}") from exc
 
@@ -177,6 +180,7 @@ def _channel(raw: dict[str, Any]) -> ChannelSpec:
         require_fields(raw, ("name", "sensitivity", "compartments"))
     except ValueError as exc:
         raise ScenarioError(f"{exc}, in the channel {raw!r}") from exc
+    _require(isinstance(raw["name"], str), f"name must be text, in the channel {raw!r}")
     return ChannelSpec(
         name=raw["name"],
         sensitivity=_enum(Sensitivity, raw["sensitivity"], "sensitivity"),
@@ -228,9 +232,16 @@ def validate(scenario: Scenario) -> None:
     whether shape predicts the label, not whether the vocabulary is coherent.
     """
     known_facts = scenario.fact_ids
-    channel_names = {c.name for c in scenario.channels}
+    names = [c.name for c in scenario.channels]
+    channel_names = set(names)
 
     _require(scenario.channels, "a scenario needs at least one channel")
+    repeated = sorted(name for name in channel_names if names.count(name) > 1)
+    _require(
+        not repeated,
+        f"channels share a name: {repeated}. A label is looked up by its channel's name, "
+        "so only one of theirs would apply.",
+    )
     _require(scenario.facts, "a scenario needs at least one fact")
     _require(scenario.centers, "a scenario needs at least one centre")
 

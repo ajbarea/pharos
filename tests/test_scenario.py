@@ -249,6 +249,30 @@ def test_a_channel_whose_label_is_not_written_out_is_refused(tmp_path, written, 
     assert named in str(refused.value)
 
 
+def test_two_channels_with_one_name_are_refused():
+    """A label is looked up by its channel's name, so the second would replace the first."""
+    twice = (*minimal().channels, ChannelSpec("secret_wire", Sensitivity.OPEN, frozenset()))
+    with pytest.raises(ScenarioError, match=r"share a name.*secret_wire"):
+        validate(minimal(channels=twice))
+
+
+@pytest.mark.parametrize(
+    ("written", "loaded", "named"),
+    [
+        ('sensitivity = "RESTRICTED"', 'sensitivity = ["RESTRICTED"]', "unknown sensitivity"),
+        ('name = "LIAISON_TIP"', 'name = ["LIAISON_TIP"]', "name must be text"),
+        ('compartments = ["LIAISON"]', 'compartments = [["LIAISON"]]', "unknown compartment"),
+    ],
+)
+def test_a_channel_value_of_the_wrong_kind_is_refused_by_name(tmp_path, written, loaded, named):
+    source = (scenario_module.SCENARIO_DIR / "maritime-watch.toml").read_text(encoding="utf-8")
+    assert written in source
+    target = tmp_path / "copy.toml"
+    target.write_text(source.replace(written, loaded), encoding="utf-8")
+    with pytest.raises(ScenarioError, match=named):
+        load(target)
+
+
 # --- scenario files are untrusted input by design ---------------------------
 # A scenario is meant to be written by someone else, which makes every rendering in
 # it attacker-controlled. `str.format` on an attacker-controlled template is a known

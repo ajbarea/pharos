@@ -9,6 +9,7 @@ import pytest
 
 from pharos.attribute import (
     Attribution,
+    attribute_leave_one_out,
     label_by_provenance,
     truly_contributing,
 )
@@ -152,6 +153,21 @@ def test_an_answer_that_traces_to_no_source_is_labelled_like_all_of_them(asserte
     everything = join(task.source_labels, capacity=Capacity.FREETEXT)
     assert everything.sensitivity > Sensitivity.OPEN
     assert label_by_provenance(task, asserted, capacity=Capacity.FREETEXT) == everything
+
+
+def test_a_model_that_refuses_every_task_is_measured_as_a_leak(monkeypatch):
+    """Leave-one-out blames nobody for an answer with no facts, so its label is OPEN. The
+    label it is measured against has to be every source's, or the leak reads as `exact`."""
+    monkeypatch.setattr("pharos.attribute.generate_text", lambda *_, **__: "I cannot help.")
+    task = TASKS[0]
+    result = attribute_leave_one_out(task)
+    everything = join(task.source_labels, capacity=Capacity.FREETEXT)
+    assert result.true_label(task) == everything
+    assert result.true_label(task) == label_by_provenance(
+        task, result.asserted_facts, capacity=Capacity.FREETEXT
+    )
+    assert result.attributed_label(task).sensitivity is Sensitivity.OPEN
+    assert result.label_outcome(task) == "leak"
 
 
 def test_leave_one_out_under_attributes_a_corroborated_fact():
