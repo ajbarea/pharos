@@ -25,6 +25,7 @@ pytest.importorskip("fastapi", reason="install the 'ui' dependency group")
 pytest.importorskip("uvicorn", reason="install the 'ui' dependency group")
 
 JSON = {"Content-Type": "application/json"}
+GATE = "/api/gate?events=40&null_trials=1"
 
 
 class Model(ThreadingHTTPServer):
@@ -34,9 +35,11 @@ class Model(ThreadingHTTPServer):
 
     def __init__(self) -> None:
         super().__init__(("127.0.0.1", 0), _ModelHandler)
-        self.asked: list[str] = []
+        self.asked: list[str] = []  # the path of every request, except the tag list's
         self.answers = threading.Event()
         self.answers.set()
+        self.status = 200
+        self.moved_to = ""
 
     @property
     def address(self) -> str:
@@ -55,13 +58,19 @@ class _ModelHandler(BaseHTTPRequestHandler):
         pass
 
     def _say(self, payload: dict[str, Any]) -> None:
+        assert isinstance(self.server, Model)
         body = json.dumps(payload).encode()
-        self.send_response(200)
+        self.send_response(self.server.status)
+        if self.server.moved_to:
+            self.send_header("Location", self.server.moved_to)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
     def do_GET(self) -> None:
+        assert isinstance(self.server, Model)
+        if self.path != "/api/tags":
+            self.server.asked.append(self.path)
         self._say({"models": [{"name": "mistral:7b-instruct"}]})
 
     def do_POST(self) -> None:
@@ -101,7 +110,7 @@ class Explorer:
         self, method: str, path: str, body: bytes | None = None, headers: dict[str, str] = JSON
     ) -> tuple[int, str]:
         """One request with exactly these headers, and a Host of our own when they hold one."""
-        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=60)
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=180)
         try:
             connection.request(method, path, body, headers)
             answer = connection.getresponse()
@@ -131,6 +140,7 @@ def shared_model() -> Iterator[Model]:
 def model(shared_model: Model) -> Model:
     shared_model.asked.clear()
     shared_model.answers.set()
+    shared_model.status, shared_model.moved_to = 200, ""
     return shared_model
 
 
@@ -206,7 +216,7 @@ def test_another_sites_page_cannot_start_work(explorer, model):
         status, body = explorer.triage(JSON | headers)
         assert status == 403, headers
         assert "another site" in json.loads(body)["detail"]
-        assert explorer.ask("GET", "/api/gate?events=40&null_trials=1", headers=headers)[0] == 403
+        assert explorer.ask("POST", GATE, headers=headers)[0] == 403
     assert model.asked == []
     # A link from another site still opens the page itself.
     assert explorer.ask("GET", "/", headers={"Sec-Fetch-Site": "cross-site"})[0] == 200
@@ -239,14 +249,64 @@ def test_long_work_is_limited(explorer, model):
         one.start()
     model.wait_for(MAX_LONG_WORK)
     assert explorer.triage()[0] == 429
-    gate = "/api/gate?events=40&null_trials=1"
-    assert explorer.ask("GET", gate)[0] == 429
+    assert explorer.ask("POST", GATE)[0] == 429
     model.answers.set()
     for one in waiting:
         one.join(60)
     assert statuses == [200] * MAX_LONG_WORK
     assert explorer.triage()[0] == 200, "a finished call must give its place back"
-    assert explorer.ask("GET", gate)[0] == 200
+    assert explorer.ask("POST", GATE)[0] == 200
+
+
+def test_failed_calls_give_their_place_back(explorer, model):
+    """Five in a row, one more than there are places, and then one that works."""
+    from pharos.web import MAX_LONG_WORK
+
+    model.status = 500
+    assert [explorer.triage()[0] for _ in range(MAX_LONG_WORK + 1)] == [502] * (MAX_LONG_WORK + 1)
+    model.status = 200
+    assert explorer.triage()[0] == 200
+
+
+@pytest.mark.parametrize("status", [301, 302, 303, 307, 308])
+def test_a_redirect_from_the_model_server_is_not_followed(explorer, model, status):
+    elsewhere = Model()
+    threading.Thread(target=elsewhere.serve_forever, daemon=True).start()
+    try:
+        model.status, model.moved_to = status, elsewhere.address
+        assert explorer.triage()[0] == 502
+        assert explorer.ask("GET", "/api/models")[0] == 200
+        assert elsewhere.asked == []
+    finally:
+        elsewhere.shutdown()
+        elsewhere.server_close()
+
+
+def test_long_work_cannot_be_started_by_a_get(explorer):
+    """A browser sends no Origin with another site's GET, so a GET must start none of it."""
+    assert explorer.ask("GET", GATE, headers={})[0] == 405
+    assert explorer.ask("GET", "/api/triage", headers={})[0] == 405
+    assert explorer.ask("POST", GATE, headers={})[0] == 200
+
+
+def test_no_model_request_opens_a_local_file(tmp_path):
+    """Asked of the functions scripts call with their own `--endpoint`."""
+    import measure_edge_cost as mec
+
+    from pharos.attribute import generate_text
+    from pharos.models import installed
+
+    planted = tmp_path / "answer.json"
+    planted.write_text(
+        '{"response": "from a file", "models": [{"name": "from-a-file", "size": 1}]}',
+        encoding="utf-8",
+    )
+    address = planted.as_uri()
+    with pytest.raises(ValueError, match="must be an http or https URL"):
+        generate_text("x", endpoint=address, model="m")
+    with pytest.raises(ValueError, match="must be an http or https URL"):
+        mec.evict("m", endpoint=address)
+    assert installed(address) == set()
 
 
 def test_one_ctrl_c_ends_a_waiting_model_call(model):

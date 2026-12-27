@@ -25,8 +25,9 @@ deciding what fits a given card, not exact.
 
 import json
 import urllib.error
-import urllib.request
 from dataclasses import dataclass, replace
+
+from pharos.attribute import open_model
 
 DEFAULT_ENDPOINT_TAGS = "http://localhost:11434/api/tags"
 
@@ -163,7 +164,7 @@ def installed(endpoint: str = DEFAULT_ENDPOINT_TAGS, timeout: float = 5.0) -> se
     traceback in the middle of a status command.
     """
     try:
-        with urllib.request.urlopen(endpoint, timeout=timeout) as response:  # noqa: S310
+        with open_model(endpoint, timeout=timeout) as response:
             payload = json.loads(response.read())
     except (urllib.error.URLError, OSError, ValueError, TimeoutError):
         return set()

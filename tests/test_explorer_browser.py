@@ -575,7 +575,7 @@ def test_live_gate_names_only_the_centers_it_scored(open_page, monkeypatch):
     import pharos.web
 
     client = TestClient(pharos.web.create_app(), base_url="http://127.0.0.1")
-    expected = client.get("/api/gate?seed=19&events=30").json()
+    expected = client.post("/api/gate?seed=19&events=30").json()
     skipped = set(expected["held_out_centers"]) - set(expected["scored_centers"])
     assert skipped, "seed 19 at 30 events no longer skips a fold; pick another input"
 

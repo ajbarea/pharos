@@ -607,11 +607,11 @@ async function api(path, opts) {
   return res.json();
 }
 
-// Every GET is cached by its path, so returning to a view or a seed is instant
+// Every answer is cached by its path, so returning to a view or a seed is instant
 // and a live server is asked each question once.
 const cache = new Map();
-function load(path) {
-  if (!cache.has(path)) cache.set(path, api(path).catch((e) => { cache.delete(path); throw e; }));
+function load(path, opts) {
+  if (!cache.has(path)) cache.set(path, api(path, opts).catch((e) => { cache.delete(path); throw e; }));
   return cache.get(path);
 }
 
@@ -1112,7 +1112,7 @@ async function renderGate(current) {
       : `<p class="answer">Run the gate to measure this seed.<span class="sub">The gate fits its probes on held-out watch centers and shuffles the labels to build its null.</span></p>`;
     return;
   }
-  const d = await load(`/api/gate?seed=${state.seed}&events=${state.gateEvents}`);
+  const d = await load(`/api/gate?seed=${state.seed}&events=${state.gateEvents}`, { method: 'POST' });
   if (!current()) return;
   gateData = d;
   const significance = d.null_p95 === null
@@ -1149,7 +1149,7 @@ $('g-go').onclick = async () => {
   btn.disabled = true;
   btn.textContent = 'Running…';
   gateError = null;
-  try { await load(`/api/gate?seed=${state.seed}&events=${state.gateEvents}`); } catch (e) {
+  try { await load(`/api/gate?seed=${state.seed}&events=${state.gateEvents}`, { method: 'POST' }); } catch (e) {
     gateError = { key: `${state.seed}|${state.gateEvents}`, message: e.message };
   }
   btn.disabled = false;

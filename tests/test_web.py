@@ -218,7 +218,7 @@ def test_review_shows_the_reports_the_reviewers_read(client):
 
 def test_gate_reports_the_threshold_it_actually_tests_against(client):
     """Significance is the baseline against the null's 95th percentile, so ship that."""
-    payload = client.get("/api/gate?seed=7&events=60&null_trials=3").json()
+    payload = client.post("/api/gate?seed=7&events=60&null_trials=3").json()
     assert payload["null_p95"] is not None
     assert payload["leak_is_significant"] == (payload["surface_baseline"] > payload["null_p95"])
     assert len(payload["band"]) == 2
@@ -227,7 +227,7 @@ def test_gate_reports_the_threshold_it_actually_tests_against(client):
 
 
 def test_gate_reports_its_own_reduced_settings(client):
-    payload = client.get("/api/gate?seed=7&events=60&null_trials=3").json()
+    payload = client.post("/api/gate?seed=7&events=60&null_trials=3").json()
     assert 0.0 <= payload["surface_baseline"] <= 1.0
     assert payload["null_mean"] is not None
     # The endpoint runs smaller than the published configuration, and has to say so
@@ -290,14 +290,14 @@ def test_every_request_parameter_is_bounded(client):
     """
     from pharos.web import MAX_EVENTS, MAX_LIMIT, MAX_NULL_TRIALS
 
-    assert client.get(f"/api/gate?events={MAX_EVENTS + 1}").status_code == 400
-    assert client.get(f"/api/gate?null_trials={MAX_NULL_TRIALS + 1}").status_code == 400
-    assert client.get("/api/gate?events=0").status_code == 400
+    assert client.post(f"/api/gate?events={MAX_EVENTS + 1}").status_code == 400
+    assert client.post(f"/api/gate?null_trials={MAX_NULL_TRIALS + 1}").status_code == 400
+    assert client.post("/api/gate?events=0").status_code == 400
     assert client.get("/api/corpus?events=-5").status_code == 400
     assert client.get(f"/api/corpus?limit={MAX_LIMIT + 1}").status_code == 400
     assert client.get("/api/review?seed=-1").status_code == 400
     # And the bound is a bound rather than a ban: the documented defaults still work.
-    assert client.get("/api/gate?events=40&null_trials=2").status_code == 200
+    assert client.post("/api/gate?events=40&null_trials=2").status_code == 200
     assert client.get("/api/corpus?events=40&limit=12").status_code == 200
     assert client.get("/api/review?seed=7&index=3").status_code == 200
 

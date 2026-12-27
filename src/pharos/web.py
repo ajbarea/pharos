@@ -121,6 +121,11 @@ def _refusal(request: "Request", host: str) -> tuple[int, str] | None:
     port works. Origin and Sec-Fetch-Site stop another site's page from starting work
     here; a browser sets both and a page cannot. curl sends neither and is let through.
 
+    A browser sends neither with another site's GET to a plain-http network address, since
+    it keeps Sec-Fetch-Site for addresses it trusts. So the routes that do long work take
+    only POST, which always carries Origin. The GETs left are short, and the asking page
+    cannot read their answers.
+
     # research(2026-12): OWASP cheat sheets, Input Validation (accept only the Host names
     # you serve) and Cross-Site Request Forgery Prevention (Sec-Fetch-Site, then Origin);
     # NCC Group, "Preventing DNS Rebinding Attacks" (Host allow-list on loopback services).
@@ -508,7 +513,8 @@ def create_app(*, host: str = "127.0.0.1", endpoint: str = DEFAULT_ENDPOINT):
         """Every label cell and every pairwise decision, for drawing the whole lattice."""
         return lattice_table()
 
-    @app.get("/api/gate")
+    # POST, though it changes nothing: see `_refusal`.
+    @app.post("/api/gate")
     async def api_gate(seed: int = 7, events: int = 120, null_trials: int = 8) -> dict[str, Any]:
         """The gate on a small corpus. Smaller than the published runs, and says so."""
         seed = _bounded("seed", seed, 0, 2**31 - 1)
