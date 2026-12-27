@@ -96,8 +96,8 @@ belong here.
   6 of 15 runs were cancelled on main; one real failure went unobserved because the
   run that would have shown it fixed was itself cancelled.
 - The shortcut-gate job is blocking and is a release condition, not a formality: a
-  corpus whose surface baseline is unmeasured, insignificant against its own null,
-  or above the ceiling cannot support a triage claim.
+  corpus whose surface baseline is above the ceiling, or was measured without a
+  permutation null, cannot support a triage claim.
 - expected noise: one `rdflib` DeprecationWarning via `mlcroissant`, upstream, raised
   three times per matrix leg -- once per test in `test_croissant_validation.py`, which is
   what `3 warnings` in the pytest summary is. `pip-audit` is currently clean.

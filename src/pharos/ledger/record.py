@@ -8,16 +8,17 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
+from pharos.labels import Capacity, Compartment, Label, Sensitivity
 from pharos.provenance import run_provenance
 
 if TYPE_CHECKING:
     from pharos.analyst import Decision, Proposal
     from pharos.disclosure import ReleaseDecision
-    from pharos.labels import Label
 
 
 @dataclass(frozen=True)
@@ -46,9 +47,26 @@ class DecisionRecord:
         payload = json.dumps(asdict(self), sort_keys=True, ensure_ascii=False)
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
+    def proposed_label(self) -> Label | None:
+        """The label the output was proposed under. None when the text is not a label."""
+        return _read_label(self.proposed_release)
+
+    def final_release(self) -> Label | None:
+        """The label this record would leave under: the reviewer's correction, else the proposal.
+
+        None when the recorded text is not a label, which clears nothing.
+        """
+        if self.corrected_release is None:
+            return self.proposed_label()
+        return _read_label(self.corrected_release)
+
     def to_json(self) -> str:
-        """Serialize record to JSON string."""
-        return json.dumps(asdict(self), indent=2)
+        """The record as one line of JSON."""
+        return json.dumps(asdict(self))
+
+
+#: What `_render_label` writes, and `_read_label` reads back.
+_RENDERED_LABEL = re.compile(r"(\w+)\[((?:\w+(?:,\w+)*)?)\]")
 
 
 def _render_label(label: Label | None) -> str | None:
@@ -56,6 +74,23 @@ def _render_label(label: Label | None) -> str | None:
         return None
     comps = ",".join(sorted(str(c) for c in label.compartments))
     return f"{label.sensitivity.name}[{comps}]"
+
+
+def _read_label(text: str) -> Label | None:
+    """The label `text` renders, or None when it is not one.
+
+    The text holds no capacity, and the release gate does not read one from a label
+    already derived.
+    """
+    found = _RENDERED_LABEL.fullmatch(text)
+    if found is None:
+        return None
+    level, inner = found.groups()
+    try:
+        compartments = frozenset(Compartment[name] for name in inner.split(",") if name)
+        return Label(Sensitivity[level], compartments, Capacity.FREETEXT)
+    except KeyError:
+        return None
 
 
 def record_from_review(
@@ -93,7 +128,7 @@ def record_from_review(
 
 
 class DecisionLedger:
-    """In-memory or persistent decision ledger for an edge analyst node."""
+    """The decision ledger of an edge analyst node, held in memory. Nothing saves it."""
 
     def __init__(self) -> None:
         self._records: list[DecisionRecord] = []
@@ -113,5 +148,5 @@ class DecisionLedger:
         return [r for r in self._records if r.analyst_id == analyst_id]
 
     def export_jsonl(self) -> str:
-        """Export ledger as JSON Lines format."""
+        """The ledger as JSON Lines, one record per line."""
         return "\n".join(r.to_json() for r in self._records) + ("\n" if self._records else "")

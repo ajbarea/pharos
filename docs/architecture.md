@@ -22,7 +22,7 @@ Federated personalization splits what a model learns into **local knowledge** an
 ```mermaid
 flowchart TB
     accTitle: The Pharos pipeline
-    accDescr: A seeded generator makes synthetic events; the label lattice labels them; the shortcut gate measures what surface features alone predict; the provenance router keeps items that are not cleared in each holder's personal adapter and sends cleared ones to the shared fleet adapter, whose updates robust aggregation combines.
+    accDescr: A seeded generator makes synthetic events; the label lattice labels them; the shortcut gate measures what surface features alone predict; the provenance router sends an item to the shared fleet adapter only when the release gate clears its label, and otherwise keeps it in the holder's personal adapter; robust aggregation combines the shared adapter's updates.
     Gen["Synthetic event<br/>generator"] -->|seeded| Lat["Label lattice"]
     Lat -->|labelled items| Gate["Shortcut gate"]
     Gate -->|surface baseline| Router["Provenance<br/>router"]
@@ -46,7 +46,7 @@ Surface feature probe measuring how well class labels can be predicted by surfac
 
 <div class="docs-card" markdown>
 ### 🔒 Provenance Router & Ledger
-SHA-256 decision ledger coupled with a boundary-gated router that splits analyst feedback between **Personal LoRA Adapters**, which never leave the holder, and **Shared Fleet Adapters**. Routing is per item; [finding 11](findings.md) shows that a per-item gate does not compose over a stream.
+An in-memory ledger of decisions, each with its own SHA-256 digest, coupled with a boundary-gated router that splits analyst feedback between **Personal LoRA Adapters**, which never leave the holder, and **Shared Fleet Adapters**, which take only what the release gate clears, without an approval, at the shared ceiling `OPEN[]`. A rejection with no correction trains neither. Routing is per item; [finding 11](findings.md) shows that a per-item gate does not compose over a stream.
 </div>
 
 <div class="docs-card" markdown>
