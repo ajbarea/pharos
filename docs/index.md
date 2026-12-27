@@ -100,7 +100,7 @@ Synthetic corpora labelled on that lattice, with privacy leakage, over-escalatio
 
 </div>
 
-A seeded corpus is labelled on the lattice and checked by the shortcut gate. An item reaches the shared fleet adapter, aggregated by a robust rule, only when the release gate clears it. The rest stay in a personal adapter that never leaves its holder. [The architecture](architecture.md) walks through every stage and module.
+A seeded corpus is labelled on the lattice and checked by the shortcut gate. An item reaches the shared fleet adapter, aggregated by a robust rule, only when the release gate clears it. Otherwise it stays in a personal adapter that never leaves its holder, and a rejection with no correction trains neither. [The architecture](architecture.md) walks through every stage and module.
 { .pipeline-caption }
 
 </div>

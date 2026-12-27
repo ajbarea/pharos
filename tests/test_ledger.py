@@ -16,6 +16,7 @@ from pharos.disclosure import (
     ReleasePolicy,
     admit,
 )
+from pharos.fleet import FLEET_CEILING
 from pharos.generate import GeneratorConfig, generate
 from pharos.labels import Capacity, Compartment, Label, Sensitivity
 from pharos.ledger import (
@@ -96,7 +97,7 @@ def test_provenance_router_splits_personal_vs_shared():
         seed=7,
         timestamp="2026-08-02T12:00:00+00:00",
         proposed_verdict=False,
-        proposed_release="OPEN[SENSOR]",
+        proposed_release="OPEN[]",
         proposal_disposition="release",
         proposal_reason="RELEASABLE",
         truth_significant=False,
@@ -226,7 +227,8 @@ def test_only_what_the_release_gate_clears_reaches_the_shared_adapter(reviewed):
     """The boundary the router exists for, asked of the release gate itself.
 
     A reviewer who does not escalate can write a correction that still needs an approval,
-    such as `OPEN[LEGAL]`. 43 of those once reached the shared adapter.
+    such as `OPEN[LEGAL]`. 43 of those once reached the shared adapter, and 441 more that
+    clear the ceiling reviewers release to and not the shared one.
     """
     router = ProvenanceRouter()
     shared = [
@@ -235,7 +237,7 @@ def test_only_what_the_release_gate_clears_reaches_the_shared_adapter(reviewed):
         if router.route(record).target is RoutingTarget.SHARED_FEDERATED
     ]
     assert shared, "a router that shares nothing would pass the check below"
-    held = [label for label in shared if not admit(label, DEFAULT_CEILING).may_release]
+    held = [label for label in shared if not admit(label, FLEET_CEILING).may_release]
     assert not held, f"{len(held)} of {len(shared)} shared records were not cleared"
 
 
@@ -249,7 +251,7 @@ def test_every_cleared_revision_still_reaches_the_shared_adapter(reviewed):
         and record.grounds
         and "RESTRICTED" not in record.proposed_release
         and "COMPARTMENT_NOT_HELD" not in record.reasons
-        and admit(label, DEFAULT_CEILING).may_release
+        and admit(label, FLEET_CEILING).may_release
     ]
     assert cleared
     assert {router.route(record).target for record in cleared} == {RoutingTarget.SHARED_FEDERATED}
@@ -269,22 +271,26 @@ def _revision(proposed: str, corrected: str | None = None) -> DecisionRecord:
     ("proposed", "corrected", "target"),
     [
         ("OPEN[]", None, RoutingTarget.SHARED_FEDERATED),
-        ("INTERNAL[SENSOR]", None, RoutingTarget.SHARED_FEDERATED),
-        ("PROTECTED[SENSOR]", "OPEN[SENSOR]", RoutingTarget.SHARED_FEDERATED),
+        ("PROTECTED[SENSOR]", "OPEN[]", RoutingTarget.SHARED_FEDERATED),
         # Above the ceiling, or in a compartment it does not hold.
+        ("INTERNAL[]", None, RoutingTarget.PERSONAL_ONLY),
+        ("PROTECTED[SENSOR]", "OPEN[SENSOR]", RoutingTarget.PERSONAL_ONLY),
         ("PROTECTED[]", None, RoutingTarget.PERSONAL_ONLY),
         ("OPEN[LEGAL]", None, RoutingTarget.PERSONAL_ONLY),
         ("OPEN[LEGAL,SENSOR]", None, RoutingTarget.PERSONAL_ONLY),
         # The label it would leave under decides, not the one it was proposed under.
         ("OPEN[]", "OPEN[LEGAL]", RoutingTarget.PERSONAL_ONLY),
         # RESTRICTED stays local whatever a reviewer corrected it to.
-        ("RESTRICTED[SENSOR]", "OPEN[SENSOR]", RoutingTarget.PERSONAL_ONLY),
+        ("RESTRICTED[SENSOR]", "OPEN[]", RoutingTarget.PERSONAL_ONLY),
         # A label nobody can read clears nothing.
         ("", None, RoutingTarget.PERSONAL_ONLY),
         ("SECRET[]", None, RoutingTarget.PERSONAL_ONLY),
         ("OPEN", None, RoutingTarget.PERSONAL_ONLY),
         ("OPEN[SENSOR", None, RoutingTarget.PERSONAL_ONLY),
         ("OPEN[OTHER]", None, RoutingTarget.PERSONAL_ONLY),
+        ("OPEN[,]", None, RoutingTarget.PERSONAL_ONLY),
+        ("OPEN[]@ENUM", None, RoutingTarget.PERSONAL_ONLY),
+        ("NOT OPEN[]", None, RoutingTarget.PERSONAL_ONLY),
     ],
 )
 def test_the_label_a_record_would_leave_under_decides_its_route(proposed, corrected, target):
@@ -303,8 +309,62 @@ def test_a_use_an_owner_ruled_out_stays_personal():
     ruled_out = ProhibitedUse(Compartment.SENSOR, Purpose.FLEET_TRAINING)
     policy = ReleasePolicy(prohibited=frozenset({ruled_out}))
     record = _revision("OPEN[SENSOR]")
+    # At a ceiling that holds SENSOR, so only the prohibition can hold it back.
+    allowed = ProvenanceRouter(ceiling=DEFAULT_CEILING)
+    ruled = ProvenanceRouter(ceiling=DEFAULT_CEILING, policy=policy)
+    assert allowed.route(record).target is RoutingTarget.SHARED_FEDERATED
+    assert ruled.route(record).target is RoutingTarget.PERSONAL_ONLY
+
+
+@pytest.mark.parametrize(
+    "found_by", [{"proposal_reason": "PURPOSE_PROHIBITED"}, {"reasons": ("PURPOSE_PROHIBITED",)}]
+)
+@pytest.mark.parametrize("corrected", [None, "OPEN[]"])
+def test_a_prohibition_on_the_record_holds_whoever_found_it(found_by, corrected):
+    """The router's own policy need not know of it, and no correction lifts it."""
+    record = _revision("OPEN[]", corrected)
     assert ProvenanceRouter().route(record).target is RoutingTarget.SHARED_FEDERATED
-    assert ProvenanceRouter(policy=policy).route(record).target is RoutingTarget.PERSONAL_ONLY
+    held = dataclasses.replace(record, **found_by)
+    assert ProvenanceRouter().route(held).target is RoutingTarget.PERSONAL_ONLY
+
+
+@pytest.mark.parametrize("disposition", ["withhold", "approval", "", "RELEASE", "unheard of"])
+@pytest.mark.parametrize("corrected", [None, "OPEN[]"])
+def test_a_label_the_gate_did_not_release_stays_personal(disposition, corrected):
+    """An unknown answer is not a release. `OPEN[]` as a correction changes nothing here."""
+    record = dataclasses.replace(_revision("OPEN[]", corrected), proposal_disposition=disposition)
+    assert ProvenanceRouter().route(record).target is RoutingTarget.PERSONAL_ONLY
+
+
+def test_a_corrected_label_is_judged_afresh():
+    """The recorded answer is about the proposal, and a correction replaced that label."""
+    record = dataclasses.replace(
+        _revision("PROTECTED[]", "OPEN[]"), proposal_disposition="withhold"
+    )
+    assert ProvenanceRouter().route(record).target is RoutingTarget.SHARED_FEDERATED
+
+
+def test_no_record_with_a_prohibited_source_is_shared():
+    """End to end: an owner rules SENSOR out of fleet training, and a default router obeys."""
+    ruled_out = ProhibitedUse(Compartment.SENSOR, Purpose.FLEET_TRAINING)
+    policy = ReleasePolicy(prohibited=frozenset({ruled_out}))
+    tasks = build_triage_tasks(generate(GeneratorConfig(seed=7, n_events=40)), limit=40)
+    routes = []
+    for reviewer in DEFAULT_ENSEMBLE:
+        for task in tasks:
+            proposal = Proposal(task.task_id, task.significant, task.label)
+            record = record_from_review(
+                task.task_id,
+                seed=7,
+                proposal=proposal,
+                decision=admit(proposal.release, DEFAULT_CEILING, policy),
+                review=reviewer.review(task, proposal, seed=7),
+                truth_significant=task.significant,
+            )
+            if Compartment.SENSOR in task.label.compartments:
+                routes.append(ProvenanceRouter().route(record).target)
+    assert routes
+    assert RoutingTarget.SHARED_FEDERATED not in routes
 
 
 def test_an_objection_over_a_compartment_stays_personal():

@@ -8,10 +8,10 @@
 
 ## Branch fix/router-release-gate: the shared adapter takes only what the release gate clears
 
-- **Slice**: `ProvenanceRouter` asks `disclosure.admit` about the label a record would leave under; the ledger exports one record per line; sentences about the corpus gate's null, the router and the ledger match the code.
-- **Done**: 43 of 610 shared records were not cleared before, 0 of 567 now. No artifact in `results/` and no finding uses the router.
+- **Slice**: `ProvenanceRouter` asks `disclosure.admit` about the label a record would leave under, at the shared ceiling `fleet.FLEET_CEILING` (`OPEN[]`), and the decision already on the record can only hold it back further; the ledger exports one record per line; sentences about the corpus gate's null, the router and the ledger match the code.
+- **Done**: 484 of 610 shared records were not cleared at that ceiling before, 0 of 126 now. Review round 1 answered. No artifact in `results/` and no finding uses the router.
 - **Verify**: `uv run pytest tests/test_ledger.py`
-- **Next**: CI, an independent review, merge.
+- **Next**: CI, a second review round, merge.
 
 ## Branch feat/shared-logger-654: telemetry writes through techne's shared logger (ajbarea/techne#654)
 

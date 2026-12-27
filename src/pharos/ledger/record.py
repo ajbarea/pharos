@@ -70,7 +70,7 @@ class DecisionRecord:
 
 
 #: What `_render_label` writes, and `DecisionRecord.final_release` reads back.
-_RENDERED_LABEL = re.compile(r"(\w+)\[([\w,]*)\]")
+_RENDERED_LABEL = re.compile(r"(\w+)\[((?:\w+(?:,\w+)*)?)\]")
 
 
 def _render_label(label: Label | None) -> str | None:

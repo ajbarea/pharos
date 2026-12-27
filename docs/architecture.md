@@ -46,7 +46,7 @@ Surface feature probe measuring how well class labels can be predicted by surfac
 
 <div class="docs-card" markdown>
 ### 🔒 Provenance Router & Ledger
-An in-memory ledger of decisions, each with its own SHA-256 digest, coupled with a boundary-gated router that splits analyst feedback between **Personal LoRA Adapters**, which never leave the holder, and **Shared Fleet Adapters**, which take only what the release gate clears without an approval. A rejection with no correction trains neither. Routing is per item; [finding 11](findings.md) shows that a per-item gate does not compose over a stream.
+An in-memory ledger of decisions, each with its own SHA-256 digest, coupled with a boundary-gated router that splits analyst feedback between **Personal LoRA Adapters**, which never leave the holder, and **Shared Fleet Adapters**, which take only what the release gate clears, without an approval, at the shared ceiling `OPEN[]`. A rejection with no correction trains neither. Routing is per item; [finding 11](findings.md) shows that a per-item gate does not compose over a stream.
 </div>
 
 <div class="docs-card" markdown>

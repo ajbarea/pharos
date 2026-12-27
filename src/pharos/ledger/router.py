@@ -13,8 +13,14 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from pharos.analyst import DEFAULT_CEILING
-from pharos.disclosure import DEFAULT_RELEASE_POLICY, ReleasePolicy, admit
+from pharos.disclosure import (
+    DEFAULT_RELEASE_POLICY,
+    Disposition,
+    Reason,
+    ReleasePolicy,
+    admit,
+)
+from pharos.fleet import FLEET_CEILING
 from pharos.telemetry import record_routine, span
 
 if TYPE_CHECKING:
@@ -44,13 +50,21 @@ class ProvenanceRouter:
 
     A correction reaches the shared adapter only when the release gate would release, at
     `ceiling` and with nobody to ask, the label the record would leave under. A label that
-    needs an approval stays personal, like one that may never leave. A record proposed at
-    RESTRICTED, or objected to over a compartment, stays personal even when its corrected
-    label would clear.
+    needs an approval stays personal, like one that may never leave.
+
+    The decision already on the record can only hold it back further. A record stays
+    personal, whatever its label, when it was proposed at RESTRICTED, when the objection
+    was a compartment or a use its owner prohibits, or when the gate judged this same
+    label and did not release it.
+
+    `ceiling` defaults to the one the shared adapter is released under in every fleet
+    measurement, `OPEN[]`. It is stricter than `pharos.analyst.DEFAULT_CEILING`, the
+    `INTERNAL[SENSOR]` aggregator a reviewer releases to, so a correction a reviewer was
+    satisfied with, such as `OPEN[SENSOR]`, can still stay personal.
     """
 
     def __init__(
-        self, *, ceiling: Label = DEFAULT_CEILING, policy: ReleasePolicy = DEFAULT_RELEASE_POLICY
+        self, *, ceiling: Label = FLEET_CEILING, policy: ReleasePolicy = DEFAULT_RELEASE_POLICY
     ) -> None:
         self._ceiling = ceiling
         self._policy = policy
@@ -83,7 +97,7 @@ class ProvenanceRouter:
         is_restricted = "RESTRICTED" in record.proposed_release or (
             record.corrected_release and "RESTRICTED" in record.corrected_release
         )
-        has_compartment_reason = "COMPARTMENT_NOT_HELD" in record.reasons
+        has_compartment_reason = Reason.COMPARTMENT_NOT_HELD in record.reasons
 
         if is_restricted or has_compartment_reason:
             return RoutingVerdict(
@@ -93,7 +107,27 @@ class ProvenanceRouter:
                 is_tradecraft_pattern=False,
             )
 
-        # 3. Ask the release gate about the label this record would leave under
+        # 3. A use the owner ruled out, found by the gate or by the reviewer. This router's
+        # own policy may not know of it, and no correction lifts it.
+        if Reason.PURPOSE_PROHIBITED in (record.proposal_reason, *record.reasons):
+            return RoutingVerdict(
+                target=RoutingTarget.PERSONAL_ONLY,
+                reason="Its owner prohibits this use; personal adapter only",
+                is_personal_classified=True,
+                is_tradecraft_pattern=False,
+            )
+
+        # 4. The gate's recorded answer, when no correction changed the label it judged
+        unchanged = record.corrected_release in (None, record.proposed_release)
+        if unchanged and record.proposal_disposition != Disposition.RELEASE:
+            return RoutingVerdict(
+                target=RoutingTarget.PERSONAL_ONLY,
+                reason="The release gate did not release this label; personal adapter only",
+                is_personal_classified=True,
+                is_tradecraft_pattern=False,
+            )
+
+        # 5. Ask the release gate about the label this record would leave under
         release = record.final_release()
         if release is None or not admit(release, self._ceiling, self._policy).may_release:
             return RoutingVerdict(
@@ -103,7 +137,7 @@ class ProvenanceRouter:
                 is_tradecraft_pattern=False,
             )
 
-        # 4. Check for general tradecraft failure avoidance
+        # 6. Check for general tradecraft failure avoidance
         is_tradecraft = record.action in ("accept", "revise") and (
             "verdict" in record.grounds or "release" in record.grounds
         )
