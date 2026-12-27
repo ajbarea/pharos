@@ -694,6 +694,13 @@ def label_fidelity() -> str:
     outcomes = payload.get("outcomes") or {}
     if not outcomes:
         _fail("label_fidelity.json carries no outcomes; refusing to emit an empty summary")
+    if payload["source_recall_mean"] is None:
+        _fail("no answer in label_fidelity.json traces to a source, so it has no recall to show")
+    if payload.get("untraced_answers"):
+        _fail(
+            f"untraced answers in label_fidelity.json: {payload['untraced_answers']}. "
+            "The table would count them as leaks"
+        )
 
     exact = outcomes.get("exact", 0)
     leak = outcomes.get("leak", 0)

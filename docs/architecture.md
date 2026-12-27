@@ -62,7 +62,7 @@ Server-side aggregation implemented from each rule's paper: `FedAvg`, `FedMedian
 | :--- | :--- |
 | [`pharos.labels`](reference/label-lattice.md) | **Label Algebra**: Sensitivity, compartments, capacity, joins, dominance, and declassification |
 | `pharos.world` | **Synthetic Domain**: Maritime watch scenario, officer voices, and fact vocabulary |
-| `pharos.scenario` | **Configuration Engine**: Load and configure custom watch environments from TOML |
+| `pharos.scenario` | **Scenario Files**: Read and check a watch written in TOML. The generator does not use one yet |
 | `pharos.generate` | **Deterministic Corpus**: Fully reproducible generation from `(seed, config)` |
 | [`pharos.gate`](reference/gate.md) | **Shortcut Gate**: Probe to verify if class membership can be predicted without reading content |
 | `pharos.manifest` | **Citable Ledger**: Versioning, seed tracking, gate verdicts, and label distribution histograms |

@@ -8,8 +8,9 @@ federated half of the design is dead and the system reduces to local learning.
 Labels come from content provenance rather than ablation, for reasons measured in
 `measure_label_fidelity.py`: leave-one-out attribution misses corroborated
 sources, so some turns get a label that under-protects them (4 of 40 in finding 1).
-Provenance labelling is conservative by construction, so this script asks what
-that conservatism costs.
+Provenance labelling joins every source that carries a detected fact. As long as every
+fact is detected and traces to a source, that label can be too strict but never too
+open, and this script asks what the strictness costs.
 
 Run from the repo root with Ollama serving:
 

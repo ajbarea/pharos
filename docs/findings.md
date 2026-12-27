@@ -347,8 +347,11 @@ strongly than 40 turns can support.
     time in two days that a wrong `--tasks` produced a publishable-looking claim.
 
 The replacement costs nothing: given what the output asserts, join the labels of
-every source that *could* have asserted it. One detection pass, no ablation sweep,
-and conservative by construction, so the error direction is creep rather than leak.
+every source that *could* have asserted it. One detection pass, no ablation sweep.
+When every fact in the output is detected and traces to a source, the label can only
+be too strict, so the error direction is creep rather than leak. Outside that case it
+can be too open: a fact in words the detector does not know, or one that no source
+carries, adds nothing to the join. These runs do not measure how often that happens.
 
 ## 2. The design is bimodal on one policy ruling
 

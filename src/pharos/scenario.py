@@ -1,9 +1,11 @@
 """Loading a world from a file, so a scenario is data rather than a code change.
 
-Pharos began as one corpus with its world hardcoded. That made it a dataset. Moving
-the world into a file makes it a generator, and lets someone specify a domain --
-their channels, their compartment assignments, their fact vocabulary, their
-significance rule -- without writing Python or forking anything.
+Pharos began as one corpus with its world hardcoded. A world in a file lets someone
+specify a domain -- their channels, their compartment assignments, their fact
+vocabulary, their significance rule -- without writing Python or forking anything.
+
+`load` reads and checks such a file. Nothing generates a corpus from it yet:
+`pharos.generate` takes its world from `pharos.world`.
 
 **What is data and what is not.** The lattice algebra is not: `Sensitivity` is a
 four-level ladder and `Compartment` a fixed set, both defined in `pharos.labels`,
@@ -24,6 +26,9 @@ the label, not whether the vocabulary is coherent. So `load` refuses:
 - a channel no fact can use, so it never carries anything
 - fewer than two distinct label cells, since a constant label cannot evaluate a
   disclosure boundary at all
+- a channel that leaves out or misspells part of its label, which would otherwise be
+  read as open to everyone at its level
+- two channels with one name, since the second one's label would replace the first's
 
 Each of those was a way to build a broken corpus quietly.
 """
@@ -32,8 +37,9 @@ import string
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
-from pharos.labels import Compartment, Sensitivity
+from pharos.labels import Compartment, Sensitivity, require_fields
 
 #: Shipped scenarios live here; a path outside it is equally acceptable.
 SCENARIO_DIR = Path(__file__).parent.parent.parent / "scenarios"
@@ -163,9 +169,41 @@ def _require(condition: object, message: str) -> None:
 def _enum(kind, value: str, field: str):
     try:
         return kind[value] if kind is Sensitivity else kind(value)
-    except (KeyError, ValueError) as exc:
+    except (KeyError, TypeError, ValueError) as exc:
         options = ", ".join(m.name for m in kind)
         raise ScenarioError(f"unknown {field} {value!r}; expected one of: {options}") from exc
+
+
+def _typed(value: Any, kind: type, field: str) -> Any:
+    """`value`, refused by its field's name when it is not the kind it has to be.
+
+    TOML has no null, so a `None` here is a required field the file left out.
+    """
+    expected = "a table" if kind is dict else "a list" if kind is list else "text"
+    _require(isinstance(value, kind), f"{field} must be {expected}, got {value!r}")
+    return value
+
+
+def _texts(value: Any, field: str) -> list[str]:
+    return [_typed(x, str, f"each of {field}") for x in _typed(value, list, field)]
+
+
+def _tables(raw: dict[str, Any], field: str) -> list[dict[str, Any]]:
+    return [_typed(x, dict, f"each of {field}") for x in _typed(raw.get(field, []), list, field)]
+
+
+def _channel(raw: dict[str, Any]) -> ChannelSpec:
+    """One channel, refused unless it writes out the whole label it confers."""
+    try:
+        require_fields(raw, ("name", "sensitivity", "compartments"))
+    except ValueError as exc:
+        raise ScenarioError(f"{exc}, in the channel {raw!r}") from exc
+    _require(isinstance(raw["name"], str), f"name must be text, in the channel {raw!r}")
+    return ChannelSpec(
+        name=raw["name"],
+        sensitivity=_enum(Sensitivity, raw["sensitivity"], "sensitivity"),
+        compartments=frozenset(_enum(Compartment, x, "compartment") for x in raw["compartments"]),
+    )
 
 
 def _check_rendering_is_safe(rendering: str, fact_id: str) -> None:
@@ -212,9 +250,16 @@ def validate(scenario: Scenario) -> None:
     whether shape predicts the label, not whether the vocabulary is coherent.
     """
     known_facts = scenario.fact_ids
-    channel_names = {c.name for c in scenario.channels}
+    names = [c.name for c in scenario.channels]
+    channel_names = set(names)
 
     _require(scenario.channels, "a scenario needs at least one channel")
+    repeated = sorted(name for name in channel_names if names.count(name) > 1)
+    _require(
+        not repeated,
+        f"channels share a name: {repeated}. A label is looked up by its channel's name, "
+        "so only one of theirs would apply.",
+    )
     _require(scenario.facts, "a scenario needs at least one fact")
     _require(scenario.centers, "a scenario needs at least one centre")
 
@@ -295,44 +340,45 @@ def load(source: str | Path = DEFAULT_SCENARIO) -> Scenario:
     with path.open("rb") as handle:
         raw = tomllib.load(handle)
 
-    meta = raw.get("scenario", {})
-    entities = raw.get("entities", {})
-    patterns = raw.get("patterns", {})
+    meta = _typed(raw.get("scenario", {}), dict, "scenario")
+    entities = _typed(raw.get("entities", {}), dict, "entities")
+    patterns = _typed(raw.get("patterns", {}), dict, "patterns")
 
     scenario = Scenario(
-        name=meta.get("name", path.stem),
-        description=meta.get("description", ""),
-        channels=tuple(
-            ChannelSpec(
-                name=c["name"],
-                sensitivity=_enum(Sensitivity, c["sensitivity"], "sensitivity"),
-                compartments=frozenset(
-                    _enum(Compartment, x, "compartment") for x in c.get("compartments", [])
-                ),
-            )
-            for c in raw.get("channels", [])
-        ),
-        voices=tuple(meta.get("voices", raw.get("voices", []))),
+        name=_typed(meta.get("name", path.stem), str, "the scenario's name"),
+        description=_typed(meta.get("description", ""), str, "description"),
+        channels=tuple(_channel(c) for c in _tables(raw, "channels")),
+        voices=tuple(_texts(meta.get("voices", raw.get("voices", [])), "voices")),
         centers=tuple(
-            CenterSpec(center_id=c["center_id"], name=c["name"], voice=c["voice"])
-            for c in raw.get("centers", [])
+            CenterSpec(
+                center_id=_typed(c.get("center_id"), str, "a centre's center_id"),
+                name=_typed(c.get("name"), str, "a centre's name"),
+                voice=_typed(c.get("voice"), str, "a centre's voice"),
+            )
+            for c in _tables(raw, "centers")
         ),
         operators=tuple(
-            OperatorSpec(operator_id=o["operator_id"], name=o["name"])
-            for o in raw.get("operators", [])
+            OperatorSpec(
+                operator_id=_typed(o.get("operator_id"), str, "an operator's operator_id"),
+                name=_typed(o.get("name"), str, "an operator's name"),
+            )
+            for o in _tables(raw, "operators")
         ),
-        vessel_names=tuple(entities.get("vessel_names", [])),
-        hull_types=tuple(entities.get("hull_types", [])),
-        flags=tuple(entities.get("flags", [])),
-        significant_pattern=frozenset(patterns.get("significant", [])),
-        decoy_patterns=tuple(frozenset(d) for d in patterns.get("decoys", [])),
+        vessel_names=tuple(_texts(entities.get("vessel_names", []), "vessel_names")),
+        hull_types=tuple(_texts(entities.get("hull_types", []), "hull_types")),
+        flags=tuple(_texts(entities.get("flags", []), "flags")),
+        significant_pattern=frozenset(_texts(patterns.get("significant", []), "significant")),
+        decoy_patterns=tuple(
+            frozenset(_texts(d, "a decoy's facts"))
+            for d in _typed(patterns.get("decoys", []), list, "decoys")
+        ),
         facts=tuple(
             FactSpec(
-                fact_id=f["fact_id"],
-                channels=frozenset(f["channels"]),
-                renderings=tuple(f["renderings"]),
+                fact_id=_typed(f.get("fact_id"), str, "a fact's fact_id"),
+                channels=frozenset(_texts(f.get("channels"), "a fact's channels")),
+                renderings=tuple(_texts(f.get("renderings"), "a fact's renderings")),
             )
-            for f in raw.get("facts", [])
+            for f in _tables(raw, "facts")
         ),
     )
     validate(scenario)

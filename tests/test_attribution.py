@@ -9,12 +9,13 @@ import pytest
 
 from pharos.attribute import (
     Attribution,
+    attribute_leave_one_out,
     label_by_provenance,
     truly_contributing,
 )
 from pharos.detect import BOILERPLATE, detect_facts, detector_accuracy, unmatched_terms
 from pharos.generate import GeneratorConfig, generate
-from pharos.labels import Capacity, Compartment, Label, Sensitivity
+from pharos.labels import Capacity, Compartment, Label, Sensitivity, join
 from pharos.tasks import build_tasks
 from pharos.world import ReportType
 
@@ -143,6 +144,49 @@ def test_label_by_provenance_is_conservative_over_a_redundant_fact():
     label = label_by_provenance(task, frozenset({fact_id}), capacity=Capacity.FREETEXT)
     for index in task.sources_containing(fact_id):
         assert label.dominates(task.sources[index].label)
+
+
+@pytest.mark.parametrize("asserted", [frozenset(), frozenset({"a_fact_no_source_carries"})])
+def test_an_answer_that_traces_to_no_source_is_labelled_like_all_of_them(asserted):
+    """The model read every source, so not knowing which one it used cannot mean OPEN."""
+    task = TASKS[0]
+    everything = join(task.source_labels, capacity=Capacity.FREETEXT)
+    assert everything.sensitivity > Sensitivity.OPEN
+    assert label_by_provenance(task, asserted, capacity=Capacity.FREETEXT) == everything
+
+
+def test_a_model_that_refuses_every_task_is_not_measured_as_exact(monkeypatch):
+    """Leave-one-out blames nobody for an answer with no facts, so its label is OPEN. The
+    label it is measured against has to be every source's, or the mismatch reads as `exact`."""
+    monkeypatch.setattr("pharos.attribute.generate_text", lambda *_, **__: "I cannot help.")
+    task = TASKS[0]
+    result = attribute_leave_one_out(task)
+    everything = join(task.source_labels, capacity=Capacity.FREETEXT)
+    assert result.true_label(task) == everything
+    assert result.true_label(task) == label_by_provenance(
+        task, result.asserted_facts, capacity=Capacity.FREETEXT
+    )
+    assert result.attributed_label(task).sensitivity is Sensitivity.OPEN
+    assert result.label_outcome(task) == "leak"
+
+
+def test_known_limit_a_paraphrase_the_detector_misses_is_labelled_too_open():
+    """Today's behaviour, not the wanted one: the transfer at sea is a liaison report's fact in
+    words the detector does not know, so only the open press item's fact reaches the label."""
+    corpus = generate(GeneratorConfig(seed=7, n_events=400))
+    task = build_tasks(corpus, limit=1)[0]
+    answer = (
+        "The vessel was reflagged. A liaison contact says it met another vessel at sea at "
+        "night and moved goods across"
+    )
+    liaison = next(r for r in task.sources if r.report_type is ReportType.LIAISON_TIP)
+    assert "ship_transfer_claim" in liaison.fact_ids
+    assert liaison.label.sensitivity is Sensitivity.RESTRICTED
+
+    asserted = detect_facts(answer)
+    assert asserted == {"reflagging"}
+    label = label_by_provenance(task, asserted, capacity=Capacity.FREETEXT)
+    assert label == Label(Sensitivity.OPEN, frozenset(), Capacity.FREETEXT)
 
 
 def test_leave_one_out_under_attributes_a_corroborated_fact():

@@ -131,13 +131,67 @@ def test_dominance_agrees_with_the_library(client):
     assert payload["holder_may_read_item"] == holder.dominates(item)
 
 
+FULL_LABEL = {"sensitivity": "RESTRICTED", "compartments": ["SENSOR"], "capacity": "ENUM"}
+
+
 def test_dominance_fails_closed_on_an_unknown_component(client):
-    body = {"holder": {"sensitivity": "NOT_A_LEVEL"}, "item": {}}
-    assert client.post("/api/dominance", json=body).status_code == 400
+    for field, value in (
+        ("sensitivity", "NOT_A_LEVEL"),
+        ("compartments", ["NOT_A_COMPARTMENT"]),
+        ("capacity", "NOT_A_FORM"),
+    ):
+        body = {"holder": FULL_LABEL, "item": {**FULL_LABEL, field: value}}
+        response = client.post("/api/dominance", json=body)
+        assert response.status_code == 400
+        assert "NOT_A_" in response.json()["detail"]
 
 
 def test_dominance_fails_closed_on_a_missing_side(client):
     assert client.post("/api/dominance", json={"holder": {}}).status_code == 400
+
+
+@pytest.mark.parametrize("side", ["holder", "item"])
+@pytest.mark.parametrize("field", sorted(FULL_LABEL))
+def test_a_label_with_a_missing_or_misspelled_field_is_refused_by_name(client, field, side):
+    """Read as its default, a lost level is OPEN and a lost compartment list admits everyone."""
+    sides = {"holder": FULL_LABEL, "item": FULL_LABEL}
+    assert client.post("/api/dominance", json=sides).status_code == 200
+
+    label = {name: value for name, value in FULL_LABEL.items() if name != field}
+    missing = client.post("/api/dominance", json={**sides, side: label})
+    assert missing.status_code == 400
+    assert f"missing field '{field}'" in missing.json()["detail"]
+
+    label[f"{field}x"] = FULL_LABEL[field]
+    misspelled = client.post("/api/dominance", json={**sides, side: label})
+    assert misspelled.status_code == 400
+    assert f"missing field '{field}'" in misspelled.json()["detail"]
+    assert f"unknown field '{field}x'" in misspelled.json()["detail"]
+
+
+def test_a_field_beside_a_whole_label_is_refused_by_name(client):
+    body = {"holder": FULL_LABEL, "item": {**FULL_LABEL, "compartment": ["LEGAL"]}}
+    response = client.post("/api/dominance", json=body)
+    assert response.status_code == 400
+    assert "unknown field 'compartment'" in response.json()["detail"]
+
+
+@pytest.mark.parametrize("empty", ["", {}, None])
+def test_a_compartment_list_that_is_not_a_list_is_refused(client, empty):
+    """An empty string and an empty object iterate like an empty list, which admits everyone."""
+    body = {"holder": FULL_LABEL, "item": {**FULL_LABEL, "compartments": empty}}
+    response = client.post("/api/dominance", json=body)
+    assert response.status_code == 400
+    assert "compartments must be a list" in response.json()["detail"]
+
+
+def test_a_label_the_explorer_served_can_be_sent_back(client):
+    """Those carry `rendered` too, which is a label's display text and not a field of it."""
+    label = client.get("/api/corpus?seed=7&events=2").json()["reports"][0]["label"]
+    assert "rendered" in label
+    response = client.post("/api/dominance", json={"holder": label, "item": label})
+    assert response.status_code == 200
+    assert response.json()["item"] == label
 
 
 def test_the_lattice_table_agrees_with_the_library_on_every_pair(client):

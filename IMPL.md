@@ -24,6 +24,14 @@
 - Review rounds 1 and 2 (the last) are answered. Next: CI, merge.
 - Verify: `uv run pytest tests/test_telemetry.py tests/test_logcheck.py`, `uv run python scripts/logcheck.py`; artifacts in `results/` unchanged.
 
+## Branch fix/strict-labels: a label read from outside is written out in full or refused
+
+- **Slice**: `labels.require_fields` refuses a missing or unknown field by name, for `/api/dominance` and a scenario's channels, whose names must differ; an answer that traces to no source takes every source's label, in `label_by_provenance` and in the truth leave-one-out is measured against.
+- **Done**: tests seen failing first; no artifact in `results/` changes. Also the base model's license, `AGENTS.md`'s scenario line, `SECURITY.md`.
+- **Verify**: `uv run pytest tests/test_web.py tests/test_scenario.py tests/test_attribution.py`
+- **Limit**: a fact the detector misses, or one no source carries, adds nothing to an answer's label, so it can be too open (`test_known_limit_...`). Changing that could move finding 2.
+- **Next**: CI, a verify pass on the review's fixes, merge. After #136, `_parse_label`'s compartments line can drop its unused default.
+
 ## Figures, phase 2 (ajbarea/techne#528) ✅
 
 #116 merged and deployed 12-07: diagrams redrawn with techne's figure system. Live after deploy, 1920 + 390, both schemes, three loads: each figure draws at or before first paint, shift after 600 ms about 0, pulse p95 16.7-16.8 ms (4x-slowed phone too).

@@ -54,7 +54,15 @@ from pharos.disclosure import admit
 from pharos.export import corpus_row
 from pharos.gate import run_gate
 from pharos.generate import GeneratorConfig, generate
-from pharos.labels import Capacity, Compartment, Label, Sensitivity, declassify, join
+from pharos.labels import (
+    Capacity,
+    Compartment,
+    Label,
+    Sensitivity,
+    declassify,
+    join,
+    require_fields,
+)
 from pharos.tasks import TriageTask, build_triage_tasks
 from pharos.telemetry import give_up
 from pharos.world import SIGNIFICANT_PATTERN
@@ -232,9 +240,11 @@ def _label_payload(label: Label) -> dict[str, Any]:
 
 def _parse_label(payload: dict[str, Any]) -> Label:
     """Build a Label from the page's JSON, failing closed on anything unrecognised."""
+    # `rendered` is the display text `_label_payload` adds, so a served label can be sent back.
+    require_fields(payload, ("sensitivity", "compartments", "capacity"), optional=("rendered",))
     try:
-        sensitivity = Sensitivity[payload.get("sensitivity", "OPEN")]
-        capacity = Capacity[payload.get("capacity", "FREETEXT")]
+        sensitivity = Sensitivity[payload["sensitivity"]]
+        capacity = Capacity[payload["capacity"]]
         compartments = frozenset(Compartment[c] for c in payload.get("compartments", []))
     except (AttributeError, KeyError, TypeError) as exc:
         raise ValueError(f"unknown label component: {exc}") from exc
