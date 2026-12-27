@@ -25,6 +25,7 @@ and points at the CLI for anything else.
 """
 
 import argparse
+import asyncio
 import json
 import shutil
 from pathlib import Path
@@ -71,7 +72,9 @@ def build_bundle(app: Any) -> dict[str, Any]:
 
     corpus = {str(seed): routes["/api/corpus"](seed=seed, events=CORPUS_EVENTS) for seed in SEEDS}
     gate = {
-        str(seed): routes["/api/gate"](seed=seed, events=GATE_EVENTS, null_trials=GATE_NULL_TRIALS)
+        str(seed): asyncio.run(
+            routes["/api/gate"](seed=seed, events=GATE_EVENTS, null_trials=GATE_NULL_TRIALS)
+        )
         for seed in SEEDS
     }
     # Both proposed verdicts for every task, keyed the way the page asks for them.

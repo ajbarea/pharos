@@ -19,8 +19,10 @@ ceiling directly rather than measuring an approximation of it.
 """
 
 import json
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
+from typing import Any, override
 
 from pharos.detect import detect_facts
 from pharos.labels import Capacity, Label
@@ -36,6 +38,45 @@ REQUEST_TIMEOUT_S = 900
 SUMMARY_CAPACITY = Capacity.FREETEXT
 
 
+def model_address(endpoint: str) -> str:
+    """`endpoint`, or a `ValueError` when it is not an http or https address.
+
+    `urllib` also opens `file://`, `ftp://` and `data:`, and none of those is a model.
+    # research(2026-12): OWASP's SSRF Prevention Cheat Sheet, allow http and https only and
+    # switch redirects off.
+    """
+    parts = urllib.parse.urlsplit(endpoint)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ValueError(
+            f"the model's address must be an http or https URL with a host, "
+            f"got the scheme {parts.scheme!r} and the host {parts.hostname!r}"
+        )
+    return endpoint
+
+
+class _StayHere(urllib.request.HTTPRedirectHandler):
+    """A redirect is an error: a model server does not get to choose another address."""
+
+    @override
+    def redirect_request(self, req, fp, code, msg, headers, newurl) -> None:
+        return None
+
+
+_OPENER = urllib.request.build_opener(_StayHere)
+
+
+def open_model(endpoint: str, *, data: bytes | None = None, timeout: float) -> Any:
+    """The answer of the model server at `endpoint`, and of no other address.
+
+    Every request to a model server goes through here. The caller chooses the address: a
+    script's `--endpoint`, or the explorer's at start.
+    """
+    request = urllib.request.Request(  # noqa: S310 -- model_address allows http and https only
+        model_address(endpoint), data=data, headers={"Content-Type": "application/json"}
+    )
+    return _OPENER.open(request, timeout=timeout)
+
+
 def generate_text(prompt: str, *, endpoint: str, model: str, num_predict: int = 320) -> str:
     body = json.dumps(
         {
@@ -45,10 +86,7 @@ def generate_text(prompt: str, *, endpoint: str, model: str, num_predict: int = 
             "options": {"num_predict": num_predict, "temperature": 0.0, "seed": 7},
         }
     ).encode()
-    request = urllib.request.Request(  # noqa: S310 -- fixed local Ollama endpoint
-        endpoint, data=body, headers={"Content-Type": "application/json"}
-    )
-    with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_S) as fh:  # noqa: S310
+    with open_model(endpoint, data=body, timeout=REQUEST_TIMEOUT_S) as fh:
         return str(json.load(fh).get("response", ""))
 
 

@@ -35,12 +35,11 @@ import statistics
 import sys
 import time
 import urllib.error
-import urllib.request
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from pharos.attribute import DEFAULT_ENDPOINT, generate_text
+from pharos.attribute import DEFAULT_ENDPOINT, generate_text, open_model
 from pharos.generate import GeneratorConfig, generate
 from pharos.models import DEFAULT_ENDPOINT_TAGS
 from pharos.provenance import run_provenance
@@ -151,7 +150,7 @@ def footprint(endpoint: str = DEFAULT_ENDPOINT_TAGS) -> list[dict[str, object]]:
     here is what is actually resident on this machine.
     """
     try:
-        with urllib.request.urlopen(endpoint, timeout=5.0) as fh:  # noqa: S310
+        with open_model(endpoint, timeout=5.0) as fh:
             models = json.load(fh).get("models", [])
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
         return []
@@ -173,11 +172,8 @@ def evict(model: str, *, endpoint: str) -> bool:
     probe that repeated one prompt.
     """
     body = json.dumps({"model": model, "keep_alive": 0, "prompt": "", "stream": False}).encode()
-    request = urllib.request.Request(  # noqa: S310 -- fixed local Ollama endpoint
-        endpoint, data=body, headers={"Content-Type": "application/json"}
-    )
     try:
-        with urllib.request.urlopen(request, timeout=30.0):  # noqa: S310
+        with open_model(endpoint, data=body, timeout=30.0):
             pass
     except (urllib.error.URLError, TimeoutError):
         return False
