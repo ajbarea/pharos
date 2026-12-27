@@ -321,7 +321,7 @@ def configure(
             "otel_unavailable",
             extra={
                 "event": "otel.unavailable",
-                "hint": "install the 'otel' extra to export traces",
+                "hint": "run 'uv sync' to install what exports traces",
                 "endpoint": _where(endpoint),
             },
         )

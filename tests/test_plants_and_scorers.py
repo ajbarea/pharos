@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
-from pharos.adversarial import apply_decoy_injection, apply_lexical_substitution
+from pharos.adversarial import (
+    SYNONYM_MAP,
+    apply_decoy_injection,
+    apply_lexical_substitution,
+)
 from pharos.generate import GeneratorConfig, generate
 from pharos.plants import PlantRegistry, default_maritime_registry
 from pharos.scorers import SpecialistScorer
@@ -75,3 +81,39 @@ def test_adversarial_perturbations(sample_tasks):
     decoy_task = apply_decoy_injection(task, seed=42)
     assert decoy_task.original_task_id == task.task_id
     assert len(decoy_task.perturbed_reports) == len(task.sources)
+
+
+def test_lexical_substitution_misses_no_report_that_names_a_term():
+    """About half the reports that name a draft say "Draft", and were skipped (#125).
+
+    No report says "deviation", so only the other two terms are found here.
+    """
+    tasks = build_triage_tasks(generate(GeneratorConfig(seed=7, n_events=400)))
+    named = dict.fromkeys(SYNONYM_MAP, 0)
+    missed = dict.fromkeys(SYNONYM_MAP, 0)
+    for task in tasks:
+        perturbed = apply_lexical_substitution(task, seed=42).perturbed_reports
+        for source, text in zip(task.sources, perturbed, strict=True):
+            for term in SYNONYM_MAP:
+                if term in source.text.lower():
+                    named[term] += 1
+                    missed[term] += term in text.lower()
+    assert named["draft"] and named["unlit"]
+    assert missed == dict.fromkeys(SYNONYM_MAP, 0)
+
+
+def test_lexical_substitution_keeps_the_case_of_the_word_it_replaces(sample_tasks):
+    task = sample_tasks[0]
+    report = "Draft was low. The draft read 9 metres. DRAFT MISMATCH."
+    task = replace(task, sources=(replace(task.sources[0], text=report),))
+    (text,) = apply_lexical_substitution(task, seed=42).perturbed_reports
+    first, second, third = text.split(". ")
+    swap = second.removeprefix("The ").removesuffix(" read 9 metres")
+    assert swap in SYNONYM_MAP["draft"]
+    assert first == f"{swap[0].upper()}{swap[1:]} was low"
+    assert third == f"{swap.upper()} MISMATCH."
+
+
+def test_no_synonym_of_draft_means_its_opposite():
+    """Freeboard is the height above the waterline; draft is the depth below it."""
+    assert "freeboard" not in SYNONYM_MAP["draft"]

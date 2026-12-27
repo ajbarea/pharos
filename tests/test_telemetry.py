@@ -553,7 +553,7 @@ def test_a_broken_tracer_yields_no_trace_ids_rather_than_raising():
         telemetry._TRACING_ACTIVE = False
 
 
-def test_configure_degrades_to_false_when_the_sdk_is_absent(monkeypatch):
+def test_configure_degrades_to_false_when_the_sdk_is_absent(monkeypatch, caplog):
     """The normal state for an offline install: endpoint set, packages missing."""
     import builtins
 
@@ -567,7 +567,11 @@ def test_configure_degrades_to_false_when_the_sdk_is_absent(monkeypatch):
     monkeypatch.setattr(builtins, "__import__", refuse)
     telemetry._TRACING_ACTIVE = False
     try:
-        assert telemetry.configure(otlp_endpoint="http://localhost:4318") is False
+        with caplog.at_level("INFO"):
+            assert telemetry.configure(otlp_endpoint="http://localhost:4318") is False
+        [said] = [r for r in caplog.records if r.getMessage() == "otel_unavailable"]
+        # The 'otel' extra is empty: these packages are core dependencies now.
+        assert "uv sync" in vars(said)["hint"]
     finally:
         telemetry._TRACING_ACTIVE = False
 
