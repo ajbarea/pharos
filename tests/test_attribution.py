@@ -14,7 +14,7 @@ from pharos.attribute import (
 )
 from pharos.detect import BOILERPLATE, detect_facts, detector_accuracy, unmatched_terms
 from pharos.generate import GeneratorConfig, generate
-from pharos.labels import Capacity, Compartment, Label, Sensitivity
+from pharos.labels import Capacity, Compartment, Label, Sensitivity, join
 from pharos.tasks import build_tasks
 from pharos.world import ReportType
 
@@ -143,6 +143,15 @@ def test_label_by_provenance_is_conservative_over_a_redundant_fact():
     label = label_by_provenance(task, frozenset({fact_id}), capacity=Capacity.FREETEXT)
     for index in task.sources_containing(fact_id):
         assert label.dominates(task.sources[index].label)
+
+
+@pytest.mark.parametrize("asserted", [frozenset(), frozenset({"a_fact_no_source_carries"})])
+def test_an_answer_that_traces_to_no_source_is_labelled_like_all_of_them(asserted):
+    """The model read every source, so not knowing which one it used cannot mean OPEN."""
+    task = TASKS[0]
+    everything = join(task.source_labels, capacity=Capacity.FREETEXT)
+    assert everything.sensitivity > Sensitivity.OPEN
+    assert label_by_provenance(task, asserted, capacity=Capacity.FREETEXT) == everything
 
 
 def test_leave_one_out_under_attributes_a_corroborated_fact():

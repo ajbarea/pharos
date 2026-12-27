@@ -225,6 +225,30 @@ def test_loading_by_explicit_path_works(tmp_path):
     assert load(target).name == "maritime-watch"
 
 
+@pytest.mark.parametrize(
+    ("written", "loaded", "named"),
+    [
+        ('compartments = ["LIAISON"]\n', "", "missing field 'compartments'"),
+        ('compartments = ["LIAISON"]', 'compartment = ["LIAISON"]', "unknown field 'compartment'"),
+        ('compartments = ["LIAISON"]', 'compartments = ""', "compartments must be a list"),
+        (
+            'sensitivity = "RESTRICTED"\ncompartments = ["LIAISON"]',
+            "compartments = []",
+            "missing field 'sensitivity'",
+        ),
+    ],
+)
+def test_a_channel_whose_label_is_not_written_out_is_refused(tmp_path, written, loaded, named):
+    """Read as a default, a lost compartment list lets everyone at the level read the channel."""
+    source = (scenario_module.SCENARIO_DIR / "maritime-watch.toml").read_text(encoding="utf-8")
+    assert source.count(written) == 1
+    target = tmp_path / "copy.toml"
+    target.write_text(source.replace(written, loaded), encoding="utf-8")
+    with pytest.raises(ScenarioError, match="LIAISON_TIP") as refused:
+        load(target)
+    assert named in str(refused.value)
+
+
 # --- scenario files are untrusted input by design ---------------------------
 # A scenario is meant to be written by someone else, which makes every rendering in
 # it attacker-controlled. `str.format` on an attacker-controlled template is a known

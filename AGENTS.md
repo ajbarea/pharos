@@ -21,7 +21,7 @@ uv run python scripts/measure_analyst_review.py   # replays the committed verdic
 - Work in a git worktree and open a pull request; `main` is protected.
 - Never commit `COMMITS.md` (a local scratchpad).
 - `results/*.json` are measurement artifacts: regenerate one with the script that writes it (its `make` target where one exists), never patch a number by hand. Docs tables that restate an artifact come from `make docs-tables`.
-- `scenarios/maritime-watch.toml` is frozen and reproduces the published corpus byte for byte (`tests/test_scenario.py`). For a different world, copy it to a new scenario and pass `--scenario`.
+- `scenarios/maritime-watch.toml` is frozen and reproduces the published corpus byte for byte (`tests/test_scenario.py`). For a different world, copy it: `pharos.scenario.load(path)` reads and validates the copy. No command takes a scenario yet, because the generator reads `src/pharos/world.py`.
 - `src/pharos/cases/disclosure.json` is an audit artifact: each case keeps its written pass criterion and `verified` flag, and every reason code needs a case.
 - The long comments in `src/pharos/` (`gate.py`, `scenario.py`, `validity.py`, `analyst.py`, `disclosure.py`) each record a leak, an attack or a retracted measurement. Keep them.
 - The pre-push hook refuses a push while the branch's last CI run is red; set `PHAROS_PUSH_OVER_RED=1` only when the push is the fix.

@@ -24,6 +24,8 @@ the label, not whether the vocabulary is coherent. So `load` refuses:
 - a channel no fact can use, so it never carries anything
 - fewer than two distinct label cells, since a constant label cannot evaluate a
   disclosure boundary at all
+- a channel that leaves out or misspells part of its label, which would otherwise be
+  read as open to everyone at its level
 
 Each of those was a way to build a broken corpus quietly.
 """
@@ -32,8 +34,9 @@ import string
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
-from pharos.labels import Compartment, Sensitivity
+from pharos.labels import Compartment, Sensitivity, require_fields
 
 #: Shipped scenarios live here; a path outside it is equally acceptable.
 SCENARIO_DIR = Path(__file__).parent.parent.parent / "scenarios"
@@ -166,6 +169,19 @@ def _enum(kind, value: str, field: str):
     except (KeyError, ValueError) as exc:
         options = ", ".join(m.name for m in kind)
         raise ScenarioError(f"unknown {field} {value!r}; expected one of: {options}") from exc
+
+
+def _channel(raw: dict[str, Any]) -> ChannelSpec:
+    """One channel, refused unless it writes out the whole label it confers."""
+    try:
+        require_fields(raw, ("name", "sensitivity", "compartments"))
+    except ValueError as exc:
+        raise ScenarioError(f"{exc}, in the channel {raw!r}") from exc
+    return ChannelSpec(
+        name=raw["name"],
+        sensitivity=_enum(Sensitivity, raw["sensitivity"], "sensitivity"),
+        compartments=frozenset(_enum(Compartment, x, "compartment") for x in raw["compartments"]),
+    )
 
 
 def _check_rendering_is_safe(rendering: str, fact_id: str) -> None:
@@ -302,16 +318,7 @@ def load(source: str | Path = DEFAULT_SCENARIO) -> Scenario:
     scenario = Scenario(
         name=meta.get("name", path.stem),
         description=meta.get("description", ""),
-        channels=tuple(
-            ChannelSpec(
-                name=c["name"],
-                sensitivity=_enum(Sensitivity, c["sensitivity"], "sensitivity"),
-                compartments=frozenset(
-                    _enum(Compartment, x, "compartment") for x in c.get("compartments", [])
-                ),
-            )
-            for c in raw.get("channels", [])
-        ),
+        channels=tuple(_channel(c) for c in raw.get("channels", [])),
         voices=tuple(meta.get("voices", raw.get("voices", []))),
         centers=tuple(
             CenterSpec(center_id=c["center_id"], name=c["name"], voice=c["voice"])

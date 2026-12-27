@@ -74,6 +74,27 @@ class Label:
         return self.sensitivity >= other.sensitivity and other.compartments <= self.compartments
 
 
+def require_fields(given: object, required: Iterable[str], *, optional: Iterable[str] = ()) -> None:
+    """Raise a `ValueError` naming the field, unless `given` writes its label out in full.
+
+    For a label read from outside: a request or a file. A field left out or misspelled is
+    refused and never given a default, because the empty label is the bottom of the lattice:
+    no level reads as OPEN, and no compartments means no need-to-know rule. An empty
+    compartment list is a label's own statement, and it has to be written.
+    """
+    required = set(required)
+    if not isinstance(given, dict):
+        raise ValueError(f"a label must be an object with the fields {sorted(required)}")
+    problems = [f"missing field {name!r}" for name in sorted(required - given.keys())]
+    unknown = given.keys() - required - set(optional)
+    problems += [f"unknown field {name!r}" for name in sorted(unknown)]
+    if problems:
+        raise ValueError("; ".join(problems))
+    # An empty string or object would iterate like an empty list.
+    if not isinstance(given["compartments"], list):
+        raise ValueError(f"compartments must be a list, got {given['compartments']!r}")
+
+
 def join(labels: Iterable[Label], *, capacity: Capacity) -> Label:
     """The least upper bound of `labels`, at the form `capacity` of the derived output.
 

@@ -2,6 +2,8 @@
 
 import itertools
 
+import pytest
+
 from pharos.labels import (
     Capacity,
     Compartment,
@@ -10,6 +12,7 @@ from pharos.labels import (
     Sensitivity,
     declassify,
     join,
+    require_fields,
     shared_eligible,
 )
 
@@ -240,3 +243,9 @@ def test_declassify_still_stops_at_a_high_floor():
     # And a label already below the floor is left alone rather than pushed up to it.
     low = Label(Sensitivity.OPEN, frozenset(), Capacity.ENUM)
     assert declassify(low, policy).sensitivity is Sensitivity.OPEN
+
+
+@pytest.mark.parametrize("given", [None, 3, "RESTRICTED", ["RESTRICTED"]])
+def test_a_label_that_is_not_an_object_is_refused_with_the_fields_it_needs(given):
+    with pytest.raises(ValueError, match=r"an object with the fields \['compartments', 'sens"):
+        require_fields(given, ("sensitivity", "compartments"))
