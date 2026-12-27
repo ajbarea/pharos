@@ -25,7 +25,9 @@ from pharos.web import create_app
 
 @pytest.fixture(scope="module")
 def client():
-    with TestClient(create_app()) as test_client:
+    # Nothing listens on port 1, so no test here can reach a real model.
+    app = create_app(endpoint="http://127.0.0.1:1/api/generate")
+    with TestClient(app, base_url="http://127.0.0.1") as test_client:
         yield test_client
 
 
@@ -235,7 +237,7 @@ def test_gate_reports_its_own_reduced_settings(client):
 
 def test_triage_surfaces_a_dead_backend_as_502(client):
     """An unreachable model is an expected state, not a crash."""
-    body = {"model": "qwen2.5-7b", "seed": 7, "index": 0, "endpoint": "http://127.0.0.1:1/nope"}
+    body = {"model": "qwen2.5-7b", "seed": 7, "index": 0}
     response = client.post("/api/triage", json=body)
     assert response.status_code == 502
     assert "model call failed" in response.json()["detail"]
@@ -312,3 +314,59 @@ def test_a_bad_field_in_the_json_body_is_a_bad_request_not_a_crash(client):
 
     negative = client.post("/api/triage", json={"index": -1})
     assert negative.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"seed": float("inf")},
+        {"model": ["qwen2.5-7b"]},
+        {"model": {"a": 1}},
+        {"model": 7},
+        {"model": ""},
+        {"model": "a b"},
+        {"model": "x" * 201},
+        {"endpoint": "http://127.0.0.1:1/api/generate"},
+    ],
+)
+def test_a_field_of_the_wrong_shape_is_refused_by_name(client, body):
+    import json
+
+    response = client.post(
+        "/api/triage", content=json.dumps(body), headers={"content-type": "application/json"}
+    )
+    assert response.status_code == 400
+    assert next(iter(body)).replace("endpoint", "address") in response.json()["detail"]
+
+
+def test_a_tag_the_registry_does_not_know_still_reaches_the_backend(client):
+    """The shape is checked and the registry is not a gate, so this gets as far as the model."""
+    response = client.post("/api/triage", json={"model": "hf.co/someone/Model-GGUF:Q4_K_M"})
+    assert response.status_code == 502
+    assert "hf.co/someone/Model-GGUF:Q4_K_M" in response.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "side",
+    ["OPEN", ["OPEN"], 3, None, {"sensitivity": ["OPEN"]}, {"compartments": 1}, {"capacity": {}}],
+)
+def test_dominance_fails_closed_on_a_label_of_the_wrong_shape(client, side):
+    assert client.post("/api/dominance", json={"holder": side, "item": {}}).status_code == 400
+
+
+def test_a_server_on_every_interface_answers_to_addresses_and_not_to_names():
+    """No name can be made into a plain IP address, so those stay reachable on the network."""
+    client = TestClient(create_app(host="0.0.0.0"))  # noqa: S104 -- opens no socket
+    for host, status in (
+        ("192.0.2.7:8080", 200),
+        ("[2001:db8::7]:8080", 200),
+        ("localhost:8080", 200),
+        ("rebound.example:8080", 400),
+    ):
+        assert client.get("/api/vocabulary", headers={"host": host}).status_code == status, host
+
+
+def test_a_server_started_with_a_name_answers_to_it():
+    client = TestClient(create_app(host="Lab-PC"))
+    assert client.get("/api/vocabulary", headers={"host": "lab-pc:8080"}).status_code == 200
+    assert client.get("/api/vocabulary", headers={"host": "192.0.2.7"}).status_code == 400

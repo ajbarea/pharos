@@ -19,6 +19,7 @@ ceiling directly rather than measuring an approximation of it.
 """
 
 import json
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 
@@ -36,6 +37,21 @@ REQUEST_TIMEOUT_S = 900
 SUMMARY_CAPACITY = Capacity.FREETEXT
 
 
+def model_address(endpoint: str) -> str:
+    """`endpoint`, or a `ValueError` when it is not an http or https address.
+
+    `urllib` also opens `file://`, `ftp://` and `data:`, and none of those is a model.
+    # research(2026-12): OWASP's SSRF Prevention Cheat Sheet, allow http and https only.
+    """
+    parts = urllib.parse.urlsplit(endpoint)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ValueError(
+            f"the model's address must be an http or https URL with a host, "
+            f"got the scheme {parts.scheme!r} and the host {parts.hostname!r}"
+        )
+    return endpoint
+
+
 def generate_text(prompt: str, *, endpoint: str, model: str, num_predict: int = 320) -> str:
     body = json.dumps(
         {
@@ -45,8 +61,9 @@ def generate_text(prompt: str, *, endpoint: str, model: str, num_predict: int = 
             "options": {"num_predict": num_predict, "temperature": 0.0, "seed": 7},
         }
     ).encode()
-    request = urllib.request.Request(  # noqa: S310 -- fixed local Ollama endpoint
-        endpoint, data=body, headers={"Content-Type": "application/json"}
+    # The caller chooses the address: a script's `--endpoint`, or the explorer's at start.
+    request = urllib.request.Request(  # noqa: S310 -- model_address allows http and https only
+        model_address(endpoint), data=body, headers={"Content-Type": "application/json"}
     )
     with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_S) as fh:  # noqa: S310
         return str(json.load(fh).get("response", ""))

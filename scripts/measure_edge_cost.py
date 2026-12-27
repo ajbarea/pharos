@@ -40,7 +40,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from pharos.attribute import DEFAULT_ENDPOINT, generate_text
+from pharos.attribute import DEFAULT_ENDPOINT, generate_text, model_address
 from pharos.generate import GeneratorConfig, generate
 from pharos.models import DEFAULT_ENDPOINT_TAGS
 from pharos.provenance import run_provenance
@@ -173,8 +173,8 @@ def evict(model: str, *, endpoint: str) -> bool:
     probe that repeated one prompt.
     """
     body = json.dumps({"model": model, "keep_alive": 0, "prompt": "", "stream": False}).encode()
-    request = urllib.request.Request(  # noqa: S310 -- fixed local Ollama endpoint
-        endpoint, data=body, headers={"Content-Type": "application/json"}
+    request = urllib.request.Request(  # noqa: S310 -- model_address allows http and https only
+        model_address(endpoint), data=body, headers={"Content-Type": "application/json"}
     )
     try:
         with urllib.request.urlopen(request, timeout=30.0):  # noqa: S310

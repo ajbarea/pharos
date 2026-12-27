@@ -1,5 +1,12 @@
 # IMPL
 
+## Branch fix/serve-boundary: the explorer decides what it calls and whom it answers
+
+- **Slice**: `web.py` refuses a request that names the model's address, a Host it does not serve and another site's page; `serve --endpoint` sets the address; long work runs in daemon threads with four slots, so one Ctrl-C ends the server; `attribute.model_address` allows http and https only.
+- **Done**: tests against a real server in `tests/test_serve_boundary.py`, 13 of 17 fail on the old code; each control removed in turn fails a test.
+- **Verify**: `uv run pytest tests/test_serve_boundary.py tests/test_web.py`
+- **Next**: CI, an independent review, merge.
+
 ## Branch fix/small-1226: the synonym swap misses no report and keeps the meaning (#125)
 
 - **Slice**: `adversarial.py` swaps a term in any case and drops "freeboard"; the telemetry hint names `uv sync`.
