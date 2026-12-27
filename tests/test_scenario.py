@@ -273,6 +273,30 @@ def test_a_channel_value_of_the_wrong_kind_is_refused_by_name(tmp_path, written,
         load(target)
 
 
+@pytest.mark.parametrize(
+    ("written", "named"),
+    [
+        ('scenario = "x"', "scenario must be a table"),
+        ("entities = []", "entities must be a table"),
+        ("patterns = 3", "patterns must be a table"),
+        ('channels = "SENSOR"', "channels must be a list"),
+        ("centers = 3", "centers must be a list"),
+        ('centers = ["MOC-1"]', "each of centers must be a table"),
+        ("operators = 3", "operators must be a list"),
+        ("facts = {}", "facts must be a list"),
+        ('facts = ["a"]', "each of facts must be a table"),
+        ('entities = {flags = "Panama"}', "flags must be a list"),
+        ('facts = [{fact_id = "a", channels = "X", renderings = []}]', "channels must be a list"),
+        ('facts = [{fact_id = "a", channels = [], renderings = "x"}]', "renderings must be a list"),
+    ],
+)
+def test_a_part_of_the_wrong_kind_is_refused_by_name(tmp_path, written, named):
+    target = tmp_path / "odd.toml"
+    target.write_text(written, encoding="utf-8")
+    with pytest.raises(ScenarioError, match=named):
+        load(target)
+
+
 # --- scenario files are untrusted input by design ---------------------------
 # A scenario is meant to be written by someone else, which makes every rendering in
 # it attacker-controlled. `str.format` on an attacker-controlled template is a known

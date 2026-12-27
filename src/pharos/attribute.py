@@ -119,28 +119,29 @@ def label_by_provenance(
     reason is measured rather than argued. LOO asks which single source is
     load-bearing, and when a fact is corroborated across several sources the answer
     is *none of them*: drop any one and the fact survives in the others. Measured
-    on this corpus, that produced a source recall of 0.62 and a wrong label on half
-    of all turns, always in the under-restrictive direction, which is the direction
-    that puts restricted material into a shared adapter.
+    on this corpus (finding 1), that gave some turns a wrong label, more often too
+    open than too strict, and too open is the direction that puts restricted material
+    into a shared adapter.
 
     Content provenance asks a different and answerable question. Given what the
     output asserts, which sources *could* have asserted it? Join their labels. No
     ablation, no surrogate, no Jacobian, and no per-turn model cost beyond one
     detection pass over the output.
 
-    It is conservative by construction. A corroborated fact pulls in every source
-    carrying it, so the join can only be at or above the truth, which means the
-    error direction is creep and never leak. That asymmetry is the whole point:
-    creep costs federation, leak costs the boundary.
+    When every fact in the output is detected and traces to a source, the join can only
+    be at or above the truth: a corroborated fact pulls in every source carrying it.
+    There the error direction is creep and never leak, and that asymmetry is the whole
+    point: creep costs federation, leak costs the boundary.
 
     The cost is that it over-restricts when a fact appears in both an open and a
     restricted source and the model in fact read the open one. Distinguishing those
-    would need token-level provenance, which no available method supplies, so the
-    conservative reading is the tightest safe one.
+    would need token-level provenance, which no available method supplies, so joining
+    every source that carries a fact is the tightest safe reading of that fact.
 
-    An answer that traces to no source is labelled like all of them. One that mixes a
-    traced fact with one no source carries is labelled by the traced fact alone, which can
-    be too open.
+    Outside that case the label can be too open. A fact in words the detector does not
+    know, or one that no source carries, adds nothing to the join, so the answer is
+    labelled by its other facts alone. Only an answer that traces to no source at all is
+    labelled like all of them.
     """
     return _label_over_traced(task, truly_contributing(task, asserted), capacity=capacity)
 
@@ -151,7 +152,8 @@ def truly_contributing(task: Task, asserted: frozenset[str]) -> frozenset[int]:
     A fact appearing in several sources makes every one of them a candidate, which
     is the honest ground truth: without token-level provenance there is no way to
     say which copy the model read, and a label join over all candidates is the
-    conservative reading the design needs.
+    conservative reading of that fact. A fact that `asserted` misses, or that no source
+    carries, contributes nothing here.
     """
     contributing: set[int] = set()
     for fact_id in asserted:

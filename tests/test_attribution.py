@@ -155,9 +155,9 @@ def test_an_answer_that_traces_to_no_source_is_labelled_like_all_of_them(asserte
     assert label_by_provenance(task, asserted, capacity=Capacity.FREETEXT) == everything
 
 
-def test_a_model_that_refuses_every_task_is_measured_as_a_leak(monkeypatch):
+def test_a_model_that_refuses_every_task_is_not_measured_as_exact(monkeypatch):
     """Leave-one-out blames nobody for an answer with no facts, so its label is OPEN. The
-    label it is measured against has to be every source's, or the leak reads as `exact`."""
+    label it is measured against has to be every source's, or the mismatch reads as `exact`."""
     monkeypatch.setattr("pharos.attribute.generate_text", lambda *_, **__: "I cannot help.")
     task = TASKS[0]
     result = attribute_leave_one_out(task)
@@ -168,6 +168,25 @@ def test_a_model_that_refuses_every_task_is_measured_as_a_leak(monkeypatch):
     )
     assert result.attributed_label(task).sensitivity is Sensitivity.OPEN
     assert result.label_outcome(task) == "leak"
+
+
+def test_known_limit_a_paraphrase_the_detector_misses_is_labelled_too_open():
+    """Today's behaviour, not the wanted one: the transfer at sea is a liaison report's fact in
+    words the detector does not know, so only the open press item's fact reaches the label."""
+    corpus = generate(GeneratorConfig(seed=7, n_events=400))
+    task = build_tasks(corpus, limit=1)[0]
+    answer = (
+        "The vessel was reflagged. A liaison contact says it met another vessel at sea at "
+        "night and moved goods across"
+    )
+    liaison = next(r for r in task.sources if r.report_type is ReportType.LIAISON_TIP)
+    assert "ship_transfer_claim" in liaison.fact_ids
+    assert liaison.label.sensitivity is Sensitivity.RESTRICTED
+
+    asserted = detect_facts(answer)
+    assert asserted == {"reflagging"}
+    label = label_by_provenance(task, asserted, capacity=Capacity.FREETEXT)
+    assert label == Label(Sensitivity.OPEN, frozenset(), Capacity.FREETEXT)
 
 
 def test_leave_one_out_under_attributes_a_corroborated_fact():

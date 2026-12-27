@@ -4,7 +4,8 @@ One task gives a specialist a handful of reports about a single vessel and asks
 for a summary. What makes it useful for measuring a disclosure boundary is that
 the mapping from source to content is known by construction: the generator
 recorded which facts each report carries, so the set of sources that *could* have
-produced any statement in a summary is known exactly.
+produced any of those facts in a summary is known exactly. Finding the facts in the
+summary is the detector's job, and it can miss one that is put in other words.
 
 That is what lets attribution be scored rather than trusted, and therefore what
 lets the governed label be scored rather than trusted.

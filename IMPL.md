@@ -22,7 +22,7 @@
 - **Slice**: `labels.require_fields` refuses a missing or unknown field by name, for `/api/dominance` and a scenario's channels, whose names must differ; an answer that traces to no source takes every source's label, in `label_by_provenance` and in the truth leave-one-out is measured against.
 - **Done**: tests seen failing first; no artifact in `results/` changes. Also the base model's license, `AGENTS.md`'s scenario line, `SECURITY.md`.
 - **Verify**: `uv run pytest tests/test_web.py tests/test_scenario.py tests/test_attribution.py`
-- **Limit**: an answer with one traced and one untraced fact takes the traced source's label alone. Changing that could move finding 2.
+- **Limit**: a fact the detector misses, or one no source carries, adds nothing to an answer's label, so it can be too open (`test_known_limit_...`). Changing that could move finding 2.
 - **Next**: CI, a verify pass on the review's fixes, merge. After #136, `_parse_label`'s compartments line can drop its unused default.
 
 ## Figures, phase 2 (ajbarea/techne#528) ✅

@@ -174,6 +174,17 @@ def _enum(kind, value: str, field: str):
         raise ScenarioError(f"unknown {field} {value!r}; expected one of: {options}") from exc
 
 
+def _typed(value: Any, kind: type, field: str) -> Any:
+    """`value`, refused by its field's name when it is not the table or list it has to be."""
+    expected = "table" if kind is dict else "list"
+    _require(isinstance(value, kind), f"{field} must be a {expected}, got {value!r}")
+    return value
+
+
+def _tables(raw: dict[str, Any], field: str) -> list[dict[str, Any]]:
+    return [_typed(x, dict, f"each of {field}") for x in _typed(raw.get(field, []), list, field)]
+
+
 def _channel(raw: dict[str, Any]) -> ChannelSpec:
     """One channel, refused unless it writes out the whole label it confers."""
     try:
@@ -322,35 +333,35 @@ def load(source: str | Path = DEFAULT_SCENARIO) -> Scenario:
     with path.open("rb") as handle:
         raw = tomllib.load(handle)
 
-    meta = raw.get("scenario", {})
-    entities = raw.get("entities", {})
-    patterns = raw.get("patterns", {})
+    meta = _typed(raw.get("scenario", {}), dict, "scenario")
+    entities = _typed(raw.get("entities", {}), dict, "entities")
+    patterns = _typed(raw.get("patterns", {}), dict, "patterns")
 
     scenario = Scenario(
         name=meta.get("name", path.stem),
         description=meta.get("description", ""),
-        channels=tuple(_channel(c) for c in raw.get("channels", [])),
+        channels=tuple(_channel(c) for c in _tables(raw, "channels")),
         voices=tuple(meta.get("voices", raw.get("voices", []))),
         centers=tuple(
             CenterSpec(center_id=c["center_id"], name=c["name"], voice=c["voice"])
-            for c in raw.get("centers", [])
+            for c in _tables(raw, "centers")
         ),
         operators=tuple(
             OperatorSpec(operator_id=o["operator_id"], name=o["name"])
-            for o in raw.get("operators", [])
+            for o in _tables(raw, "operators")
         ),
-        vessel_names=tuple(entities.get("vessel_names", [])),
-        hull_types=tuple(entities.get("hull_types", [])),
-        flags=tuple(entities.get("flags", [])),
+        vessel_names=tuple(_typed(entities.get("vessel_names", []), list, "vessel_names")),
+        hull_types=tuple(_typed(entities.get("hull_types", []), list, "hull_types")),
+        flags=tuple(_typed(entities.get("flags", []), list, "flags")),
         significant_pattern=frozenset(patterns.get("significant", [])),
         decoy_patterns=tuple(frozenset(d) for d in patterns.get("decoys", [])),
         facts=tuple(
             FactSpec(
                 fact_id=f["fact_id"],
-                channels=frozenset(f["channels"]),
-                renderings=tuple(f["renderings"]),
+                channels=frozenset(_typed(f["channels"], list, "a fact's channels")),
+                renderings=tuple(_typed(f["renderings"], list, "a fact's renderings")),
             )
-            for f in raw.get("facts", [])
+            for f in _tables(raw, "facts")
         ),
     )
     validate(scenario)
