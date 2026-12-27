@@ -85,6 +85,8 @@ decide(label, ceiling, policy, purpose=Purpose.FLEET_TRAINING).disposition  # WI
 decide(label, ceiling, policy, purpose=Purpose.INCIDENT_REVIEW).disposition  # RELEASE
 ```
 
+A ban is checked against labels, not sources. A record whose labels never name the banned compartment is not caught, so the ban is only as good as the labelling before it.
+
 ---
 
 ## Governance Function Distinction
