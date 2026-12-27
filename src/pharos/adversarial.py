@@ -6,6 +6,7 @@ Nothing here calls a model. Whether a verdict survives a perturbation is not mea
 from __future__ import annotations
 
 import random
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
 
 SYNONYM_MAP: dict[str, tuple[str, ...]] = {
     "deviation": ("course offset", "bearing drift", "heading variance"),
-    "draft": ("freeboard", "submerged depth", "hull waterline"),
+    "draft": ("submerged depth", "hull waterline"),
     "unlit": ("darkened ship", "running lights extinguished", "blackout vessel"),
 }
 
@@ -30,6 +31,13 @@ class AdversarialTask:
     ground_truth_significant: bool
 
 
+def _in_case_of(found: str, replacement: str) -> str:
+    """`replacement` in the case of the word it stands in for: draft, Draft or DRAFT."""
+    if found.isupper():
+        return replacement.upper()
+    return replacement[0].upper() + replacement[1:] if found[0].isupper() else replacement
+
+
 def apply_lexical_substitution(task: TriageTask, seed: int = 42) -> AdversarialTask:
     """Replaces surface fact terms with domain-valid synonyms."""
     rng = random.Random(seed)  # noqa: S311
@@ -40,7 +48,12 @@ def apply_lexical_substitution(task: TriageTask, seed: int = 42) -> AdversarialT
         for term, synonyms in SYNONYM_MAP.items():
             if term in modified.lower():
                 replacement = rng.choice(synonyms)
-                modified = modified.replace(term, replacement)
+                modified = re.sub(
+                    re.escape(term),
+                    lambda m, new=replacement: _in_case_of(m[0], new),
+                    modified,
+                    flags=re.IGNORECASE,
+                )
         new_reports.append(modified)
 
     return AdversarialTask(
