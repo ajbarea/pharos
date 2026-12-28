@@ -14,6 +14,7 @@ Neither is hypothetical for a list maintained by hand alongside the code it name
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -378,16 +379,80 @@ def test_make_ci_runs_what_the_workflow_runs():
     assert remote, "parsed no measurement steps out of the workflow; the parser broke"
 
 
-#: Workflow commands `make ci` is not expected to run, each with the reason. Setup is the
-#: only shape that qualifies so far: it prepares the environment the target assumes rather
-#: than being a gate the target skips.
+#: Workflow commands `make ci` is not expected to run, each with the reason: setup, which
+#: prepares the environment the target assumes, and a command the target runs in a stricter
+#: form.
 WORKFLOW_ONLY = {
     "uv sync --all-groups": "environment setup; `make setup` does this before `make ci`",
+    "uv run pytest -m not slow and not browser": "`make ci` runs the same tests with coverage",
 }
 
 #: Flags that only produce artifacts for the Codecov upload steps, which have no local
 #: counterpart. Dropped before comparing, so the command underneath can still be matched.
 UPLOAD_ONLY_FLAGS = {"--cov-report=xml", "--junitxml=junit.xml", "-o", "junit_family=legacy"}
+
+
+def _suite_problems(doc: dict[str, Any]) -> list[str]:
+    """What stops a Python version in the matrix from running the whole suite exactly once."""
+    import re
+    import shlex
+
+    job = doc["jobs"]["lint-and-test"]
+    steps = [s for s in job["steps"] if re.search(r"\bpytest\b", s.get("run", ""))]
+    problems = []
+    selections = set()
+    for step in steps:
+        words = shlex.split(step["run"])
+        after_pytest = words[words.index("pytest") + 1 :]
+        selections.add(after_pytest[after_pytest.index("-m") + 1] if "-m" in after_pytest else None)
+        if step.get("continue-on-error"):
+            problems.append(f"{step.get('name')}: a failure would not fail the job")
+    if len(selections) != 1:
+        problems.append(f"the steps select different tests: {selections}")
+    for version in job["strategy"]["matrix"]["python-version"]:
+        ran = 0
+        for step in steps:
+            condition = re.fullmatch(
+                r"matrix\.python-version (==|!=) '([\d.]+)'", str(step.get("if", "")).strip()
+            )
+            if condition is None:
+                problems.append(f"{step.get('name')}: a condition this check cannot read")
+                continue
+            ran += (condition[2] == version) == (condition[1] == "==")
+        if ran != 1:
+            problems.append(f"Python {version} runs the suite {ran} times")
+    return problems
+
+
+def _ci_workflow() -> dict[str, Any]:
+    import yaml
+
+    return yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+
+
+def test_every_python_version_runs_the_suite_once():
+    """Two steps share the suite by version, so a slip in either skips a version silently."""
+    assert _suite_problems(_ci_workflow()) == []
+
+
+@pytest.mark.parametrize(
+    "fault", ["deleted", "never true", "other tests", "other version", "ignored"]
+)
+def test_the_suite_check_sees_a_version_that_stops_testing(fault):
+    doc = _ci_workflow()
+    steps = doc["jobs"]["lint-and-test"]["steps"]
+    plain = next(s for s in steps if s.get("name") == "Tests")
+    if fault == "deleted":
+        steps.remove(plain)
+    elif fault == "never true":
+        plain["if"] = "false"
+    elif fault == "other tests":
+        plain["run"] = 'uv run pytest -m "browser"'
+    elif fault == "other version":
+        plain["if"] = "matrix.python-version == '3.12'"
+    else:
+        plain["continue-on-error"] = True
+    assert _suite_problems(doc)
 
 
 def _strip_upload_flags(command: str) -> str:

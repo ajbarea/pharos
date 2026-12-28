@@ -85,20 +85,19 @@ jobs:
       # run here. The margin is deliberate -- an earlier floor sat 0.04 points under
       # the measurement and any new line turned the build red.
       #
-      # The same floor is a different bar on each leg, and the difference is the
+      # The same floor would be a different bar on each leg, and the difference is the
       # interpreter rather than the code. Under 3.14 a bare annotation is no longer an
       # executable statement, so every dataclass field drops out of the denominator:
       # `measure_audit_policy.py` counts 128 statements on 3.12 and 108 on 3.14, which
       # is exactly its 20 annotation-only lines. The run this comment was written from
       # measured 92.66% on 3.12 and 3.13 and 92.26% on 3.14 from one commit.
       #
-      # Since the legs disagree, the two things that speak for the project -- the
-      # required check on main and the number Codecov publishes -- are both taken from
-      # 3.14, the strictest of them. The alternative shape is to upload each leg's
-      # partial and enforce once over the combined report; it would report the same
-      # verdict here, because nothing in src/ or scripts/ branches on interpreter
-      # version and so no leg can cover a line another cannot reach. It would only
-      # start to matter if version-conditional code appeared.
+      # So coverage is measured on 3.14 alone, the strictest leg: the floor and the number
+      # Codecov publishes both come from there. The other two run the same tests without
+      # measuring. Before 3.14 coverage.py cannot measure branches through sys.monitoring
+      # and falls back to its slower tracer: the 3.12 leg took 13 to 26 minutes over four
+      # runs, and 8 without coverage.
+      # https://coverage.readthedocs.io/en/latest/config.html#run-core
       # `-m "not slow"`: the one slow test shells out to `scripts/logcheck.py`, which the
       # blocking `shortcut-gate` job runs as its own step. Running it here too put the
       # whole measurement sweep on every interpreter, three times per run, for an
@@ -110,13 +109,18 @@ jobs:
       #
       # `not browser`: those drive Chromium, which this job does not install. The docs
       # `build` job installs it and runs them against the explorer it publishes.
-      - run: >
+      - name: Tests, with coverage
+        if: matrix.python-version == '3.14'
+        run: >
           uv run pytest -m "not slow and not browser" --cov=pharos --cov=scripts --cov-branch
           --cov-report=term-missing --cov-report=xml --cov-fail-under=92
           --junitxml=junit.xml -o junit_family=legacy
-      # Only one matrix leg uploads. Three reports would be merged into the same commit
-      # and would race each other doing it, and the merge would resolve to the most
-      # generous of the three rather than the one the gate is set against.
+      - name: Tests
+        if: matrix.python-version != '3.14'
+        run: uv run pytest -m "not slow and not browser"
+      # Only 3.14 makes a report, so only 3.14 uploads. Reports from several legs would be
+      # merged into the same commit, and the merge would resolve to the most generous one
+      # rather than the one the gate is set against.
       - name: Upload coverage to Codecov
         if: matrix.python-version == '3.14'
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1

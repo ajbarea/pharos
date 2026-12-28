@@ -1,5 +1,11 @@
 # IMPL
 
+## Branch ci/coverage-on-one-leg: PR checks run faster (ajbarea/techne#620)
+
+- **Slice**: only the 3.14 leg measures coverage; 3.12 and 3.13 run the same tests without it.
+- **Verify**: `uv run pytest tests/test_logcheck.py -k make_ci`, then the step times of the three legs in CI.
+- **Next**: read the times. If a leg still takes over 10 minutes, `--durations=25` on that leg comes next.
+
 ## Branch fix/small-1226: the synonym swap misses no report and keeps the meaning (#125)
 
 - **Slice**: `adversarial.py` swaps a term in any case and drops "freeboard"; the telemetry hint names `uv sync`.
