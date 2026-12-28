@@ -311,11 +311,13 @@ def _normalize(command: str) -> str:
 
     Whitespace collapses because the workflow folds long commands over several lines;
     `$$` becomes `$` because make escapes it; quotes go because `"$seed"` and `$$seed`
-    are the same loop variable written for two readers; and `;` goes because a loop
+    are the same loop variable written for two readers; `|| exit 1` goes because CI's shell
+    stops at a failure by itself and make's does not; and `;` goes because a loop
     written across three lines separates with newlines where a one-liner needs the
     semicolon, which is a difference in typography rather than in what runs.
     """
-    collapsed = " ".join(command.replace("$$", "$").replace('"', "").replace(";", " ").split())
+    plain = command.replace(" || exit 1", "").replace("$$", "$").replace('"', "")
+    collapsed = " ".join(plain.replace(";", " ").split())
     # A trailing discard of stdout is volume, not behaviour: `make ci` silences the tree
     # stamp because it prints a hash nobody reads at that point, and the workflow does not.
     # Only this exact suffix, so a redirect that sends output somewhere real still counts as
@@ -653,6 +655,21 @@ def test_make_ci_runs_nothing_the_workflow_does_not():
         "missing a gate the local target has, or the target has grown something the gate "
         "never verifies."
     )
+
+
+def test_make_ci_stops_when_any_gate_seed_fails(tmp_path):
+    """CI's shell stops at the first failing seed; a plain loop reports only the last one."""
+    loops = [c for c in _make_ci_recipe() if c.startswith("for seed")]
+    assert len(loops) == 1
+    uv = tmp_path / "uv"
+    uv.write_text('#!/bin/sh\ncase "$*" in *"--seed 1 "*) exit 1 ;; esac\n', encoding="utf-8")
+    uv.chmod(0o755)
+    completed = subprocess.run(  # noqa: S603
+        ["/bin/sh", "-c", loops[0].replace("$$", "$")],
+        env={"PATH": str(tmp_path)},
+        check=False,
+    )
+    assert completed.returncode == 1
 
 
 def test_every_model_free_measurement_reaches_ci():

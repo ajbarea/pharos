@@ -183,7 +183,7 @@ ci:                        ## Run every CI gate in order, exactly as the workflo
 	# After the suite, matching `ci.yml`: a CVE in a transitive dependency must not mask a
 	# real test failure. The only step here that reaches the network.
 	uv run pip-audit
-	for seed in 1 7 11 23 101 202 303; do uv run python -m pharos.cli gate --seed $$seed --events 400; done
+	for seed in 1 7 11 23 101 202 303; do uv run python -m pharos.cli gate --seed $$seed --events 400 || exit 1; done
 	uv run python scripts/measure_analyst_review.py
 	uv run python scripts/measure_review_sweep.py
 	uv run python scripts/measure_power.py
