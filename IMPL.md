@@ -5,7 +5,7 @@
 - **Slice**: `shortcut-gate` was one job of 10 to 18 min. Its steps now run in five `gate-*` jobs cut by measured time, each stamping its own tree; `shortcut-gate` keeps its name as the required check and passes only when all five succeed.
 - **Done**: no command lost or changed; guards in `tests/test_logcheck.py` (`-k gate`). #139 (coverage on 3.14 only) is merged.
 - **Verify**: `uv run pytest tests/test_logcheck.py tests/test_workflows.py -m "not slow"`, then the job times in CI.
-- **Next**: CI times, an independent review, merge, the row on techne#620.
+- **Next**: merge on green, then the before and after row on techne#620. Two CI runs took about 6.5 min in all, down from 19. Reviewed twice; the findings are answered.
 
 ## Branch fix/small-1226: the synonym swap misses no report and keeps the meaning (#125)
 
