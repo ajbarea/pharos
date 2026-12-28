@@ -64,7 +64,7 @@ belong here.
 - `make review` → replays the committed triage verdicts past the analyst grid.
   Needs no model and no network, and refuses to run when a `results/triage_lift-*.json`
   artifact disagrees with the corpus this commit generates. That refusal is the
-  drift guard for finding 7, and it runs in the `shortcut-gate` CI job.
+  drift guard for finding 7, and it runs in the `gate-measurements` CI job.
 - `uv run pip-audit`
 
 ### do_not_run (interactive / long-running)
@@ -80,14 +80,13 @@ belong here.
 ## ci_audit
 
 - workflows: `.github/workflows/ci.yml` (lint-and-test on 3.12/3.13/3.14,
-  shortcut-gate), `.github/workflows/docs.yml` (Zensical build + Pages deploy),
+  five `gate-*` parts, and shortcut-gate, which passes only when all five did), `.github/workflows/docs.yml` (Zensical build + Pages deploy),
   `.github/workflows/sibling-links.yml` (weekly, plus any push to
   `tests/test_docs_claims.py`: clones `kourai-khryseai` beside this repository and runs
   the one exemption test the per-PR gate can only skip). Not a required check, and it is
   the only workflow whose failure arrives by notification rather than on a pull request.
 - required checks on `main`: all three `lint-and-test` legs, `shortcut-gate`
-  (which also replays the analyst grid over the committed verdicts), and `build`, the
-  docs site. 3.14 was
+  (which speaks for the five `gate-*` parts), and `build`, the docs site. 3.14 was
   added late, and until 2026-08-15 it was the only leg not required — while also
   being the strictest coverage denominator, since a bare annotation is not an
   executable statement there. The Codecov upload moved to the same leg for the
@@ -95,10 +94,11 @@ belong here.
 - `cancel-in-progress` is scoped to pull requests. It was unconditional once, and
   6 of 15 runs were cancelled on main; one real failure went unobserved because the
   run that would have shown it fixed was itself cancelled.
-- The shortcut-gate job is blocking and is a release condition, not a formality: a
+- The shortcut-gate check is blocking and is a release condition, not a formality: a
   corpus whose surface baseline is above the ceiling, or was measured without a
   permutation null, cannot support a triage claim.
-- expected noise: one `rdflib` DeprecationWarning via `mlcroissant`, upstream, raised
+- expected noise: zizmor warns that `ci.yml` has YAML anchors, which the gate's parts share
+  their setup steps through; it still reads those steps in every job. One `rdflib` DeprecationWarning via `mlcroissant`, upstream, raised
   three times per matrix leg -- once per test in `test_croissant_validation.py`, which is
   what `3 warnings` in the pytest summary is. `pip-audit` is currently clean.
 - the coverage denominator is interpreter-dependent, so CI measures it on 3.14 only. Under

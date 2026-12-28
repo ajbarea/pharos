@@ -50,8 +50,9 @@ jobs:
       # No step here runs a git operation against the remote, and every step after this
       # one resolves and executes third-party package code, so the token has no reason to
       # stay in `.git/config` for it to reach. `docs.yml` has said so since it was
-      # written; this job and the gate below had not.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # written; this job and the gate below had not. The gate's parts reuse the step.
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -99,7 +100,7 @@ jobs:
       # runs, and 8 without coverage.
       # https://coverage.readthedocs.io/en/latest/config.html#run-core
       # `-m "not slow"`: the one slow test shells out to `scripts/logcheck.py`, which the
-      # blocking `shortcut-gate` job runs as its own step. Running it here too put the
+      # blocking gate runs as its own step, in `gate-log-summary`. Running it here too put the
       # whole measurement sweep on every interpreter, three times per run, for an
       # assertion that is a strict subset of what that step already makes -- logcheck
       # exits non-zero on a failed script, an unexpected warning, an expected warning
@@ -150,41 +151,62 @@ jobs:
       - name: Audit dependencies
         run: uv run pip-audit
 
-  shortcut-gate:
-    # A release condition, and blocking. A corpus whose surface baseline is above the
-    # ceiling, or was measured without a permutation null, cannot support a triage
-    # claim, and a fleet trained on one would federate the tell to every deployment.
-    # A baseline that does not exceed its null still passes: that is a smaller leak.
-    #
-    # Note what is NOT required: a baseline at chance. Ground truth is defined by
-    # the presence of particular content, so plants carry the significant facts
-    # more often by construction and shape carries some information necessarily.
-    # The requirement is that the baseline be measured, bounded, and published.
+  # The shortcut gate, in five parts that run at the same time (ajbarea/techne#620). They
+  # were one job of 10 to 18 minutes, running one step after another. The cuts follow each
+  # step's longest time over eight runs, so a part takes at most about 4.5 minutes. The parts
+  # keep the order `make ci` runs in, which tests/test_logcheck.py compares. A new part has to
+  # join `needs` in `shortcut-gate` below; the same tests fail until it does.
+  #
+  # A release condition, and blocking. A corpus whose surface baseline is above the
+  # ceiling, or was measured without a permutation null, cannot support a triage
+  # claim, and a fleet trained on one would federate the tell to every deployment.
+  # A baseline that does not exceed its null still passes: that is a smaller leak.
+  #
+  # Note what is NOT required: a baseline at chance. Ground truth is defined by
+  # the presence of particular content, so plants carry the significant facts
+  # more often by construction and shape carries some information necessarily.
+  # The requirement is that the baseline be measured, bounded, and published.
+  gate-seeds:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - *checkout
+      - &gate-uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
           prune-cache: true
-          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          # The parts share one cache, so one of them saves it.
+          save-cache: ${{ github.ref == 'refs/heads/main' && github.job == 'gate-seeds' }}
           cache-suffix: shortcut-gate
-      - run: uv sync --all-groups
+      - &gate-sync
+        run: uv sync --all-groups
+      # Stamp the tree before the measurement steps and check the stamp after them.
+      # A local gate is where this bites -- ten minutes is long enough to edit a file
+      # mid-run, which on 2026-08-06 produced a plausible 92.52% for a tree that never
+      # existed -- but it runs here too, in every part, because `make ci` promises to be
+      # exactly this workflow and a guard present in only one of them is drift by
+      # construction.
+      - &gate-stamp
+        name: Stamp the tree the gate is about to measure
+        run: uv run python scripts/tree_fingerprint.py --write .gate-fingerprint
       - name: Gate several seeds
         run: |
           for seed in 1 7 11 23 101 202 303; do
             uv run python -m pharos.cli gate --seed "$seed" --events 400
           done
-      # Stamp the tree before the measurement steps and check the stamp after them.
-      # A local gate is where this bites -- ten minutes is long enough to edit a file
-      # mid-run, which on 2026-08-06 produced a plausible 92.52% for a tree that never
-      # existed -- but it runs here too, because `make ci` promises to be exactly this
-      # workflow and a guard present in only one of them is drift by construction.
-      - name: Stamp the tree the gate is about to measure
-        run: uv run python scripts/tree_fingerprint.py --write .gate-fingerprint
+      - &gate-verify
+        name: Confirm the tree did not move while the gate ran
+        run: uv run python scripts/tree_fingerprint.py --verify .gate-fingerprint
+
+  gate-measurements:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - *gate-uv
+      - *gate-sync
+      - *gate-stamp
       # The committed triage artifacts have to still describe the corpus this commit
       # generates. This replay refuses to join an artifact whose rows disagree with
       # the regenerated tasks, so it is the drift guard behind every number finding 7
@@ -288,6 +310,16 @@ jobs:
       # and if that ever stops holding the statistic is reading something else.
       - name: Test whether the shape of the error is visible from the aggregate
         run: uv run python scripts/measure_error_shape.py
+      - *gate-verify
+
+  gate-latent-blind-spot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - *gate-uv
+      - *gate-sync
+      - *gate-stamp
       # Finding 30, and the negative control that makes it a comparison rather than a
       # demonstration: the channel scan must stay silent on the latent construction and
       # must fire on the channel-keyed one built from the same corpus. If those two ever
@@ -301,15 +333,35 @@ jobs:
       # basin rather than the estimator. Twenty seconds, no model.
       - name: Sweep the start the estimator is given
         run: uv run python scripts/measure_estimator_initialization.py
+      - *gate-verify
+
+  gate-fleet-size:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - *gate-uv
+      - *gate-sync
+      - *gate-stamp
       # A model-free measurement whose artifact had no CI regeneration, only a table
       # check against it. `sync_docs_tables --check` compares the page to the artifact,
       # so a stale artifact passed in both places.
       #
       # `measure_federation_eligibility.py` looks like it belongs here and does not: it
       # reaches Ollama through `pharos.attribute`, so finding 2 is model-backed and its
-      # absence from this job is the same deliberate exclusion as the rest of them.
+      # absence from the gate is the same deliberate exclusion as the rest of them.
       - name: Sweep the fleet size the estimators were measured at
         run: uv run python scripts/measure_fleet_sensitivity.py
+      - *gate-verify
+
+  gate-log-summary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - *gate-uv
+      - *gate-sync
+      - *gate-stamp
       # Fails on a warning the project does not expect, and on an expected warning
       # that stopped firing. The second case is the subtle one: a finding that quietly
       # stops reporting itself looks identical to a clean run.
@@ -321,6 +373,21 @@ jobs:
       # generated blocks at all, since a guard that verifies nothing must not pass.
       - name: Check the docs tables against their artifacts
         run: uv run python scripts/sync_docs_tables.py --check
-      - name: Confirm the tree did not move while the gate ran
-        run: uv run python scripts/tree_fingerprint.py --verify .gate-fingerprint
+      - *gate-verify
 
+  # The one required check for the five parts. GitHub reports a skipped job as a success,
+  # and skips a job whose `needs` failed, so this one always runs and passes only when every
+  # part says `success`: a failed, cancelled or skipped part fails it.
+  # https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-jobs-with-conditions
+  shortcut-gate:
+    if: always()
+    needs: [gate-seeds, gate-measurements, gate-latent-blind-spot, gate-fleet-size, gate-log-summary]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part of the gate passed
+        env:
+          PARTS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$PARTS"
+          jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$PARTS"
