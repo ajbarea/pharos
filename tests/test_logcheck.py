@@ -11,6 +11,7 @@ itself. Two ways it can quietly stop working, both of which leave it exiting 0:
 Neither is hypothetical for a list maintained by hand alongside the code it names.
 """
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -287,6 +288,12 @@ def test_each_warning_a_script_logs_is_loud_and_says_who_warned_of_what(tmp_path
     ]
 
 
+#: The required check that speaks for every part of the gate.
+GATE = "shortcut-gate"
+STAMP = "uv run python scripts/tree_fingerprint.py --write .gate-fingerprint"
+VERIFY = "uv run python scripts/tree_fingerprint.py --verify .gate-fingerprint"
+
+
 def _make_ci_recipe() -> list[str]:
     """The command lines of the Makefile's `ci` target."""
     lines = (ROOT / "Makefile").read_text(encoding="utf-8").splitlines()
@@ -335,15 +342,15 @@ def _workflow_runs_by_job() -> list[tuple[str, list[str]]]:
     """`(job name, its run commands in order)`.
 
     Grouped rather than flattened, because the ordering question is only answerable per
-    job: the workflow splits across `lint-and-test` and `shortcut-gate`, which run in
+    job: the workflow splits across `lint-and-test` and the parts of the gate, which run in
     parallel and have no order relative to each other, while `make ci` is one sequence.
+    `shortcut-gate` itself only reads how the parts ended, which has no local counterpart;
+    `_gate_problems` holds it to that one step.
     """
-    import yaml
-
-    doc = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     return [
         (name, [_normalize(step["run"]) for step in job.get("steps", []) if "run" in step])
-        for name, job in doc["jobs"].items()
+        for name, job in _ci_workflow()["jobs"].items()
+        if name != GATE
     ]
 
 
@@ -366,8 +373,10 @@ def test_make_ci_runs_what_the_workflow_runs():
     against a generator change. A local gate that is a subset of the remote one is the
     worst arrangement available, because it passes and means nothing.
     """
-    local = _measurements(_make_ci_recipe())
-    remote = _measurements(_workflow_runs())
+    stamp, *local, verify = _measurements(_make_ci_recipe())
+    assert stamp == verify == "tree_fingerprint.py", "`make ci` is not stamped end to end"
+    # Each part of the gate stamps its own checkout, which `_gate_problems` checks.
+    remote = [s for s in _measurements(_workflow_runs()) if s != "tree_fingerprint.py"]
 
     assert local == remote, (
         "make ci and .github/workflows/ci.yml disagree.\n"
@@ -455,6 +464,109 @@ def test_the_suite_check_sees_a_version_that_stops_testing(fault):
     assert _suite_problems(doc)
 
 
+def _gate_problems(doc: dict[str, Any]) -> list[str]:
+    """What would let the required check pass while a part of the gate did not."""
+    jobs = doc["jobs"]
+    gate = jobs[GATE]
+    parts = set(jobs) - {GATE, "lint-and-test"}
+    problems = []
+    if set(gate["needs"]) != parts:
+        problems.append(f"{GATE} does not wait for exactly the other jobs: {sorted(parts)}")
+    # Without `always()` a failed part skips this job, and GitHub counts a skip as a success.
+    if gate.get("if") != "always()":
+        problems.append(f"{GATE} can be skipped")
+    if len(gate["steps"]) != 1 or gate["steps"][0]["env"] != {"PARTS": "${{ toJSON(needs) }}"}:
+        problems.append(f"{GATE} does more or less than read how the parts ended")
+    for name in sorted({GATE, *parts}):
+        job = jobs[name]
+        if any("continue-on-error" in part for part in (job, *job["steps"])):
+            problems.append(f"{name}: a failure would not fail the job")
+        if any("if" in step for step in job["steps"]):
+            problems.append(f"{name}: a step can be skipped")
+    for name in sorted(parts):
+        runs = [_normalize(step["run"]) for step in jobs[name]["steps"] if "run" in step]
+        stamps = [i for i, run in enumerate(runs) if run in (STAMP, VERIFY)]
+        # Index 0 is `uv sync`, which the stamp needs.
+        if stamps != [1, len(runs) - 1] or [runs[i] for i in stamps] != [STAMP, VERIFY]:
+            problems.append(f"{name}: the tree stamp does not cover every step")
+    return problems
+
+
+def test_the_required_check_covers_every_part_of_the_gate():
+    assert _gate_problems(_ci_workflow()) == []
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "part not waited for",
+        "gate skipped",
+        "gate reads nothing",
+        "part ignored",
+        "step ignored",
+        "step skipped",
+        "no stamp",
+        "work after the check",
+    ],
+)
+def test_the_gate_check_sees_a_part_that_stops_counting(fault):
+    import copy
+
+    # Copied through, because the workflow's YAML aliases load as one shared object.
+    doc = {"jobs": {name: copy.deepcopy(job) for name, job in _ci_workflow()["jobs"].items()}}
+    gate, part = doc["jobs"][GATE], doc["jobs"]["gate-fleet-size"]
+    if fault == "part not waited for":
+        gate["needs"].remove("gate-fleet-size")
+    elif fault == "gate skipped":
+        del gate["if"]
+    elif fault == "gate reads nothing":
+        gate["steps"][0]["env"] = {"PARTS": "{}"}
+    elif fault == "part ignored":
+        part["continue-on-error"] = True
+    elif fault == "step ignored":
+        part["steps"][-2]["continue-on-error"] = True
+    elif fault == "step skipped":
+        part["steps"][-2]["if"] = "false"
+    elif fault == "no stamp":
+        part["steps"] = [s for s in part["steps"] if "--write" not in s.get("run", "")]
+    else:
+        part["steps"].append(part["steps"].pop(-2))
+    assert len(_gate_problems(doc)) == 1
+
+
+@pytest.mark.parametrize(
+    ("results", "passes"),
+    [
+        (["success", "success"], True),
+        (["success", "failure"], False),
+        (["success", "cancelled"], False),
+        (["success", "skipped"], False),
+        ([], False),
+        (None, False),
+    ],
+)
+def test_the_gate_passes_only_when_every_part_succeeded(results, passes):
+    """The step's own script, run as GitHub runs it, on what `needs` can hold."""
+    import json
+    import shutil
+
+    bash = shutil.which("bash")
+    assert bash and shutil.which("jq"), "the gate's step needs bash and jq"
+    parts = (
+        ""
+        if results is None
+        else json.dumps({f"p{i}": {"result": r, "outputs": {}} for i, r in enumerate(results)})
+    )
+    completed = subprocess.run(  # noqa: S603
+        [bash, "-e", "-c", _ci_workflow()["jobs"][GATE]["steps"][0]["run"]],
+        env={"PATH": os.environ["PATH"], "PARTS": parts},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert (completed.returncode == 0) is passes, completed.stdout + completed.stderr
+
+
 def _strip_upload_flags(command: str) -> str:
     """A command without the flags that exist only to feed the Codecov upload steps."""
     return " ".join(token for token in command.split() if token not in UPLOAD_ONLY_FLAGS)
@@ -485,24 +597,12 @@ def test_make_ci_runs_the_workflows_tool_steps_too():
     )
 
 
-#: Commands whose position in `make ci` deliberately differs from the workflow's, with the
-#: reason. Order is asserted below, so a difference that is intended has to say so here.
-ORDER_EXEMPT = {
-    "uv run python scripts/tree_fingerprint.py --write .gate-fingerprint": (
-        "the workflow stamps after the gate seeds, inside `shortcut-gate`; `make ci` stamps "
-        "before lint and the suite. In CI the suite runs in a different job and cannot be "
-        "covered by this stamp at all, so the local window is deliberately the wider of the "
-        "two. Matching the workflow here would mean covering less."
-    ),
-}
-
-
 def _first_out_of_order(wanted: list[str], actual: list[str]) -> str | None:
     """The first element of `wanted` that `actual` does not contain in that relative order.
 
     A subsequence test rather than an equality one: `make ci` legitimately holds commands
-    between the workflow's, because the workflow splits the same sequence over two jobs and
-    each job carries setup that the local target does not repeat.
+    between the workflow's, because the workflow splits the same sequence over several jobs
+    and each job carries setup that the local target does not repeat.
     """
     remaining = iter(actual)
     for want in wanted:
@@ -522,17 +622,12 @@ def test_make_ci_runs_them_in_the_workflows_order():
     recipe = [_strip_upload_flags(_normalize(c)) for c in _make_ci_recipe()]
 
     for job, commands in _workflow_runs_by_job():
-        wanted = [
-            _strip_upload_flags(c)
-            for c in commands
-            if c not in WORKFLOW_ONLY and c not in ORDER_EXEMPT
-        ]
+        wanted = [_strip_upload_flags(c) for c in commands if c not in WORKFLOW_ONLY]
         stray = _first_out_of_order(wanted, recipe)
         assert stray is None, (
             f"`make ci` does not run `{stray}` in the order `{job}` does. The workflow's "
             "steps have to appear in the target in the same relative order, since several "
-            "of them are only correct where they sit. Reorder the `ci` target, or name the "
-            "command in ORDER_EXEMPT with the reason its position differs."
+            "of them are only correct where they sit. Reorder the `ci` target."
         )
 
 

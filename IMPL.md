@@ -1,10 +1,11 @@
 # IMPL
 
-## Branch ci/coverage-on-one-leg: PR checks run faster (ajbarea/techne#620)
+## Branch ci/shortcut-gate-parallel: the gate runs in five parallel parts (ajbarea/techne#620)
 
-- **Slice**: only the 3.14 leg measures coverage; 3.12 and 3.13 run the same tests without it.
-- **Verify**: `uv run pytest tests/test_logcheck.py -k make_ci`, then the step times of the three legs in CI.
-- **Next**: read the times. If a leg still takes over 10 minutes, `--durations=25` on that leg comes next.
+- **Slice**: `shortcut-gate` was one job of 10 to 18 min. Its steps now run in five `gate-*` jobs cut by measured time, each stamping its own tree; `shortcut-gate` keeps its name as the required check and passes only when all five succeed.
+- **Done**: no command lost or changed; guards in `tests/test_logcheck.py` (`-k gate`). #139 (coverage on 3.14 only) is merged.
+- **Verify**: `uv run pytest tests/test_logcheck.py tests/test_workflows.py -m "not slow"`, then the job times in CI.
+- **Next**: CI times, an independent review, merge, the row on techne#620.
 
 ## Branch fix/small-1226: the synonym swap misses no report and keeps the meaning (#125)
 
