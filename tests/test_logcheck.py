@@ -391,6 +391,69 @@ WORKFLOW_ONLY = {
 UPLOAD_ONLY_FLAGS = {"--cov-report=xml", "--junitxml=junit.xml", "-o", "junit_family=legacy"}
 
 
+def _suite_problems(doc: dict) -> list[str]:
+    """What stops a Python version in the matrix from running the whole suite exactly once."""
+    import re
+    import shlex
+
+    job = doc["jobs"]["lint-and-test"]
+    steps = [s for s in job["steps"] if re.search(r"\bpytest\b", s.get("run", ""))]
+    problems = []
+    selections = set()
+    for step in steps:
+        words = shlex.split(step["run"])
+        after_pytest = words[words.index("pytest") + 1 :]
+        selections.add(after_pytest[after_pytest.index("-m") + 1] if "-m" in after_pytest else None)
+        if step.get("continue-on-error"):
+            problems.append(f"{step.get('name')}: a failure would not fail the job")
+    if len(selections) != 1:
+        problems.append(f"the steps select different tests: {selections}")
+    for version in job["strategy"]["matrix"]["python-version"]:
+        ran = 0
+        for step in steps:
+            condition = re.fullmatch(
+                r"matrix\.python-version (==|!=) '([\d.]+)'", str(step.get("if", "")).strip()
+            )
+            if condition is None:
+                problems.append(f"{step.get('name')}: a condition this check cannot read")
+                continue
+            ran += (condition[2] == version) == (condition[1] == "==")
+        if ran != 1:
+            problems.append(f"Python {version} runs the suite {ran} times")
+    return problems
+
+
+def _ci_workflow() -> dict:
+    import yaml
+
+    return yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+
+
+def test_every_python_version_runs_the_suite_once():
+    """Two steps share the suite by version, so a slip in either skips a version silently."""
+    assert _suite_problems(_ci_workflow()) == []
+
+
+@pytest.mark.parametrize(
+    "fault", ["deleted", "never true", "other tests", "other version", "ignored"]
+)
+def test_the_suite_check_sees_a_version_that_stops_testing(fault):
+    doc = _ci_workflow()
+    steps = doc["jobs"]["lint-and-test"]["steps"]
+    plain = next(s for s in steps if s.get("name") == "Tests")
+    if fault == "deleted":
+        steps.remove(plain)
+    elif fault == "never true":
+        plain["if"] = "false"
+    elif fault == "other tests":
+        plain["run"] = 'uv run pytest -m "browser"'
+    elif fault == "other version":
+        plain["if"] = "matrix.python-version == '3.12'"
+    else:
+        plain["continue-on-error"] = True
+    assert _suite_problems(doc)
+
+
 def _strip_upload_flags(command: str) -> str:
     """A command without the flags that exist only to feed the Codecov upload steps."""
     return " ".join(token for token in command.split() if token not in UPLOAD_ONLY_FLAGS)

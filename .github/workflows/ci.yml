@@ -85,7 +85,7 @@ jobs:
       # run here. The margin is deliberate -- an earlier floor sat 0.04 points under
       # the measurement and any new line turned the build red.
       #
-      # The same floor is a different bar on each leg, and the difference is the
+      # The same floor would be a different bar on each leg, and the difference is the
       # interpreter rather than the code. Under 3.14 a bare annotation is no longer an
       # executable statement, so every dataclass field drops out of the denominator:
       # `measure_audit_policy.py` counts 128 statements on 3.12 and 108 on 3.14, which
@@ -95,8 +95,8 @@ jobs:
       # So coverage is measured on 3.14 alone, the strictest leg: the floor and the number
       # Codecov publishes both come from there. The other two run the same tests without
       # measuring. Before 3.14 coverage.py cannot measure branches through sys.monitoring
-      # and falls back to its slower tracer, which made the 3.12 leg take 20 to 26 minutes
-      # against 6 to 7 on 3.14.
+      # and falls back to its slower tracer: the 3.12 leg took 13 to 26 minutes over four
+      # runs, and 8 without coverage.
       # https://coverage.readthedocs.io/en/latest/config.html#run-core
       # `-m "not slow"`: the one slow test shells out to `scripts/logcheck.py`, which the
       # blocking `shortcut-gate` job runs as its own step. Running it here too put the
@@ -118,9 +118,9 @@ jobs:
       - name: Tests
         if: matrix.python-version != '3.14'
         run: uv run pytest -m "not slow and not browser"
-      # Only one matrix leg uploads. Three reports would be merged into the same commit
-      # and would race each other doing it, and the merge would resolve to the most
-      # generous of the three rather than the one the gate is set against.
+      # Only 3.14 makes a report, so only 3.14 uploads. Reports from several legs would be
+      # merged into the same commit, and the merge would resolve to the most generous one
+      # rather than the one the gate is set against.
       - name: Upload coverage to Codecov
         if: matrix.python-version == '3.14'
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1

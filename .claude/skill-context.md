@@ -101,7 +101,7 @@ belong here.
 - expected noise: one `rdflib` DeprecationWarning via `mlcroissant`, upstream, raised
   three times per matrix leg -- once per test in `test_croissant_validation.py`, which is
   what `3 warnings` in the pytest summary is. `pip-audit` is currently clean.
-- the coverage denominator is interpreter-dependent, so one floor is three bars. Under
+- the coverage denominator is interpreter-dependent, so CI measures it on 3.14 only. Under
   3.14 a bare annotation is not an executable statement (deferred annotations), so
   dataclass fields leave the denominator. The gap is the durable part, four tenths of a
   point in both runs measured so far; the totals move with every commit, so read them from
