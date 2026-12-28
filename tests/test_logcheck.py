@@ -55,7 +55,7 @@ def test_the_model_free_sweep_covers_the_model_free_measurements():
         "measure_federation_eligibility.py": "deterministic; emits no measurement events",
         # Model-free and CPU-only, so it does not belong with the entries above, but it
         # re-runs three of the swept scripts across five fleet sizes and takes roughly
-        # twenty minutes. Logcheck runs inside the blocking `shortcut-gate` job, and a
+        # twenty minutes. Logcheck runs inside the blocking gate, and a
         # sensitivity sweep is not something a commit needs re-derived to be accepted.
         # `make fleet-sensitivity` runs it, and its own artifact carries the invariants.
         "measure_fleet_sensitivity.py": "re-runs three swept scripts; minutes, not seconds",
@@ -373,8 +373,11 @@ def test_make_ci_runs_what_the_workflow_runs():
     against a generator change. A local gate that is a subset of the remote one is the
     worst arrangement available, because it passes and means nothing.
     """
-    stamp, *local, verify = _measurements(_make_ci_recipe())
-    assert stamp == verify == "tree_fingerprint.py", "`make ci` is not stamped end to end"
+    # The stamp comes before the suite, not only before the measurements: the 2026-08-06
+    # incident was a file edited while the suite measured coverage.
+    stamp, *steps, verify = [c for c in map(_normalize, _make_ci_recipe()) if c[0] != "#"]
+    assert (stamp, verify) == (STAMP, VERIFY), "`make ci` is not stamped end to end"
+    local = _measurements(steps)
     # Each part of the gate stamps its own checkout, which `_gate_problems` checks.
     remote = [s for s in _measurements(_workflow_runs()) if s != "tree_fingerprint.py"]
 
