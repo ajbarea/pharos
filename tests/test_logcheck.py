@@ -378,11 +378,12 @@ def test_make_ci_runs_what_the_workflow_runs():
     assert remote, "parsed no measurement steps out of the workflow; the parser broke"
 
 
-#: Workflow commands `make ci` is not expected to run, each with the reason. Setup is the
-#: only shape that qualifies so far: it prepares the environment the target assumes rather
-#: than being a gate the target skips.
+#: Workflow commands `make ci` is not expected to run, each with the reason: setup, which
+#: prepares the environment the target assumes, and a command the target runs in a stricter
+#: form.
 WORKFLOW_ONLY = {
     "uv sync --all-groups": "environment setup; `make setup` does this before `make ci`",
+    "uv run pytest -m not slow and not browser": "`make ci` runs the same tests with coverage",
 }
 
 #: Flags that only produce artifacts for the Codecov upload steps, which have no local

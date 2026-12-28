@@ -92,13 +92,12 @@ jobs:
       # is exactly its 20 annotation-only lines. The run this comment was written from
       # measured 92.66% on 3.12 and 3.13 and 92.26% on 3.14 from one commit.
       #
-      # Since the legs disagree, the two things that speak for the project -- the
-      # required check on main and the number Codecov publishes -- are both taken from
-      # 3.14, the strictest of them. The alternative shape is to upload each leg's
-      # partial and enforce once over the combined report; it would report the same
-      # verdict here, because nothing in src/ or scripts/ branches on interpreter
-      # version and so no leg can cover a line another cannot reach. It would only
-      # start to matter if version-conditional code appeared.
+      # So coverage is measured on 3.14 alone, the strictest leg: the floor and the number
+      # Codecov publishes both come from there. The other two run the same tests without
+      # measuring. Before 3.14 coverage.py cannot measure branches through sys.monitoring
+      # and falls back to its slower tracer, which made the 3.12 leg take 20 to 26 minutes
+      # against 6 to 7 on 3.14.
+      # https://coverage.readthedocs.io/en/latest/config.html#run-core
       # `-m "not slow"`: the one slow test shells out to `scripts/logcheck.py`, which the
       # blocking `shortcut-gate` job runs as its own step. Running it here too put the
       # whole measurement sweep on every interpreter, three times per run, for an
@@ -110,10 +109,15 @@ jobs:
       #
       # `not browser`: those drive Chromium, which this job does not install. The docs
       # `build` job installs it and runs them against the explorer it publishes.
-      - run: >
+      - name: Tests, with coverage
+        if: matrix.python-version == '3.14'
+        run: >
           uv run pytest -m "not slow and not browser" --cov=pharos --cov=scripts --cov-branch
           --cov-report=term-missing --cov-report=xml --cov-fail-under=92
           --junitxml=junit.xml -o junit_family=legacy
+      - name: Tests
+        if: matrix.python-version != '3.14'
+        run: uv run pytest -m "not slow and not browser"
       # Only one matrix leg uploads. Three reports would be merged into the same commit
       # and would race each other doing it, and the merge would resolve to the most
       # generous of the three rather than the one the gate is set against.
