@@ -14,6 +14,7 @@ Neither is hypothetical for a list maintained by hand alongside the code it name
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -391,7 +392,7 @@ WORKFLOW_ONLY = {
 UPLOAD_ONLY_FLAGS = {"--cov-report=xml", "--junitxml=junit.xml", "-o", "junit_family=legacy"}
 
 
-def _suite_problems(doc: dict) -> list[str]:
+def _suite_problems(doc: dict[str, Any]) -> list[str]:
     """What stops a Python version in the matrix from running the whole suite exactly once."""
     import re
     import shlex
@@ -423,7 +424,7 @@ def _suite_problems(doc: dict) -> list[str]:
     return problems
 
 
-def _ci_workflow() -> dict:
+def _ci_workflow() -> dict[str, Any]:
     import yaml
 
     return yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
