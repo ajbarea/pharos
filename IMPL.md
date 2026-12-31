@@ -1,5 +1,11 @@
 # IMPL
 
+## Branch ci/skips-declared: in CI, a test that skips fails the run unless a list names it (ajbarea/techne#763)
+
+- **Slice**: `tests/ci_skips.py` is techne's copy (edit it there). `tests/ci-skips.toml` declares the one skip CI has (a sibling repository that only `sibling-links.yml` checks out).
+- **Verify**: `CI=true uv run pytest tests/test_ci_skips.py`
+- **Next**: review, CI, then the orchestrator merges.
+
 ## Branch fix/test-leftovers: a test run leaves nothing in the temporary folder (ajbarea/klepsydra#1182)
 
 - **Slice**: `tests/leftovers.py` is techne's copy (edit it there). It keeps a run in one folder, removes that, and fails a passed test that leaves something. The suite's log file moved into that folder.
