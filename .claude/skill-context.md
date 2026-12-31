@@ -49,7 +49,8 @@ belong here.
 
 ### Phase 4 — Test
 
-- `make test` → `pytest --cov=pharos --cov=scripts --cov-branch --cov-fail-under=92`
+- `make test` → `pytest --cov=pharos --cov=scripts --cov-branch --cov-fail-under=92`; in CI, a skip that `tests/ci-skips.toml` does not name fails it
+  (`tests/ci_skips.py`, a copy of techne's)
 - Coverage spans `scripts/` as well as the library, because the scripts produce
   every published number. Orchestration bodies are excluded via
   `[tool.coverage.report] exclude_also`; the pure logic is not.

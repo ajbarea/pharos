@@ -26,7 +26,9 @@ from typing import Any
 
 import pytest
 
-pytest_plugins = ["leftovers"]  # a passed run leaves nothing in the temporary folder
+# leftovers: a passed run leaves nothing in the temporary folder. ci_skips: in CI, a skip that
+# ci-skips.toml does not name fails the run.
+pytest_plugins = ["leftovers", "ci_skips"]
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
