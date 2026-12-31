@@ -180,6 +180,8 @@ indent-style = "space"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q -ra"
+# Only a failed test keeps its folder; tests/leftovers.py removes the rest of the run.
+tmp_path_retention_policy = "failed"
 # `slow` runs by default, so `make test` and a bare `pytest` still carry it: locally it is
 # the one command that checks the whole sweep, and it earned that the first time it ran, by
 # catching that GLAD does not converge on one fleet composition whose numbers were already

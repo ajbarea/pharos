@@ -1,5 +1,11 @@
 # IMPL
 
+## Branch fix/test-leftovers: a test run leaves nothing in the temporary folder (ajbarea/klepsydra#1182)
+
+- **Slice**: `tests/leftovers.py` is techne's copy (edit it there). It keeps a run in one folder, removes that, and fails a passed test that leaves something. The suite's log file moved into that folder.
+- **Verify**: `uv run pytest tests/test_leftovers.py`
+- **Next**: review, CI, then the orchestrator merges.
+
 ## Branch ci/shortcut-gate-parallel: the gate runs in five parallel parts (ajbarea/techne#620)
 
 - **Slice**: `shortcut-gate` was one job of 10 to 18 min. Its steps now run in five `gate-*` jobs cut by measured time, each stamping its own tree; `shortcut-gate` keeps its name as the required check and passes only when all five succeed.
