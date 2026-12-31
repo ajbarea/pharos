@@ -20,12 +20,13 @@ together.
 import json
 import os
 import sys
-import tempfile
 from functools import cache
 from pathlib import Path
 from typing import Any
 
 import pytest
+
+pytest_plugins = ["leftovers"]  # a passed run leaves nothing in the temporary folder
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
@@ -33,8 +34,14 @@ RESULTS = ROOT / "results"
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
-# The suite's lines, and those of the scripts it starts, stay out of the user's own log.
-os.environ["PHAROS_LOG_FILE"] = str(Path(tempfile.mkdtemp(prefix="pharos-log-")) / "pharos.log")
+
+def pytest_sessionstart(session: pytest.Session) -> None:
+    """The suite's lines, and those of the scripts it starts, stay out of the user's own log. The
+    file is in the run's folder, and named before the test modules load."""
+    from leftovers import factory_of  # pytest loads the plugin first, to rewrite its asserts
+
+    folder = factory_of(session.config).mktemp("log")
+    os.environ["PHAROS_LOG_FILE"] = str(folder / "pharos.log")
 
 
 @cache
