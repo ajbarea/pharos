@@ -1,6 +1,11 @@
-# Model Selection & Registry
+---
+description: Which models Pharos knows, how to name one for a run, and how to compare several on the same tasks.
+---
 
-Inspect installed and verified models in the Pharos model registry:
+# Choosing a model
+
+Pharos keeps a list of the models it knows. This prints it, and shows which are on your
+machine and which have been run on a Pharos task:
 
 ```bash
 uv run python -m pharos.cli models
@@ -16,57 +21,49 @@ mistral-7b       mistral:7b-instruct                7B      4.1     yes        y
 qwen2.5-14b      qwen2.5:14b-instruct               14B     9.0     no         yes
 ```
 
----
+## Naming a model
 
-## Model Selection Syntax
-
-The Ollama-backed measurement scripts accept a registry key, raw tag, or passthrough for `--model`. `train_adapter.py` takes a Hugging Face model id instead, and `measure_edge_cost.py` takes raw tags only:
+The scripts that call a model through Ollama take `--model` with a key from the list, an Ollama tag, or any other name. `train_adapter.py` takes a Hugging Face model id instead, and `measure_edge_cost.py` takes raw tags only:
 
 ```bash
-# Using a registry key
+# A key from the list
 uv run python scripts/measure_triage_lift.py --model llama3.1-8b --tasks 40
 
-# Passthrough for unlisted / large models
+# A model that is not on the list
 uv run python scripts/measure_triage_lift.py --model some-model:70b
 ```
 
----
+## What the columns mean
 
-## Registry Verification Mechanics
+| Column | Meaning |
+| :--- | :--- |
+| `VERIFIED` | `yes` when the model has run the triage task here and its answers could be read. A test checks this, so nobody can set it from a guess |
+| `INSTALLED` | Asked of your Ollama each time. It says `no` when Ollama is stopped or the model is elsewhere |
 
-| Status Flag | Meaning | Impact |
-| :--- | :--- | :--- |
-| **`VERIFIED: yes`** | Model has executed Pharos triage tasks and returned parseable outputs | Enforced by test suite to prevent speculative claims |
-| **`VERIFIED: no`** | Model spec is registered as a candidate but has not been swept | Flagged if quoted as evidence of capability |
-| **`INSTALLED`** | Evaluated live against the local Ollama daemon on each CLI invocation | Reports `no` if daemon is stopped or model is remote |
+A model that is not on the list still runs. It is recorded with `family: unknown` and
+`verified: false`, because the list keeps a history and blocks nothing.
 
-!!! note "What `VERIFIED` Enforces"
-    The `VERIFIED` flag distinguishes models with empirical measurement history from aspirational model specs.
+## Models that do not fit
 
-!!! info "Unregistered & Passthrough Models"
-    `resolve` wraps unrecognized model names as ad-hoc specs (`family: unknown`, `verified: false`). The registry tracks history; it **never blocks execution**.
+`qwen2.5-14b` needs about 9 GB of graphics memory, which is more than an 8 GB card has. It
+was run [on a cluster](cluster.md), so the list above shows it as verified and not
+installed.
 
----
-
-## Off-Node & Cluster Models
-
-!!! warning "VRAM Hardware Constraints"
-    `qwen2.5-14b` (~9 GB VRAM at Q4) exceeds 8 GB consumer GPUs and is executed on cluster nodes (e.g. NVIDIA A100). On a local workstation, `INSTALLED` reports `no` while `VERIFIED` reports `yes`.
-
----
-
-## Multi-Model Benchmarking
-
-Run full model sweeps across installed models:
+## Comparing models
 
 ```bash
-# Run 40 triage tasks per installed model
+# 40 tasks for each installed model
 scripts/sweep_models.sh 40
 
-# Aggregate and compare results
+# Put the results side by side
 uv run python scripts/compare_models.py
 ```
 
-!!! danger "GPU Offload & Thread Safety"
-    Ollama sizes GPU offload once, at load time, and keeps that split for the life of the loaded model, so loading a second model on top of a resident one can silently push most layers to CPU (up to **$8\times$ slowdown**) with no error and no warning. `sweep_models.sh` stops each model between runs and *reports* the resulting split per model rather than assuming it. It does not enforce a share: the 3B-8B models sit at 100%, and `qwen2.5-14b` at 64% on an 8 GB card, which is the number to read before trusting a latency.
+!!! warning "A second model can push the first off the graphics card"
+    Ollama decides once, when it loads a model, how much of it goes on the card. Load a
+    second model while the first is still there and most of it may run on the processor,
+    up to eight times slower, with no warning. `sweep_models.sh` stops each model before
+    the next and prints the share that was on the card. On an 8 GB card the 3B to 8B
+    models are at 100% and `qwen2.5-14b` is at 64%. Read that number before you trust a
+    time.
 

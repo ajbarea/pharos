@@ -89,7 +89,7 @@ def _from(name: str) -> dict[str, Any]:
     """One measurement artifact, or a hard error naming what is missing.
 
     These claims used to be written out by hand, effect sizes and quoted scores
-    together, in a table that feeds a *generated* block in `docs/findings.md`. That
+    together, in a table that feeds a *generated* block in the docs. That
     made them prose wearing a data structure's clothes: when the corpus was
     re-measured on 2026-08-04 every number here went stale silently, and the page
     published `qwen2.5-3b (0.625) clears the majority floor (0.625)` -- a claim of a

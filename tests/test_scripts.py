@@ -1872,8 +1872,9 @@ def test_no_doc_carries_a_block_without_a_builder():
         for match in sdt._OPENER.finditer(path.read_text(encoding="utf-8"))
     }
     assert referenced, "no generated blocks found in docs/; this test went blind"
-    assert referenced <= set(sdt.BLOCKS), f"blocks with no builder: {referenced - set(sdt.BLOCKS)}"
-    unused = set(sdt.BLOCKS) - referenced
+    builders = set(sdt.BLOCKS) | set(sdt.FIGURES)
+    assert referenced <= builders, f"blocks with no builder: {referenced - builders}"
+    unused = builders - referenced
     assert not unused, f"builders no document references: {unused}"
 
 
@@ -2516,7 +2517,7 @@ def test_every_quoted_row_converged():
 
     for name in ("correct fleet (control)", "3 of 9 wrong standard", "5 of 9 wrong standard"):
         row = by_name[name]
-        assert row["converged"] is True, f"{name} is quoted in docs/findings.md but did not settle"
+        assert row["converged"] is True, f"{name} is quoted in docs/findings/ but did not settle"
         assert row["quotable"] is True
 
     # And the artifact has to say which rows those are, so a consumer need not re-derive it.
@@ -2666,7 +2667,7 @@ def test_a_count_of_zero_is_not_a_measurement_of_zero():
     for n in (30, 300, 600):
         assert mds.rate_upper_bound(0, n) == pytest.approx(1 - 0.05 ** (1 / n), abs=1e-9)
 
-    # The specific numbers the docstrings and findings.md quote.
+    # The specific numbers the docstrings and findings quote.
     assert mds.rate_upper_bound(0, 30) == pytest.approx(0.095, abs=0.001)
     assert mds.rate_upper_bound(0, 300) == pytest.approx(0.0099, abs=0.001)
 
@@ -2893,7 +2894,7 @@ def test_a_measurement_script_writes_its_artifact_only_when_asked():
     for path in sorted((root / "scripts").glob("*.py")):
         source = path.read_text(encoding="utf-8")
         #: Only writes aimed at `results/` are in scope. `sync_docs_tables.py` writes
-        #: `docs/findings.md` unconditionally and should -- rendering a page is its
+        #: the docs pages unconditionally and should -- rendering a page is its
         #: entire job, and it already has `--check` for the read-only mode. The rule
         #: being enforced is narrower than "no unconditional writes": it is that a
         #: measurement artifact is produced only when someone asks for one.
@@ -3045,7 +3046,7 @@ def test_a_composition_no_budget_repairs_is_named_rather_than_left_blank(tmp_pat
     assert "| 5 | 5 | 2.5% | 5 | 3 of 3 |" in table
     # A composition no draw repaired has no range to report, and an em dash is not a
     # zero: "0 of 3" carries the fact, the range column must not invent one.
-    assert "| 9 | not reached within 50 | — | — | 0 of 3 |" in table
+    assert "| 9 | not reached within 50 | n/a | n/a | 0 of 3 |" in table
 
 
 def test_a_missing_or_empty_artifact_fails_rather_than_emitting_an_empty_table(
@@ -3081,16 +3082,18 @@ def test_the_readme_findings_count_matches_the_findings_page():
     the exception: it is a headline claim a reader acts on, and deleting it would leave
     "some findings so far", which says nothing.
 
-    So it stays, and this keeps it honest. `docs/findings.md` is the source, and the
-    count is the number of `## N.` headings in it.
+    So it stays, and this keeps it honest. `docs/findings/` is the source, and the
+    count is the number of pages titled `# N.` in it.
     """
     import re
 
     root = SCRIPTS.parent
-    headings = re.findall(
-        r"^## (\d+)\.", (root / "docs" / "findings.md").read_text(encoding="utf-8"), re.MULTILINE
-    )
-    assert headings, "no numbered findings in docs/findings.md; the parser has broken"
+    headings = [
+        number
+        for page in (root / "docs" / "findings").glob("*.md")
+        for number in re.findall(r"^# (\d+)\.", page.read_text(encoding="utf-8"), re.MULTILINE)
+    ]
+    assert headings, "no numbered findings in docs/findings/; the parser has broken"
     measured = len(headings)
 
     # Spelled rather than tabulated. The table this replaces had to be extended by hand
@@ -3122,10 +3125,10 @@ def test_the_readme_findings_count_matches_the_findings_page():
 
     expected = spell(measured)
     assert expected, (
-        f"docs/findings.md has {measured} findings, which is outside the range this "
+        f"docs/findings/ has {measured} findings, which is outside the range this "
         "test can spell (20-59). Extend `tens`."
     )
     assert claimed.group(1) == expected, (
-        f"README says '{claimed.group(1)} findings so far' and docs/findings.md has "
+        f"README says '{claimed.group(1)} findings so far' and docs/findings/ has "
         f"{measured}. Update the README, or the page, so a reader is told the truth."
     )

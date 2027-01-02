@@ -153,7 +153,7 @@ under this project's pins -- torch 2.13.0+cu130, peft 0.20.0, transformers 5.14.
 peft correctly freezes a wrapped base at 3.02% trainable, and a LoRA fine-tune of
 Qwen2.5-3B-Instruct moves triage F1 from 0.537 to 1.000 on a held-out split. Read
 that score with its caveat: it is saturated, and sixty flawless answers still bound
-the true error rate only at 5%. See [`docs/findings.md`](../docs/findings.md).
+the true error rate only at 5%. See [finding 6](../docs/findings/06-fine-tuning.md).
 
 **Model-dependent numbers are not bit-reproducible across machines.** Re-running five
 models on cluster hardware changed 2 of 200 judgements at temperature zero with a

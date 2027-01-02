@@ -1,66 +1,49 @@
-# Releasing a Corpus & Metadata
+---
+description: How to export a corpus with its manifest and Croissant metadata, and how anyone can check that two copies are the same.
+---
 
-Export a dataset release along with metadata and manifest verification:
+# Releasing a corpus
+
+One command writes the corpus and the files that describe it:
 
 ```bash
 uv run python -m pharos.cli export --seed 7 --events 400 --out export/
 ```
 
-This exports three primary artifacts:
-
-| Output Artifact | Description | Schema / Reference |
+| File | What it holds | More |
 | :--- | :--- | :--- |
-| `corpus.jsonl` | The exported event corpus | [Corpus Schema](reference/corpus-schema.md) |
-| `manifest.json` | Certified record: seed, config, gate verdict, label distribution | `pharos.manifest` |
-| `croissant.json` | MLCommons Croissant metadata with Responsible AI extension | `pharos.croissant` |
+| `corpus.jsonl` | The reports | [Corpus schema](reference/corpus-schema.md) |
+| `manifest.json` | The seed, the configuration, the gate's verdict and the label counts | `pharos.manifest` |
+| `croissant.json` | Croissant metadata, which dataset search tools read | `pharos.croissant` |
 
-!!! danger "Enforced Gate Verification"
-    The export CLI **refuses to write output** if the generated corpus fails its shortcut gate check. An un-gated or invalid dataset cannot be released.
+The command writes nothing when the corpus fails [the shortcut gate](reference/gate.md).
 
----
+## Checking that two copies are the same
 
-## Reproducibility & Cryptographic Hashing
+The version, commit, seed and configuration decide every byte of a release. The `sha256` in
+`croissant.json` is the hash of `corpus.jsonl`, so anyone can make the corpus again and
+compare.
 
-Because Pharos is a procedural dataset generator, every release is uniquely specified by `(version, commit, seed, config)`. 
+## The metadata
 
-!!! info "SHA-256 Digest Certification"
-    The cryptographic `sha256` hash in `croissant.json` MUST equal the exact hash of `corpus.jsonl`. This allows downstream consumers to verify bit-identical reproducibility.
+`croissant.json` follows the [Croissant](https://docs.mlcommons.org/croissant/docs/croissant-spec.html) format and its [Responsible AI](https://docs.mlcommons.org/croissant/docs/croissant-rai-spec.html) extension. Four of its fields say what a user has to know:
 
----
+* **`rai:dataBiases`**: how much the shape of a report gives away.
+* **`rai:dataLimitations`**: the data is made up for research, and no working classifier should be trained on it.
+* **`rai:personalSensitiveInformation`**: the labels are invented and describe no real organization or clearance system.
+* **`rai:dataCollectionMissingData`**: what each event is sure to contain, and what was corrected.
 
-## MLCommons Croissant & Responsible AI Metadata
-
-Pharos automatically emits [Croissant JSON-LD](https://docs.mlcommons.org/croissant/docs/croissant-spec.html) metadata conforming to NeurIPS dataset requirements, enriched with the [Responsible AI (RAI)](https://docs.mlcommons.org/croissant/docs/croissant-rai-spec.html) extension.
-
-### Responsible AI Block Fields
-
-* **`rai:dataBiases`**: Documents surface baselines and permutation null distributions.
-* **`rai:dataLimitations`**: Declares that data is synthetically generated for privacy/governance research and must not be used to train operational classifiers.
-* **`rai:personalSensitiveInformation`**: Confirms security labels are synthetic lattice constructions and do not model real organizations or clearance systems.
-* **`rai:dataCollectionMissingData`**: Documents event coverage guarantees and historical dataset corrections.
-
----
-
-## Automated Metadata Validation
-
-Validate Croissant JSON-LD metadata against official MLCommons schemas:
+`pharos.croissant` writes the file, and CI checks it with `mlcroissant`. To run that check
+yourself:
 
 ```bash
-# Install validation dependencies
 uv sync --group croissant
-
-# Run validation suite
 uv run pytest tests/test_croissant_validation.py
 ```
 
-!!! tip "Preventing Schema Drift"
-    Metadata generation is driven directly by `pharos.croissant` and programmatically validated with `mlcroissant` in CI, preventing hand-authored spec drift.
+## Where a number came from
 
----
-
-## Provenance Block Structure
-
-Every exported measurement and manifest records audit provenance metadata:
+Every file in `results/` carries a block like this one:
 
 ```json
 {
@@ -76,13 +59,10 @@ Every exported measurement and manifest records audit provenance metadata:
 }
 ```
 
-The first seven keys are in every artifact this repository has written. The rest are
-conditional, and their absence is information: `seed` appears where a run is seeded,
-while `model`, `model_key` and `endpoint` appear only where a model was called --- so a
-measurement that claims to be model-free and carries a `model` is a measurement that is
-not what it says. Individual scripts add their own parameters beside these, such as the
-draw or fleet count a sweep ran over.
+The first seven keys are always there. `seed` is there when the run had one, and `model`,
+`model_key` and `endpoint` only when a model was called. So a result that says it used no
+model, and names one here, is not what it says. Some scripts add settings of their own.
 
-!!! note "Deterministic Manifests vs. Measurement Stamps"
-    Measurement result artifacts log timestamps and `git_dirty` flags. Dataset `manifest.json` files **omit timestamps** to ensure two manifests built from identical seeds yield identical hashes.
+A `manifest.json` has no time in it, so that two releases from the same seed have the same
+hash.
 

@@ -83,6 +83,7 @@ def test_the_model_free_sweep_covers_the_model_free_measurements():
         "sweep_models.sh": "shell driver",
         "sync_cluster.sh": "shell driver",
         "sync_docs_tables.py": "renders docs; not a measurement",
+        "docs_figures.py": "renders docs; not a measurement",
         "compare_models.py": "reads artifacts; not a measurement",
         "build_static_explorer.py": "renders a page; not a measurement",
         "logcheck.py": "this command",

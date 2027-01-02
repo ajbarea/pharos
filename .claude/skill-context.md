@@ -142,3 +142,9 @@ belong here.
 - overrides: `overrides/main.html` (Open Graph tags; no `og:image`, since there is
   no card artwork and a 404 renders worse than an absent tag)
 - nav lives in `zensical.toml`; a page not listed there ships unreachable.
+- home page: `docs/index.md`, styled by `docs/stylesheets/components/landing.css`; the
+  explorer is built into `docs/explorer/` by `scripts/build_static_explorer.py` (ignored by git)
+- figures: `scripts/docs_figures.py` draws them from `results/*.json` and the corpus,
+  `docs/stylesheets/components/charts.css` styles them, `make docs-tables` writes them in
+- findings: one page each in `docs/findings/`; its `description:` is also its first sentence,
+  its line on `docs/findings.md` and its line in llms.txt (`tests/test_docs_site.py`)

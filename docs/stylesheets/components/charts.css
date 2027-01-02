@@ -1,0 +1,649 @@
+/* The figures drawn by scripts/docs_figures.py. Every position and length comes from a
+ * result file and sits in the markup; this sheet gives them their look.
+ *
+ * The four hues are the lighthouse's beams plus one blue. research(2027-01): checked as a
+ * set with the dataviz palette validator, every pair, on each scheme's own page colour.
+ * Light passes every check. In dark, magenta and cyan are close for red-green colour
+ * blindness (7.9 where 8 is wanted), which is allowed because each sector is named. */
+
+:root {
+  --pharos-amber: #f0a020;
+  --hue-sensor: #d98a10;
+  --hue-partner: #22a8a8;
+  --hue-legal: #6f7df0;
+  --hue-liaison: #d4267f;
+  --hue-open: #e9dcc0;
+}
+
+/* Mixed where the scheme is set (body): on :root they would keep the light scheme's ink. */
+[data-md-color-scheme] {
+  --chart-line: color-mix(in srgb, var(--md-default-fg-color) 24%, transparent);
+  --chart-rest: color-mix(in srgb, var(--md-default-fg-color) 42%, var(--md-default-bg-color));
+}
+
+[data-md-color-scheme="default"] {
+  --pharos-amber: #e8930c;
+  --hue-sensor: #c97a00;
+  --hue-partner: #0e9c9c;
+  --hue-legal: #5563d6;
+  --hue-liaison: #b81a68;
+  --hue-open: #6b6252;
+}
+
+.hue-sensor { --hue: var(--hue-sensor); }
+.hue-partner { --hue: var(--hue-partner); }
+.hue-legal { --hue: var(--hue-legal); }
+.hue-liaison { --hue: var(--hue-liaison); }
+.hue-open { --hue: var(--hue-open); }
+
+.md-typeset figure.chart {
+  display: block;
+  width: auto;
+  max-width: 36rem;
+  margin: 1.6rem 0 2rem;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.md-typeset .chart .chart-title {
+  margin: 0 0 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.md-typeset .chart figcaption {
+  max-width: none;
+  margin: 0.7rem 0 0;
+  font-size: 0.66rem;
+  font-style: normal;
+  line-height: 1.5;
+  color: var(--md-default-fg-color--light);
+}
+
+.md-typeset .chart :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.md-typeset figure.chart :is(ul, ol) > li {
+  margin: 0;
+}
+
+.md-typeset .chart small {
+  font-size: 0.62rem;
+  color: var(--md-default-fg-color--light);
+}
+
+/* ------------------------------------------------------------ rows of marks ----- */
+
+.md-typeset .chart .rows > li:has(small) {
+  padding: 0.15rem 0;
+}
+
+.md-typeset .chart .rows > li {
+  display: grid;
+  grid-template-columns: 9.2rem minmax(0, 1fr) 4.6rem;
+  gap: 0.8rem;
+  align-items: center;
+  min-height: 2rem;
+}
+
+.chart .name small {
+  display: block;
+  line-height: 1.2;
+}
+
+/* The theme fades small text, which takes it under 4.5:1. */
+.md-typeset .chart small {
+  opacity: 1;
+  color: var(--md-default-fg-color--light);
+}
+
+.chart .track {
+  position: relative;
+  display: block;
+  height: 1.1rem;
+  background: linear-gradient(var(--chart-line), var(--chart-line)) center / 100% 1px no-repeat;
+}
+
+.chart .track > * {
+  position: absolute;
+}
+
+.chart .value {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The reference line every mark in a row is read against. */
+.chart .track[style*="--floor"]::before {
+  content: "";
+  position: absolute;
+  inset-block: -0.45rem;
+  left: var(--floor);
+  border-left: 2px dashed var(--chart-rest);
+}
+
+.chart .dot {
+  top: 50%;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin: -0.35rem;
+  border-radius: 50%;
+  background: var(--hue-partner);
+  box-shadow: 0 0 0 2px var(--md-default-bg-color);
+}
+
+.chart .ring-dot {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: -0.575rem;
+  background: none;
+  border: 2px solid var(--hue-sensor);
+  box-shadow: none;
+}
+
+.chart .span {
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  background: var(--hue-partner);
+}
+
+.chart .band {
+  inset-block: 0.1rem;
+  background: var(--chart-line);
+  border-radius: 2px;
+}
+
+.chart .bar {
+  inset-block: 0.1rem;
+  left: 0;
+  min-width: 2px;
+  background: var(--hue, var(--hue-partner));
+  border-radius: 0 4px 4px 0;
+}
+
+.chart .whisker {
+  top: 50%;
+  border-top: 2px solid var(--md-default-fg-color);
+}
+
+/* ---------------------------------------------------------------------- keys ----- */
+
+.md-typeset .chart .key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  margin: 0 0 0.6rem;
+}
+
+.chart .key span::before {
+  content: "";
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  vertical-align: -0.08em;
+  background: var(--hue, var(--hue-partner));
+}
+
+.chart .key .k-ring::before {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--hue-sensor);
+}
+
+.chart .key .k-band::before {
+  background: var(--chart-line);
+  border-radius: 2px;
+}
+
+.chart .key .k-floor::before {
+  width: 0;
+  height: 0.9rem;
+  border-left: 2px dashed var(--chart-rest);
+  border-radius: 0;
+  background: none;
+}
+
+/* The same line where it lies flat, in a chart with its scale on the left. */
+.chart .key .k-level::before {
+  width: 1.2rem;
+  height: 0;
+  border-top: 2px dashed var(--chart-rest);
+  border-radius: 0;
+  vertical-align: 0.25em;
+  background: none;
+}
+
+/* ------------------------------------------------------- one column per step ----- */
+
+.md-typeset .chart .columns {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.md-typeset .chart .columns li {
+  --hue: var(--hue-partner);
+  position: relative;
+  padding-top: 9.5rem;
+  text-align: center;
+}
+
+.md-typeset .chart .columns .over {
+  --hue: var(--hue-liaison);
+}
+
+/* A full bar is 8rem tall and stands on the line under it. */
+.chart .columns i {
+  position: absolute;
+  top: calc(9.5rem - 8rem * var(--h));
+  inset-inline: 0;
+  height: calc(8rem * var(--h));
+  background: var(--hue);
+  border-radius: 4px 4px 0 0;
+}
+
+.chart .columns b {
+  position: absolute;
+  top: calc(8.1rem - 8rem * var(--h));
+  inset-inline: -1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The first value starts at its bar's edge, so it does not hang outside the figure. */
+.chart .columns li:first-child b {
+  inset-inline: 0 -2rem;
+  text-align: left;
+}
+
+/* Still there for a screen reader. */
+.chart .columns .same b {
+  inset-inline: 0;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.chart .columns span {
+  display: block;
+  border-top: 1px solid var(--chart-rest);
+  padding-top: 0.2rem;
+}
+
+/* ------------------------------------------------------------------ lines ----- */
+
+.chart .plot {
+  position: relative;
+  height: 15rem;
+  border-bottom: 1px solid var(--chart-rest);
+}
+
+.chart .plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.chart .plot polyline {
+  fill: none;
+  stroke: var(--hue);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.rule-3 { --hue: var(--hue-partner); }
+.rule-2 { --hue: var(--hue-sensor); }
+.rule-1 { --hue: var(--hue-liaison); }
+
+.chart .plot > span {
+  position: absolute;
+  left: 0;
+  padding: 0 0.3rem 0.2rem 0;
+}
+
+.chart .plot > .rule-3 { left: 22%; }
+
+.chart .plot > .rule-1 {
+  padding: 0.35rem 0 0;
+  transform: translateY(100%);
+}
+
+.chart .plot > .floor {
+  right: 0;
+  padding: 0;
+  height: 0;
+  border-top: 2px dashed var(--chart-rest);
+  text-align: left;
+}
+
+.md-typeset .chart .axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.25rem 0 0;
+}
+
+/* ---------------------------------------------------- small groups of bars ----- */
+
+.p-margin { --hue: var(--hue-sensor); }
+.p-channel { --hue: var(--hue-partner); }
+.p-uniform { --hue: var(--chart-rest); }
+
+.chart .groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 1rem 1.6rem;
+}
+
+.md-typeset .chart .group p {
+  margin: 0 0 0.25rem;
+}
+
+.md-typeset .chart .group li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.2rem;
+  gap: 0.4rem;
+}
+
+.md-typeset .chart .tall > li {
+  min-height: 3.6rem;
+}
+
+.chart .stacked {
+  height: 3.2rem;
+  background-position: bottom;
+}
+
+.chart .stacked .dot {
+  top: auto;
+  bottom: calc(0.12rem + var(--up) * 0.38rem);
+  width: 0.36rem;
+  height: 0.36rem;
+  margin: 0 -0.18rem;
+  box-shadow: none;
+}
+
+/* ----------------------------------------------------------------- one case ----- */
+
+.md-typeset .chart-case {
+  max-width: 44rem;
+}
+
+.md-typeset figure.chart-case ol > li {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 0.2rem 1rem;
+  padding: 0.6rem 0 0.6rem 0.8rem;
+  border-left: 4px solid var(--hue);
+}
+
+.md-typeset .chart-case li + li {
+  margin-top: 0.5rem;
+}
+
+.chart-case .who {
+  font-weight: 700;
+}
+
+.chart-case q {
+  quotes: none;
+}
+
+.md-typeset .chart-case mark {
+  background: color-mix(in srgb, var(--hue) 22%, transparent);
+  color: inherit;
+  box-decoration-break: clone;
+}
+
+.md-typeset .chart-case .verdict {
+  margin: 1rem 0 0;
+  font-size: 0.8rem;
+}
+
+/* ------------------------------------------------- the light seen from above ----- */
+
+.md-typeset figure.chart-sector {
+  max-width: 30rem;
+}
+
+.chart-sector input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chart-sector .choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.chart-sector .choices label {
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--chart-rest);
+  border-radius: 2rem;
+  cursor: pointer;
+}
+
+.chart-sector .choices label:hover {
+  border-color: var(--md-default-fg-color);
+}
+
+:is(
+    #reader-1:checked ~ .choices [for="reader-1"],
+    #reader-2:checked ~ .choices [for="reader-2"],
+    #reader-3:checked ~ .choices [for="reader-3"],
+    #reader-4:checked ~ .choices [for="reader-4"]
+  ) {
+  border-color: var(--md-default-fg-color);
+  background: var(--md-default-fg-color);
+  color: var(--md-default-bg-color);
+}
+
+:is(
+    #reader-1:focus-visible ~ .choices [for="reader-1"],
+    #reader-2:focus-visible ~ .choices [for="reader-2"],
+    #reader-3:focus-visible ~ .choices [for="reader-3"],
+    #reader-4:focus-visible ~ .choices [for="reader-4"]
+  ) {
+  outline: 3px solid var(--md-accent-fg-color);
+  outline-offset: 2px;
+}
+
+.chart-sector svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0.6rem 0 0.3rem;
+}
+
+.chart-sector :is(.ring, .spokes) {
+  fill: none;
+  stroke: var(--chart-line);
+}
+
+.chart-sector .dots {
+  fill: var(--hue);
+  opacity: 0.34;
+  transition: opacity 0.25s;
+}
+
+.chart-sector .beam {
+  fill: var(--hue);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+:is(
+    #reader-1:checked ~ svg .r1,
+    #reader-2:checked ~ svg .r2,
+    #reader-3:checked ~ svg .r3,
+    #reader-4:checked ~ svg .r4
+  ) {
+  opacity: 1;
+}
+
+:is(
+    #reader-1:checked ~ svg .b1,
+    #reader-2:checked ~ svg .b2,
+    #reader-3:checked ~ svg .b3,
+    #reader-4:checked ~ svg .b4
+  ) {
+  opacity: 0.2;
+}
+
+.chart-sector text {
+  fill: var(--md-default-fg-color);
+  font-family: var(--md-text-font-family);
+  font-size: 15px;
+}
+
+.chart-sector .sector-name {
+  font-weight: 700;
+}
+
+@media (min-width: 30em) {
+  .chart-sector text {
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 22em) {
+  .chart-sector text {
+    font-size: 18px;
+  }
+}
+
+/* One answer shows at a time. Each keeps the height of the longest, so choosing another
+ * does not move the page. */
+.md-typeset .chart-sector .answer {
+  display: none;
+  min-height: 4.4em;
+  margin: 0;
+  font-size: 0.76rem;
+}
+
+.md-typeset
+  :is(
+    #reader-1:checked ~ .a1,
+    #reader-2:checked ~ .a2,
+    #reader-3:checked ~ .a3,
+    #reader-4:checked ~ .a4
+  ) {
+  display: block;
+}
+
+/* The lamp turns once when the page opens, then stays dark. */
+.chart-sector .sweep {
+  fill: var(--pharos-amber);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chart-sector .sweep {
+    animation: lamp 3.2s 0.3s ease-in-out;
+  }
+}
+
+@keyframes lamp {
+  0% {
+    opacity: 0;
+    transform: rotate(-60deg);
+  }
+  15%,
+  75% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(495deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-sector :is(.dots, .beam) {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------ phones ----- */
+
+@media (max-width: 29.9375em) {
+  .md-typeset .chart .rows > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.15rem 0.8rem;
+    padding: 0.4rem 0;
+  }
+
+  .chart .rows .track {
+    grid-area: 2 / 1 / 3 / 3;
+    margin-inline: 0.5rem;
+  }
+
+  .chart .rows .value {
+    gap: 0.8rem;
+  }
+
+  /* The numbers sit right above the track here, so the line stays inside it. */
+  .chart .track[style*="--floor"]::before {
+    inset-block: 0 -0.3rem;
+  }
+
+  .chart .name small {
+    display: inline;
+  }
+
+  .md-typeset figure.chart-case ol > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chart-sector .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    text-align: center;
+  }
+
+  .chart .head > :not(.value) {
+    display: none;
+  }
+
+  .chart .head .value {
+    grid-column: 2;
+  }
+}
+
+/* ------------------------------------------------------------------- print ----- */
+
+@media print {
+  .chart {
+    break-inside: avoid;
+  }
+
+  .chart * {
+    print-color-adjust: exact;
+  }
+}
+
+/* Paper is white in both schemes, and a printed lamp does not turn. */
+@media print {
+  [data-md-color-scheme="slate"] {
+    --pharos-amber: #e8930c;
+    --hue-sensor: #c97a00;
+    --hue-partner: #0e9c9c;
+    --hue-legal: #5563d6;
+    --hue-liaison: #b81a68;
+    --hue-open: #6b6252;
+  }
+
+  .chart-sector .sweep {
+    animation: none;
+  }
+}

@@ -1,6 +1,6 @@
 [project]
 site_name = "Pharos"
-site_description = "A labeled fleet testbed for federated personalization with a governed disclosure boundary"
+site_description = "A test world for AI agents that learn from people with different clearances. It checks what they learn and what their shared lessons give away."
 site_author = "AJ Barea"
 site_url = "https://ajbarea.github.io/pharos/"
 repo_url = "https://github.com/ajbarea/pharos"
@@ -9,21 +9,72 @@ copyright = "AJ Barea"
 
 nav = [
   { "Home" = "index.md" },
-  { "Visual Explorer" = "explorer/index.html" },
-  { "Getting Started" = "getting-started.md" },
-  { "Architecture" = "architecture.md" },
-  { "Reference" = [
-      { "Label lattice" = "reference/label-lattice.md" },
+  { "Explorer" = "explorer/index.html" },
+  { "Get started" = "getting-started.md" },
+  { "How it works" = [
+      { "Architecture" = "architecture.md" },
+      { "The label lattice" = "reference/label-lattice.md" },
       { "The shortcut gate" = "reference/gate.md" },
       { "The release decision" = "reference/disclosure.md" },
+      { "The governance kit" = "reference/governance.md" },
       { "Reporting a noisy measurement" = "reference/uncertainty.md" },
       { "Corpus schema" = "reference/corpus-schema.md" },
-      { "Governance kit" = "reference/governance.md" },
   ]},
-  { "Choosing a model" = "models.md" },
-  { "Releasing a corpus" = "releasing.md" },
-  { "Running on a cluster" = "cluster.md" },
-  { "Findings" = "findings.md" },
+  { "Guides" = [
+      { "Choosing a model" = "models.md" },
+      { "Releasing a corpus" = "releasing.md" },
+      { "Running on a cluster" = "cluster.md" },
+  ]},
+  { "Findings" = [
+      { "All findings" = "findings.md" },
+      { "Can an agent learn the rule?" = [
+          { "3. A bug and a withdrawn result" = "findings/03-corpus-bug.md" },
+          { "3b. Every model raises false alarms" = "findings/03b-over-escalation.md" },
+          { "4. Answerable, and easier to guess" = "findings/04-answerability.md" },
+          { "5. Examples in the prompt fail" = "findings/05-in-context-learning.md" },
+          { "6. Training on right answers works" = "findings/06-fine-tuning.md" },
+      ]},
+      { "What does it learn from a reviewer?" = [
+          { "7. What a review is worth" = "findings/07-analyst-review.md" },
+          { "8. Wrong rule or careless" = "findings/08-wrong-or-careless.md" },
+          { "10. Agents copy their reviewer" = "findings/10-inherited-standards.md" },
+      ]},
+      { "What does sharing give away?" = [
+          { "1. Which reports an answer rests on" = "findings/01-source-attribution.md" },
+          { "2. One ruling decides sharing" = "findings/02-sharing-ruling.md" },
+          { "11. The stream names its person" = "findings/11-stream-leak.md" },
+          { "13. Tags in place of names" = "findings/13-reliability-tags.md" },
+          { "15. Noise in the wrong place" = "findings/15-privacy-noise.md" },
+      ]},
+      { "Can a fleet see its own mistakes?" = [
+          { "12. When a vote stops working" = "findings/12-majority-cliff.md" },
+          { "16. Mistakes learned together" = "findings/16-shared-habits.md" },
+          { "17. Hard case or wrong rule" = "findings/17-hard-or-wrong.md" },
+          { "18. Estimating from masked sums" = "findings/18-secure-aggregation.md" },
+          { "24. The tipping point moves" = "findings/24-tipping-point.md" },
+          { "25. A better starting guess" = "findings/25-starting-guess.md" },
+      ]},
+      { "What does it cost to repair them?" = [
+          { "19. The price of an authority" = "findings/19-authority-price.md" },
+          { "20. Which cases to check" = "findings/20-where-to-audit.md" },
+          { "21. Where that advice fails" = "findings/21-blind-spot.md" },
+          { "26. Repeated on eight corpora" = "findings/26-eight-corpora.md" },
+      ]},
+      { "What if everyone makes the same mistake?" = [
+          { "22. The trace a blind spot leaves" = "findings/22-blind-spot-trace.md" },
+          { "23. Finding the wrong answers" = "findings/23-finding-the-slice.md" },
+          { "28. Hold back, do not correct" = "findings/28-withholding.md" },
+          { "29. Shared or independent" = "findings/29-error-shape.md" },
+          { "30. A blind spot with no name" = "findings/30-unnamed-blind-spot.md" },
+      ]},
+      { "What does it cost to run, and can the numbers be trusted?" = [
+          { "14. The cost on a laptop card" = "findings/14-edge-cost.md" },
+          { "9. Asking the same thing twice" = "findings/09-repeated-prompts.md" },
+          { "27. Checks that could be inverted" = "findings/27-inverted-guards.md" },
+          { "What each test size can show" = "findings/test-sizes.md" },
+          { "What may be quoted" = "findings/measurement-health.md" },
+      ]},
+  ]},
 ]
 
 # ---------------------------------------------------------------------------
@@ -32,15 +83,12 @@ nav = [
 extra_css = [
   "stylesheets/extra.css",
   "stylesheets/components/landing.css",
+  "stylesheets/components/charts.css",
   "stylesheets/figures.css",
-  "https://cdn.jsdelivr.net/npm/katex@0.18.9/dist/katex.min.css",
 ]
 extra_javascript = [
   "javascripts/reveal.js",
-  "javascripts/particles.js",
   "javascripts/figures.js",
-  "https://cdn.jsdelivr.net/npm/katex@0.18.9/dist/katex.min.js",
-  "https://cdn.jsdelivr.net/npm/katex@0.18.9/dist/contrib/auto-render.min.js",
   "javascripts/katex.js",
 ]
 
@@ -88,6 +136,7 @@ custom_dir = "overrides"
 
 features = [
     "announce.dismiss",
+    "content.action.copy",
     "content.code.annotate",
     "content.code.copy",
     "content.code.select",
@@ -101,6 +150,7 @@ features = [
     "navigation.instant.progress",
     "navigation.path",
     "navigation.sections",
+    "navigation.tabs",
     "navigation.top",
     "navigation.tracking",
     "search.highlight",
@@ -151,3 +201,78 @@ generator = false
 icon = "fontawesome/brands/github"
 link = "https://github.com/ajbarea/pharos"
 name = "Pharos on GitHub"
+
+# llms.txt, llms-full.txt and a Markdown copy of each page, for agents. Naming a plugin
+# replaces the default set, so search is listed too. tests/test_docs_site.py holds each
+# line to the `description:` of its page.
+[project.plugins.search]
+
+[project.plugins.llmstxt]
+full_output = "llms-full.txt"
+
+[project.plugins.llmstxt.sections]
+"Start here" = [
+  { "getting-started.md" = "Install Pharos, make a first corpus, read the gate's verdict, and open the explorer." },
+  { "architecture.md" = "How Pharos fits together, from the generator that writes the reports to the agent that learns from them, and what each module does." },
+  { "findings.md" = "What was measured with Pharos, grouped by question, with a one-line answer for each finding and a link to its full record." },
+]
+"How it works" = [
+  { "reference/label-lattice.md" = "How a Pharos label works. It has a level, a set of need-to-know groups and a form, and two people at the same level may still not read each other's reports." },
+  { "reference/gate.md" = "How Pharos measures what a corpus gives away by its shape alone, such as sentence length or digits, and the limit a corpus must stay under." },
+  { "reference/disclosure.md" = "How Pharos decides whether one answer may leave, with three outcomes, a reason for each, and who may approve what is held back." },
+  { "reference/governance.md" = "The simulated fleet, what a server sees of it, and the rules that pick or hold back answers, for testing a rule of your own." },
+  { "reference/uncertainty.md" = "How to report a score that changes from task to task and from run to run, with an interval that does not claim more than the data shows." },
+  { "reference/corpus-schema.md" = "Every field of an exported Pharos report, and the one field a model is allowed to see." },
+]
+"Guides" = [
+  { "models.md" = "Which models Pharos knows, how to name one for a run, and how to compare several on the same tasks." },
+  { "releasing.md" = "How to export a corpus with its manifest and Croissant metadata, and how anyone can check that two copies are the same." },
+  { "cluster.md" = "When Pharos needs a Slurm cluster, the jobs to submit, and the two mistakes that cost the most time." },
+]
+"Findings: Can an agent learn the rule?" = [
+  { "findings/03-corpus-bug.md" = "Our first result said the model could not do the task. The fault was ours, because most of the cases that matter were missing a fact the rule needs. With that fixed, the model made no mistakes on 30 test cases when it was given the rule as a checklist, and did poorly when it had to guess the rule." },
+  { "findings/03b-over-escalation.md" = "Six models were asked to judge cases without being told the rule. Every one caught all the real cases and raised false alarms on many ordinary ones. On these 40 cases the two smallest models scored highest." },
+  { "findings/04-answerability.md" = "Once every case in our corpus could be answered, the answers also became easier to guess from outward shape alone. The two goals pull against each other here, so the corpus reports how much its shape gives away instead of hiding it." },
+  { "findings/05-in-context-learning.md" = "Showing the model up to eight solved examples in the prompt did not teach it the rule. Eight examples did no better than none." },
+  { "findings/06-fine-tuning.md" = "Training a small model on correct answers taught it the rule. It made no mistake on 60 new cases, which is too few to rule out a small error rate." },
+]
+"Findings: What does it learn from a reviewer?" = [
+  { "findings/07-analyst-review.md" = "Simulated reviewers gave an agent plenty of answers to learn from. What varied was whether those answers were right, and some corrections needed someone with more authority than the reviewer." },
+  { "findings/08-wrong-or-careless.md" = "A wrong rule costs as much as a lot of carelessness. A simulated reviewer who asks for two of the three signs and never slips is right in 75% of cases. One with the right rule still does better than that when it slips in 1 case in 5. This counts the reviewers' answers, not what an agent learns from them." },
+  { "findings/10-inherited-standards.md" = "An agent trained on a reviewer's answers learns that reviewer's rule, mistakes included. It copies a wrong rule almost exactly. When the rule is right and the reviewer sometimes slips, the agent usually makes fewer of those mistakes than the reviewer did." },
+]
+"Findings: What does sharing give away?" = [
+  { "findings/01-source-attribution.md" = "To learn which reports a summary rests on, you can remove one report at a time and watch for a change. When two reports say the same thing, removing either one changes nothing, so some summaries get the wrong label." },
+  { "findings/02-sharing-ruling.md" = "Whether a fleet can share its verdicts hangs on one policy choice. If a yes-or-no answer may drop the need-to-know groups of the reports behind it, every verdict can be shared. If not, many cannot." },
+  { "findings/11-stream-leak.md" = "Every shared verdict can pass the release check on its own, and the set of cases a person worked on can still give away what they are cleared to see. In our simulation this exposed most of the people with the highest clearance, and nobody else." },
+  { "findings/13-reliability-tags.md" = "A tag for how reliable a contributor is could stand in for a name. If reliability goes along with clearance, the tag can give the clearance away, and the leak measure from finding 11 does not show it." },
+  { "findings/15-privacy-noise.md" = "Adding noise to the answers does not stop this attack, because the attack never reads the answers. Noise on who took part does weaken it, but only at levels that spoil most of the labels." },
+]
+"Findings: Can a fleet see its own mistakes?" = [
+  { "findings/12-majority-cliff.md" = "A fleet can set aside odd answers by comparing them, without knowing who sent them. With nine analysts that stops working, all at once, when five of them hold the same wrong rule." },
+  { "findings/16-shared-habits.md" = "Voting looks safe if analysts make their mistakes independently. If they all share one training and its mistakes, a wrong majority becomes far more likely, most of all when mistakes are rare." },
+  { "findings/17-hard-or-wrong.md" = "When a wrong rule fails on exactly the hard cases, a hard case and a wrong reviewer leave the same pattern in the answers. Letting the estimator say that some cases are just hard did not help here." },
+  { "findings/18-secure-aggregation.md" = "Reliability can be worked out from masked sums. The server then does not see who answered what, and the labels come out the same. The failure is the same too when most of the fleet is wrong, and the sums still show how many people may read each kind of case." },
+  { "findings/24-tipping-point.md" = "A simple vote fails once most of the fleet is wrong. An estimator that also weighs how reliable each analyst is can hold out a little longer in larger fleets. How much longer changes from corpus to corpus, so its tipping point is a range and not a fixed share." },
+  { "findings/25-starting-guess.md" = "Past the tipping point the wrong answer fits the votes at least as well as the right one. A better starting guess did not rescue the estimate there in any of our tests. Right at the tipping point it sometimes did." },
+]
+"Findings: What does it cost to repair them?" = [
+  { "findings/19-authority-price.md" = "Someone who knows the right answers can rescue a fleet whose majority is wrong. The number of cases they must check climbs fast as more of the fleet is wrong, and it differs a lot from corpus to corpus. In our tests it never rescued a fleet in which everyone was wrong." },
+  { "findings/20-where-to-audit.md" = "If an expert can check only some cases, the ones the fleet disagrees on were the best choice in most of our tests. That holds while the wrong rule is about how much evidence is enough, and it fails in the next finding." },
+  { "findings/21-blind-spot.md" = "We built a fleet in which everyone ignores the same kind of source. Choosing cases by disagreement then stops working, because no disagreement is left." },
+  { "findings/26-eight-corpora.md" = "Several earlier results came from a single corpus. We repeated them on up to eight. Most held in most of them, but finding 23's result that one method finds every corrupted item held in only one, and the prices in finding 19 vary widely." },
+]
+"Findings: What if everyone makes the same mistake?" = [
+  { "findings/22-blind-spot-trace.md" = "A mistake the whole fleet shares can still leave a mark. Cases that rest on the ignored source are called routine too often. A test on the summed votes shows which source it is, as long as the source of every report is known." },
+  { "findings/23-finding-the-slice.md" = "Once the test names the ignored source, it also points to cases that are probably wrong. When the whole fleet ignored that source, most of the cases picked this way were wrong, and few of those picked by disagreement were. If a few analysts still use the source, disagreement can find them too." },
+  { "findings/28-withholding.md" = "When the whole fleet shares a mistake, checking some cases does not repair the others. Holding back the affected slice does help, as long as the shared mistake causes most of the errors. The price is publishing less." },
+  { "findings/29-error-shape.md" = "How much the summed votes spread out can show whether mistakes are shared or independent. Many random slips can hide the sign. Acting on it picked the wrong response in 8 of the 64 test settings where one response was clearly better." },
+  { "findings/30-unnamed-blind-spot.md" = "A shared mistake can still be found when its source has no name. The same spread measure notices it. Finding the affected cases works reliably only if we know which way the mistake pushes the votes." },
+]
+"Findings: What does it cost to run, and can the numbers be trusted?" = [
+  { "findings/14-edge-cost.md" = "The agent fits on an ordinary 8 GB graphics card. A round of sharing would send one small file, because only the added weights move and the base model stays put. Its size is worked out from the weights, not measured on a network." },
+  { "findings/09-repeated-prompts.md" = "Asking a model the same question several times in a row measured how it warms up, not how steady its answers are. A full second run of 30 cases gave the same answer on every one. A later run of 600 cases did not always repeat." },
+  { "findings/27-inverted-guards.md" = "Four of our own safety checks could be broken on purpose without any test failing, although every line was covered. Each one now has a test that notices." },
+  { "findings/test-sizes.md" = "How big a difference each test size can show, and which claims rest on too few cases to settle." },
+  { "findings/measurement-health.md" = "Which results may be quoted as evidence that something works, which may not, and why." },
+]

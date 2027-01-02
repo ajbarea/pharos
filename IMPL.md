@@ -1,5 +1,13 @@
 # IMPL
 
+## Branch docs/site-611: the documentation site, for a newcomer (ajbarea/techne#611, #141)
+
+- **Slice**: a new home page with the corpus drawn as a sector light, one page per finding, figures drawn from the result files, plainer inner pages, `llms.txt`, and the four numbers of #141.
+- **Done**: all of the above. Zensical stays on 0.1.8. No file in `results/` and no measurement changed.
+- **Verify**: `uv run python scripts/sync_docs_tables.py --check`, `uv run pytest tests/test_docs_site.py tests/test_docs_claims.py`, then `uv run python -m zensical build --clean --strict`.
+- **Review 1 answered**: the explorer links, every finding's lead against its data, the tables of findings 6, 8, 11, 12 and 23 generated, and a list of blocks per page (`PLACES`) so a lost marker fails `--check`. The link check builds a copy of the site without Node.
+- **Next**: a fresh read of those fixes, CI, merge. The README still tells each finding at length; #140, #142 and #143 stay open.
+
 ## Branch ci/skips-declared: in CI, a test that skips fails the run unless a list names it (ajbarea/techne#763)
 
 - **Slice**: `tests/ci_skips.py` is techne's copy (edit it there). `tests/ci-skips.toml` declares the one skip CI has (a sibling repository that only `sibling-links.yml` checks out).

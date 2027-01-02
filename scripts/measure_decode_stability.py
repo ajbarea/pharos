@@ -16,7 +16,7 @@ published a false finding.
 The second is the reproducibility number that matters, and it comes out clean.
 Finding 9 originally reported the first design's 10% as evidence that single-pass
 scores are irreproducible. They are not. The retraction is recorded in
-`docs/findings.md`; this script exists so the two designs can be compared rather
+`docs/findings/09-repeated-prompts.md`; this script exists so the two designs can be compared rather
 than argued about.
 
 Temperature is 0.0 and the seed is fixed at 7 for every call, set in

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Regenerate the tables in `docs/` that restate a committed artifact.
+"""Regenerate the tables and figures in `docs/` that restate a committed artifact.
 
 Most numbers on the docs site are prose written once beside a measurement, and prose
 is allowed to be prose. A few are different: they restate an artifact row for row, and
-those rot silently the moment the artifact moves. The claim table in `findings.md` did
+those rot silently the moment the artifact moves. The claim table in the findings did
 exactly that twice in one day. It was updated by hand when the power analysis learned
 to price a claim against a known constant, then went stale again hours later when two
 of its claims were rerun at a larger size, and in between it stated a verdict that
@@ -19,7 +19,8 @@ Blocks are delimited by HTML comments, which render as nothing:
     <!-- END GENERATED: power-claims -->
 
 Anything outside a marked block is left alone, so the surrounding argument stays
-hand-written where it belongs.
+hand-written where it belongs. The tables are built here; the figures and the list of
+findings come from `docs_figures.py`.
 
     uv run python scripts/sync_docs_tables.py           # rewrite the blocks
     uv run python scripts/sync_docs_tables.py --check   # fail if any is stale
@@ -31,6 +32,8 @@ import re
 import sys
 from pathlib import Path
 from typing import Any, NoReturn
+
+from docs_figures import FIGURES
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
@@ -232,7 +235,7 @@ def measurement_health() -> str:
         )
         lines.append("")
         for name, why in pending:
-            lines.append(f"- `{name}` -- {why}")
+            lines.append(f"- `{name}`: {why}")
     exempt = sorted(NO_SAMPLING_QUESTION.items())
     if exempt:
         lines.append("")
@@ -240,7 +243,7 @@ def measurement_health() -> str:
         lines.append("")
         for name, why in exempt:
             missing = "" if name in present else " *(artifact absent)*"
-            lines.append(f"- `{name}` -- {why}{missing}")
+            lines.append(f"- `{name}`: {why}{missing}")
     return "\n".join(lines)
 
 
@@ -376,7 +379,7 @@ def authority_grid() -> str:
         for count in counts:
             row = cells.get((n_wrong, count))
             if row is None:
-                rendered.append("—")
+                rendered.append("n/a")
                 continue
             # Bold marks the crossing itself, not every cell above it: the finding is
             # where the threshold falls, and bolding the whole tail hides it.
@@ -431,11 +434,11 @@ def authority_price() -> str:
                 else str(spread["lowest"])
             )
             if spread["reached"]
-            else "—"
+            else "n/a"
         )
         median = spread["median"]
         if median is None:
-            lines.append(f"| {key} | not reached within {swept} | — | {span} | {reached} |")
+            lines.append(f"| {key} | not reached within {swept} | n/a | {span} | {reached} |")
             continue
         lines.append(f"| {key} | {median} | {median / total:.1%} | {span} | {reached} |")
     lines += [
@@ -514,6 +517,83 @@ def audit_policy() -> str:
     return "\n".join(lines)
 
 
+def fallible_authority() -> str:
+    """Finding 20: the price of a repair when the authority is itself sometimes wrong.
+
+    Typed by hand until 2027-01-02, and its last cell claimed a repair the artifact
+    records as never happening.
+    """
+    path = RESULTS / "audit_policy.json"
+    if not path.exists():
+        _fail(f"{path.relative_to(ROOT)} is missing; run `make audit` first")
+    sweep = json.loads(path.read_text(encoding="utf-8")).get("fallible_authority") or {}
+    if not sweep:
+        _fail("audit_policy.json carries no fallible_authority sweep; refusing an empty table")
+    rates = sorted({rate for row in sweep.values() for rate in row}, key=float)
+    lines = [
+        "| Wrong of 9 | " + " | ".join(f"{float(rate):.0%}" for rate in rates) + " |",
+        "| --- |" + " --- |" * len(rates),
+    ]
+    for n_wrong, row in sorted(sweep.items(), key=lambda item: int(item[0])):
+        cells = ["not repaired" if row[rate] is None else str(row[rate]) for rate in rates]
+        lines.append(f"| {n_wrong} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def external_gate() -> str:
+    """The gate page: the same probe on public corpora."""
+    path = RESULTS / "external_gate_validation.json"
+    if not path.exists():
+        _fail(f"{path.relative_to(ROOT)} is missing; run `scripts/validate_gate_externally.py`")
+    results = json.loads(path.read_text(encoding="utf-8")).get("results") or []
+    if not results:
+        _fail("external_gate_validation.json carries no corpora; refusing an empty table")
+    lines = [
+        "| Corpus | Rows | Surface baseline | Shuffled labels (mean) | 95th percentile | z |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    lines += [
+        f"| `{r['dataset']}` | {r['n']:,} | {r['surface_baseline']:.4f} | {r['null_mean']:.4f} "
+        f"± {r['null_sd']:.4f} | {r['null_p95']:.4f} | {r['z']:+.2f} |"
+        for r in sorted(results, key=lambda r: -r["surface_baseline"])
+    ]
+    return "\n".join(lines)
+
+
+def sharing_by_capacity() -> str:
+    """Finding 2: the share of turns a fleet could pool, by policy and output form."""
+    path = RESULTS / "federation_eligibility.json"
+    if not path.exists():
+        _fail(f"{path.relative_to(ROOT)} is missing; run `make results` first")
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    grid = payload.get("grid") or []
+    if not grid:
+        _fail("federation_eligibility.json carries no grid; refusing an empty table")
+    forms = ["FREETEXT", "SPAN", "SCALAR", "ENUM"]
+    words = {"keep-compartments": "keep them (the default)", "drop-compartments": "drop them"}
+    lines = [
+        "| What a short answer does with its need-to-know groups | "
+        + " | ".join(f"`{form}`" for form in forms)
+        + " |",
+        "| --- |" + " --- |" * len(forms),
+    ]
+    for policy, name in words.items():
+        cells = []
+        for form in forms:
+            shares = [r["share"] for r in grid if r["policy"] == policy and r["capacity"] == form]
+            low, high = min(shares), max(shares)
+            cells.append(f"**{low:.0%}**" if low == high else f"{100 * low:g}% to {100 * high:g}%")
+        lines.append(f"| {name} | " + " | ".join(cells) + " |")
+    ceilings = len({row["ceiling"] for row in grid})
+    lines += [
+        "",
+        f"Share of {payload['n_tasks']} summaries a shared adapter could learn from. Each range "
+        f"runs over {ceilings} ceilings for the shared adapter. A summary rests on sources from "
+        f"{payload['mean_compartments']:.2f} groups on average.",
+    ]
+    return "\n".join(lines)
+
+
 #: Which reviewer each finding-10 adapter was trained by, and what that reviewer's
 #: standard is. Prose about the design rather than a measured quantity, so it stays
 #: here; the agreement numbers beside it are all read from the artifacts.
@@ -575,6 +655,165 @@ def teacher_inheritance(suffix: str = "") -> str:
 def teacher_inheritance_xseed() -> str:
     """The same four teachers, evaluated on a corpus sharing no events."""
     return teacher_inheritance(suffix="-xseed101")
+
+
+def _artifact(name: str, needs: str) -> dict[str, Any]:
+    """A result file, refused when it is missing or has nothing under `needs`."""
+    path = RESULTS / f"{name}.json"
+    if not path.exists():
+        _fail(f"{path.relative_to(ROOT)} is missing; refusing to emit an empty table")
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not payload.get(needs):
+        _fail(f"{path.name} carries no {needs}; refusing to emit an empty table")
+    return payload
+
+
+def fine_tuning() -> str:
+    """Finding 6: the base model, the adapter, and the ceiling, on the held-out tasks."""
+    payload = _artifact("adapter_learnability", "adapter")
+
+    def row(name: str, scored: dict[str, Any], mark: str = "") -> str:
+        cells = [f"{scored[k]:.3f}" for k in ("accuracy", "majority_accuracy")]
+        cells += [f"{scored[k]:.3f}" for k in ("precision", "recall", "f1")]
+        cells[0], cells[-1] = f"{mark}{cells[0]}{mark}", f"{mark}{cells[-1]}{mark}"
+        cells.append(f"{scored['unparsed']} / {scored['n']}")
+        return f"| {mark}{name}{mark} | " + " | ".join(cells) + " |"
+
+    return "\n".join(
+        [
+            "| | Accuracy | Majority | Precision | Recall | F1 | Unparsed |",
+            "| --- | --- | --- | --- | --- | --- | --- |",
+            row("Base", payload["base"]),
+            row("Adapter", payload["adapter"], "**"),
+            f"| Ceiling (rule stated, checklist) | | | | | {payload['ceiling_f1']:.3f} | |",
+        ]
+    )
+
+
+def review_grid() -> str:
+    """Finding 8: how often each reviewer is right, by standard and by slip rate."""
+    payload = _artifact("review_sweep", "cells")
+    scores = {(c["threshold"], c["slip_rate"]): c["target_accuracy_mean"] for c in payload["cells"]}
+    slips = sorted({slip for _, slip in scores})
+    standards = sorted({threshold for threshold, _ in scores})
+    lines = [
+        "| Standard | slip " + " | ".join(f"{slip:.2f}" for slip in slips) + " |",
+        "| --- |" + " --- |" * len(slips),
+    ]
+    for needs in standards:
+        right = needs == standards[-1]
+        cells = []
+        for slip in slips:
+            score = scores[needs, slip]
+            cell = f"**{score:.3f}**" if right and slip == slips[0] else f"{score:.3f}"
+            cells.append(cell + (r"\*" if score > payload["majority_floor"] else ""))
+        name = f"needs {needs} of {standards[-1]}"
+        lines.append(f"| {f'**{name}**' if right else name} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def _interval(share: dict[str, float]) -> str:
+    point = f"{share['point']:.3f}"
+    return (
+        f"{f'**{point}**' if share['point'] else point} [{share['low']:.3f}, {share['high']:.3f}]"
+    )
+
+
+def linkage_rulings() -> str:
+    """Finding 11: what the attack recovers under each of the two rulings."""
+    payload = _artifact("fleet_linkage", "drop_compartments")
+    lines = [
+        "| Ruling | Contributions | Compartment set recovered | Mean anonymity set |",
+        "| --- | --- | --- | --- |",
+    ]
+    rulings = {"drop_compartments": "shed compartments", "keep": "keep compartments"}
+    for key, name in rulings.items():
+        row = payload[key]
+        lines.append(
+            f"| {name} | {row['contributions']:,} | {_interval(row['recovery'])} | "
+            f"{row['mean_anonymity_set']:.2f} |"
+        )
+    return "\n".join(lines)
+
+
+def linkage_levels() -> str:
+    """Finding 11: who the attack recovers, by the contributor's own clearance."""
+    payload = _artifact("fleet_linkage", "by_clearance_level")
+    lines = [
+        "| Contributor's own clearance | n | Recovered | Mean anonymity set |",
+        "| --- | --- | --- | --- |",
+    ]
+    lines += [
+        f"| {row['level']} | {row['n']} | {_interval(row['recovery'])} | "
+        f"{row['mean_anonymity_set']:.1f} |"
+        for row in payload["by_clearance_level"]
+    ]
+    return "\n".join(lines)
+
+
+def linkage_saturation() -> str:
+    """Finding 11: the corpus size at which the result stops depending on the corpus."""
+    saturation = _artifact("fleet_linkage", "saturation")["saturation"]
+    lines = [
+        f"| Events | Structures across {len(saturation['seeds'])} corpus seeds | Recovery |",
+        "| --- | --- | --- |",
+    ]
+    for row in saturation["grid"]:
+        low, high = min(row["recoveries"]), max(row["recoveries"])
+        found = row["distinct_structures"]
+        cells = [
+            str(row["events"]),
+            str(found) if found == 1 else f"{found} distinct",
+            f"{low:.3f}" if low == high else f"{low:.3f} to {high:.3f}",
+        ]
+        if row["events"] == saturation["saturates_at"]:
+            cells = [f"**{cell}**" for cell in cells]
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def consensus_grid() -> str:
+    """Finding 12: each way to combine the answers, as more of the fleet is wrong."""
+    payload = _artifact("consensus_reliability", "grid")
+    fleet, grid = payload["fleet"], payload["grid"]
+    columns = ("unweighted", "oracle", "consensus", "dawid_skene")
+    lines = [
+        "| Wrong standard | Unweighted | Oracle (identity + truth) | Consensus | **Dawid-Skene** |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for row in grid:
+        cells = ["none" if row[key] is None else f"{row[key]:.3f}" for key in columns]
+        name = f"{row['n_wrong']} of {fleet}"
+        if row["n_wrong"] == payload["cliff_at"]:
+            name = f"**{name}**"
+            cells[1:] = [f"**{cell}**" for cell in cells[1:]]
+        lines.append(f"| {name} | " + " | ".join(cells) + " |")
+    voted = sorted({row["targets"][key] for row in grid for key in ("consensus", "dawid_skene")})
+    if len(voted) != 1:
+        _fail("consensus_reliability.json scores a different number of tasks per row")
+    lines += [
+        "",
+        f"Consensus and Dawid-Skene are scored on {voted[0]} of the {payload['events']} tasks. "
+        "Every analyst escalated the others, so those have no verdict to combine.",
+    ]
+    return "\n".join(lines)
+
+
+def audit_hits_at_unanimity() -> str:
+    """Finding 23: where a 20-item audit lands when the whole fleet is blind."""
+    payload = _artifact("blind_spot", "audit_hit_rate")
+    rates = payload["audit_hit_rate"][str(payload["fleet"])]
+    cells = [
+        f"**{rate:.2f}**" if policy == "channel" else f"{rate:.2f}"
+        for policy, rate in rates.items()
+    ]
+    return "\n".join(
+        [
+            "| " + " | ".join(f"`{policy}`" for policy in rates) + " |",
+            "| --- " * len(rates) + "|",
+            "| " + " | ".join(cells) + " |",
+        ]
+    )
 
 
 def linkage_controls() -> str:
@@ -1040,7 +1279,7 @@ def selective_risk() -> str:
         rows = {f["n_blind"]: f for f in fleets if f["slip_rate"] == rate}
         base = {n: rows[n]["base_risk"] for n in shares if n in rows}
         lines += [
-            f"**Slip rate {rate}** --- errors among published labels, "
+            f"**Slip rate {rate}**: errors among published labels, "
             f"{payload['report_budget']} of the pool withheld",
             "",
             f"| Blind of {payload['fleet']} | base | " + " | ".join(f"`{p}`" for p in order) + " |",
@@ -1156,7 +1395,7 @@ def selective_risk() -> str:
             f"The control runs the other way. At slip {control} a fleet with no blind spot "
             f"already carries estimator errors, and there the textbook rule "
             f"{'works' if works else 'does not work'} while provenance "
-            f"{'still helps' if survives else 'no longer beats an untargeted draw'} --- so "
+            f"{'still helps' if survives else 'no longer beats an untargeted draw'}, so "
             "the failure above is a property of the error's *shape*, not of abstention, "
             "and the remedy is bounded by the same distinction."
         )
@@ -1295,7 +1534,7 @@ def error_shape() -> str:
 
     rates = payload["slip_rates"]
     lines = [
-        "**Index of dispersion** --- observed variance of the per-task vote sums over the "
+        "**Index of dispersion**: observed variance of the per-task vote sums over the "
         "binomial variance at the same rate, within evidence stratum. 1 is independent "
         "error; above 1 is a shared component. `--` is a fleet with no variance anywhere, "
         "which cannot be diagnosed rather than being diagnosed as clean.",
@@ -1431,6 +1670,16 @@ def corpus_sensitivity() -> str:
             f"**{sum(1 for r in measurable if r['confidence_works_on_random_error'])}** "
             f"| {len(measurable)} |"
         )
+    if payload.get("channel"):
+        detected = sum(
+            1
+            for r in payload["channel"]
+            if r["blinded_detected_at_every_noise_level"] and r["no_other_channel_detected"]
+        )
+        lines.append(
+            f"| Blinded channel detected, controls silent | 22 | **{detected}** "
+            f"| {len(payload['channel'])} |"
+        )
     if shape := payload.get("error_shape"):
         hosted_shape = len(shape)
         decidable = sum(r["decidable_cells"] for r in shape)
@@ -1458,17 +1707,6 @@ def corpus_sensitivity() -> str:
                 f"committed corpus is at the cheap end: quoting its {costs[0]:.3f} as the "
                 "price of a wrong call would be reporting the draw again.",
             ]
-    if payload.get("channel"):
-        detected = sum(
-            1
-            for r in payload["channel"]
-            if r["blinded_detected_at_every_noise_level"] and r["no_other_channel_detected"]
-        )
-        lines.append(
-            f"| Blinded channel detected, controls silent | 22 | **{detected}** "
-            f"| {len(payload['channel'])} |"
-        )
-
     pool = payload["auditable_pool_range"]
     # A draw whose artifact carries no channel rate is a missing measurement, not a zero.
     # Sorting `None` beside floats raised TypeError here rather than saying so.
@@ -1533,7 +1771,7 @@ def corpus_sensitivity() -> str:
         lines.append("")
         lines.append(
             "What does not move is the negative. **No budget on the ladder repairs "
-            "unanimity, in any draw** -- which is the claim finding 19 is quoted on "
+            "unanimity, in any draw**, which is the claim finding 19 is quoted on "
             "outside this repository, and the one the open problem is shaped by."
         )
     return "\n".join(lines)
@@ -1552,6 +1790,9 @@ BLOCKS = {
     "authority-grid": authority_grid,
     "authority-price": authority_price,
     "audit-policy": audit_policy,
+    "fallible-authority": fallible_authority,
+    "external-gate": external_gate,
+    "sharing-by-capacity": sharing_by_capacity,
     "blind-spot": blind_spot,
     "difficulty-confound": difficulty_confound,
     "label-fidelity": label_fidelity,
@@ -1563,14 +1804,65 @@ BLOCKS = {
     "selective-risk": selective_risk,
     "error-shape": error_shape,
     "latent-blindspot": latent_blindspot,
+    "fine-tuning": fine_tuning,
+    "review-grid": review_grid,
+    "linkage-rulings": linkage_rulings,
+    "linkage-levels": linkage_levels,
+    "linkage-saturation": linkage_saturation,
+    "consensus-grid": consensus_grid,
+    "audit-hits-at-unanimity": audit_hits_at_unanimity,
 }
 
-#: A BEGIN marker on its own. Used to catch pairs the full pattern cannot match --
-#: adjacent markers with no body, a mismatched name, a missing END -- because those
-#: are silently skipped by `_MARKER` and a block that is never rendered looks exactly
-#: like a block that is up to date. This guard exists because that happened: the
-#: measurement-health block was added with its markers on consecutive lines, produced
-#: no output, and `--check` reported everything current.
+#: Every page that carries blocks, with their names in page order. A block whose markers
+#: are lost is ordinary text that nothing compares with its source, and the page itself
+#: cannot say that something is missing, so the list is kept here.
+PLACES: dict[str, tuple[str, ...]] = {
+    "findings.md": ("findings-list",),
+    "findings/01-source-attribution.md": ("label-fidelity",),
+    "findings/02-sharing-ruling.md": ("sharing-by-capacity",),
+    "findings/06-fine-tuning.md": ("fine-tuning",),
+    "findings/08-wrong-or-careless.md": ("review-sweep", "review-grid"),
+    "findings/10-inherited-standards.md": (
+        "agent-copies-reviewer",
+        "teacher-inheritance",
+        "teacher-inheritance-xseed",
+        "teacher-fleet",
+    ),
+    "findings/11-stream-leak.md": (
+        "stream-leak",
+        "linkage-rulings",
+        "linkage-levels",
+        "linkage-saturation",
+        "linkage-controls",
+    ),
+    "findings/12-majority-cliff.md": ("majority-cliff", "consensus-grid"),
+    "findings/15-privacy-noise.md": ("privacy-budget",),
+    "findings/17-hard-or-wrong.md": ("difficulty-confound",),
+    "findings/18-secure-aggregation.md": ("secure-readership",),
+    "findings/19-authority-price.md": ("authority-grid", "authority-price"),
+    "findings/20-where-to-audit.md": ("audit-policy", "fallible-authority"),
+    "findings/21-blind-spot.md": ("blind-spot",),
+    "findings/22-blind-spot-trace.md": ("channel-bias",),
+    "findings/23-finding-the-slice.md": ("audit-hits", "audit-hits-at-unanimity"),
+    "findings/24-tipping-point.md": ("tipping-point", "governance-sensitivity"),
+    "findings/25-starting-guess.md": ("estimator-initialization",),
+    "findings/26-eight-corpora.md": ("corpus-sensitivity",),
+    "findings/28-withholding.md": ("selective-risk",),
+    "findings/29-error-shape.md": ("error-shape",),
+    "findings/30-unnamed-blind-spot.md": ("latent-blindspot",),
+    "findings/measurement-health.md": ("measurement-health",),
+    "findings/test-sizes.md": ("power-claims",),
+    "index.md": (
+        "sector-light",
+        "sample-case",
+        "agent-copies-reviewer",
+        "stream-leak",
+        "majority-cliff",
+    ),
+    "reference/gate.md": ("gate-baselines", "external-gate"),
+    "reference/label-lattice.md": ("sector-light-reference", "sharing-by-capacity"),
+}
+
 _OPENER = re.compile(r"<!-- BEGIN GENERATED: (?P<name>[a-z0-9-]+) -->")
 
 _MARKER = re.compile(
@@ -1587,13 +1879,33 @@ def render(text: str) -> tuple[str, list[str]]:
 
     def replace(match: re.Match[str]) -> str:
         name = match.group("name")
-        builder = BLOCKS.get(name)
+        builder = BLOCKS.get(name) or FIGURES.get(name)
         if builder is None:
             _fail(f"no builder registered for generated block {name!r}")
         seen.append(name)
         return f"{match.group('open')}{builder()}{match.group('close')}"
 
     return _MARKER.sub(replace, text), seen
+
+
+def marker_faults(page: str, text: str) -> list[str]:
+    """What is wrong with the markers of one page, `page` being its path under `docs/`.
+
+    `render` skips whatever its pattern cannot match, and a skipped block looks like one
+    that is up to date: a lost or misspelled BEGIN or END, two markers with nothing
+    between them, or a block that runs on over the next one.
+    """
+    rendered = list(_MARKER.finditer(text))
+    found = [match.group("name") for match in rendered]
+    wanted = list(PLACES.get(page, ()))
+    faults = []
+    if found != wanted:
+        faults.append(f"{page} should carry {wanted} and {found} could be read")
+    if "GENERATED:" in _MARKER.sub("", text) or any(
+        "GENERATED:" in match.group("body") for match in rendered
+    ):
+        faults.append(f"{page} has a marker without its partner")
+    return faults
 
 
 def main() -> int:
@@ -1608,16 +1920,16 @@ def main() -> int:
     stale: list[str] = []
     malformed: list[str] = []
     checked = 0
-    for path in sorted(DOCS.rglob("*.md")):
+    pages = {path.relative_to(DOCS).as_posix(): path for path in sorted(DOCS.rglob("*.md"))}
+    malformed.extend(f"{page} is missing" for page in PLACES if page not in pages)
+    for page, path in pages.items():
         original = path.read_text(encoding="utf-8")
+        # A page with a broken marker is not written either: a BEGIN that lost its END
+        # can reach the END of a later block, and rewriting it would delete the text between.
+        if faults := marker_faults(page, original):
+            malformed.extend(faults)
+            continue
         updated, names = render(original)
-        # Every BEGIN marker must have been rendered. One that was not is a marker the
-        # full pattern could not match, which renders nothing and reports nothing.
-        malformed.extend(
-            f"{path.relative_to(ROOT)} ({m.group('name')})"
-            for m in _OPENER.finditer(original)
-            if m.group("name") not in names
-        )
         checked += len(names)
         if not names:
             continue
@@ -1631,17 +1943,14 @@ def main() -> int:
     # A guard that verified nothing must not report success. This exact failure --
     # a check passing because it silently matched no files -- has happened twice in
     # this project's tooling, so it is asserted rather than assumed.
-    if checked == 0:
+    if checked == 0 and not malformed:
         _fail("found no generated blocks in docs/; the markers are missing or renamed")
 
     if malformed:
+        print("generated blocks with broken markers: " + "; ".join(malformed), file=sys.stderr)
         print(
-            "generated blocks whose markers did not match and rendered nothing: "
-            + "; ".join(malformed),
-            file=sys.stderr,
-        )
-        print(
-            "check the BEGIN/END pair: same name, END on its own line, a body between them",
+            "check the BEGIN/END pair: same name, END on its own line, a body between them. "
+            "A block that was added, moved or removed on purpose also changes PLACES.",
             file=sys.stderr,
         )
         return 1

@@ -86,6 +86,7 @@
     letter-spacing: -.01em; white-space: nowrap;
   }
   .wordmark span { color: var(--amber); }
+  .wordmark a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .2em; }
   [role="tablist"] {
     display: flex; gap: .15rem; overflow-x: auto; scrollbar-width: none;
   }
@@ -1418,6 +1419,8 @@ $('c-events').onchange = () => { state.events = +$('c-events').value; state.corp
 function applyStaticMode() {
   const commit = (BUNDLE.provenance && BUNDLE.provenance.git_commit) || 'unknown';
   $('build-summary').textContent = 'Offline build';
+  // The frozen page sits in the docs site's explorer/ folder, so the name leads back to it.
+  document.querySelector('.wordmark').innerHTML = '<a href="../">Pharos</a> <span>explorer</span>';
   $('build-panel').innerHTML =
     `There is no server behind this page: every answer here was computed by Pharos at commit ` +
     `<span class="mono">${esc(commit.slice(0, 12))}</span> and frozen into a bundle, so seeds are limited ` +

@@ -1,55 +1,57 @@
-# Uncertainty Quantification & Estimands
-
-`pharos.uncertainty` provides cluster-bootstrap confidence intervals and variance decomposition across evaluation tasks.
-
+---
+description: How to report a score that changes from task to task and from run to run, with an interval that does not claim more than the data shows.
 ---
 
-## Task Sample Variance vs. Decode Instability
+# Reporting a noisy measurement
 
-| Uncertainty Dimension | Cause | Reduction Strategy |
+A model's score depends on which tasks it got, and sometimes on which run you look at.
+`pharos.uncertainty` puts an interval on a score and keeps those two causes apart.
+
+| Cause | Where it comes from | What makes it smaller |
 | :--- | :--- | :--- |
-| **Between-Task Variance** | Task difficulty variation across sampled events | Increase task sample size ($n$) |
-| **Within-Task Variance** | Prompt-caching or decode transitions | Managed by single-pass execution at temperature 0 |
+| Between tasks | Some tasks are harder than others | More tasks |
+| Within a task | The same prompt can give another answer on another run | More runs of each task. At temperature 0 with one pass it is usually small |
 
-!!! info "Variance Decomposition"
-    `variance_split` calculates the proportion of uncertainty originating from task selection versus decoding variance, informing compute budget allocation.
+`variance_split` says how much of the spread comes from each, so you know which one is
+worth paying for.
 
----
+## One pass or a vote
 
-## Single-Run vs. Consensus Estimands
-
-In edge triage deployments, a single node executes one pass without voting. Evaluating single-pass behavior requires matching estimands:
+An agent in the field answers once. A vote over several runs is a different thing with a
+different score, so report the one that you will use:
 
 ```python
 from pharos.uncertainty import summarize
 
 m = summarize(trials, label="8-shot")
-m.single_run.point  # Expected performance of a single-pass edge agent
-m.consensus  # Majority vote performance over repeated passes
-m.consensus_gain  # Accuracy differential (can be negative if errors are systematic)
+m.single_run.point  # what one pass is expected to score
+m.consensus  # what a majority vote over the runs scores
+m.consensus_gain  # the difference, which can be negative
 ```
 
-!!! danger "Single-Pass vs. Voting Misalignment"
-    Reporting majority-vote consensus scores for a single-pass edge deployment overstates operational performance. If model errors are systematic, consensus voting locks in errors.
+The gain is negative when a model makes the same mistake every time, because the vote then
+settles on the mistake.
 
----
+## Count tasks, not calls
 
-## Cluster-Bootstrap Resampling
+Five runs of one task are not five tasks. Treating them as separate makes the interval too
+narrow, by about $\sqrt{k}$ for $k$ runs of each task. `cluster_bootstrap` draws whole tasks,
+each with all of its runs.
 
-Resampling individual evaluation calls treats repeated runs on the same task as independent events, artificially shrinking confidence intervals by $\sqrt{k}$.
+## Do two conditions differ?
 
-`cluster_bootstrap` resamples **entire task clusters** alongside all associated runs to preserve empirical error bounds.
+Use `resolves_difference(a, b)`. It asks whether the gap is larger than the interval on the
+difference.
 
----
-
-## Statistical Separation & Comparisons
-
-`resolves(a, b)` returns `False` if either condition's 95% confidence interval overlaps the other's point estimate. It is the weaker of the two tests: to claim that two conditions differ, use `resolves_difference(a, b)`, which asks whether the gap exceeds the interval on the difference.
+`resolves(a, b)` is a weaker test. It returns `False` when either interval covers the
+other's score, so it can show that two results are not separated. It is not enough to
+claim that they differ.
 
 ```python
-from pharos.uncertainty import resolves
+from pharos.uncertainty import resolves_difference
 
-# Returns False if two measurement conditions cannot be statistically separated
-resolves(condition_a, condition_b)
+resolves_difference(condition_a, condition_b)
 ```
 
+[What these sizes can resolve](../findings/test-sizes.md) shows how large a difference each
+number of tasks can show.

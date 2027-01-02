@@ -6,7 +6,7 @@ and they are kept apart:
 | File | Holds |
 | --- | --- |
 | `docs/` | How the pieces work and how to run them |
-| `docs/findings.md` | What has been measured here, and the script that reproduces it |
+| `docs/findings/` | What has been measured here, and the script that reproduces it |
 | **`RESEARCH.md`** | **What is true outside this repo, and where that was checked** |
 | the manuscript | The argument all three feed |
 
