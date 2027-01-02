@@ -1,10 +1,10 @@
 ---
-description: Every shared verdict can pass the release check on its own, and the set of cases a person worked on still gives away what they are cleared to see. Only the most highly cleared people were exposed.
+description: Every shared verdict can pass the release check on its own, and the set of cases a person worked on can still give away what they are cleared to see. In our simulation this exposed most of the people with the highest clearance, and nobody else.
 ---
 
 # 11. The gate clears every item, and the stream still names the analyst
 
-Every shared verdict can pass the release check on its own, and the set of cases a person worked on still gives away what they are cleared to see. Only the most highly cleared people were exposed.
+Every shared verdict can pass the release check on its own, and the set of cases a person worked on can still give away what they are cleared to see. In our simulation this exposed most of the people with the highest clearance, and nobody else.
 
 <!-- BEGIN GENERATED: stream-leak -->
 <figure class="chart chart-bars">
@@ -45,10 +45,12 @@ build.
 200 tasks, a fleet of 200 analysts drawn from the full clearance space, every item in
 the stream already approved by the per-item gates.
 
+<!-- BEGIN GENERATED: linkage-rulings -->
 | Ruling | Contributions | Compartment set recovered | Mean anonymity set |
 | --- | --- | --- | --- |
 | shed compartments | 6,606 | **0.205** [0.150, 0.265] | 9.98 |
 | keep compartments | 400 | 0.000 [0.000, 0.000] | 16.00 |
+<!-- END GENERATED: linkage-rulings -->
 
 Guessing the fleet's most common beat scores 0.105, and the interval excludes it, so
 the attack is doing real work. But the aggregate is the least interesting number here.
@@ -70,12 +72,14 @@ the attack is doing real work. But the aggregate is the least interesting number
 **Identifiability is not spread evenly across the fleet. It concentrates on exactly
 the analysts with the most to protect.**
 
+<!-- BEGIN GENERATED: linkage-levels -->
 | Contributor's own clearance | n | Recovered | Mean anonymity set |
 | --- | --- | --- | --- |
 | OPEN | 66 | 0.000 [0.000, 0.000] | 16.0 |
 | INTERNAL | 48 | 0.000 [0.000, 0.000] | 12.0 |
 | PROTECTED | 36 | 0.000 [0.000, 0.000] | 7.0 |
 | RESTRICTED | 50 | **0.820** [0.700, 0.920] | 2.3 |
+<!-- END GENERATED: linkage-levels -->
 
 The mechanism is structural rather than statistical. Of the 64 candidate clearances,
 only **17 produce distinct reachable task sets**, and 12 of those 17 belong to
@@ -94,6 +98,7 @@ mapping, not of which events happened to be generated. It becomes so once the co
 is large enough to populate every compartment cell, which the saturation grid puts at
 **150 events**:
 
+<!-- BEGIN GENERATED: linkage-saturation -->
 | Events | Structures across 5 corpus seeds | Recovery |
 | --- | --- | --- |
 | 20 | 5 distinct | 0.095 to 0.125 |
@@ -102,6 +107,7 @@ is large enough to populate every compartment cell, which the saturation grid pu
 | **150** | **1** | **0.205** |
 | 200 | 1 | 0.205 |
 | 400 | 1 | 0.205 |
+<!-- END GENERATED: linkage-saturation -->
 
 Two consequences. The headline runs at 200 events, above saturation, so it measures
 the lattice rather than a draw. And a small corpus **understates** the leak or

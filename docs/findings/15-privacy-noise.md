@@ -1,10 +1,10 @@
 ---
-description: Adding noise to the answers does not protect the analyst, because the attack never reads the answers. Noise on who took part does help, but the amount needed spoils most of the labels.
+description: Adding noise to the answers does not stop this attack, because the attack never reads the answers. Noise on who took part does weaken it, but only at levels that spoil most of the labels.
 ---
 
 # 15. The standard privacy mechanism spends the budget on the wrong variable
 
-Adding noise to the answers does not protect the analyst, because the attack never reads the answers. Noise on who took part does help, but the amount needed spoils most of the labels.
+Adding noise to the answers does not stop this attack, because the attack never reads the answers. Noise on who took part does weaken it, but only at levels that spoil most of the labels.
 
 `scripts/measure_privacy_budget.py`, `src/pharos/budget.py`, `results/privacy_budget.json`
 

@@ -1,10 +1,10 @@
 ---
-description: Reviewers give an agent plenty of answers to learn from. What varies is whether those answers are right, and some corrections need someone with more authority than the reviewer.
+description: Simulated reviewers gave an agent plenty of answers to learn from. What varied was whether those answers were right, and some corrections needed someone with more authority than the reviewer.
 ---
 
 # 7. Review is abundant; what it costs is correctness
 
-Reviewers give an agent plenty of answers to learn from. What varies is whether those answers are right, and some corrections need someone with more authority than the reviewer.
+Simulated reviewers gave an agent plenty of answers to learn from. What varied was whether those answers were right, and some corrections needed someone with more authority than the reviewer.
 
 `scripts/measure_analyst_review.py`, `results/analyst_review.json`
 

@@ -41,7 +41,7 @@ VERDICT           USABLE
 Read the last line first. `USABLE` means the corpus passed.
 
 * **`surface baseline`** is the score a model gets without reading a word. Compare any model with this number, and not with 0.50.
-* **`significant: True`** means that score is better than luck. It always is here, because some of the meaning shows in the shape.
+* **`significant: True`** means that score is better than luck. That is expected here, because some of the meaning shows in the shape. A much smaller corpus, such as `--events 40`, can say `False`, because few reports make luck harder to rule out.
 * **`strict band ... met: False`** is not a failure. The band is an ideal that a corpus with real answers in it cannot reach.
 
 [The shortcut gate](reference/gate.md) explains each number.

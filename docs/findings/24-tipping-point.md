@@ -1,10 +1,10 @@
 ---
-description: Voting does not always fail at exactly half. In larger fleets the tipping point moves from corpus to corpus, so it is a range and not a fixed share.
+description: A simple vote fails once most of the fleet is wrong. An estimator that also weighs how reliable each analyst is can hold out a little longer in larger fleets. How much longer changes from corpus to corpus, so its tipping point is a range and not a fixed share.
 ---
 
 # 24. The crossing is a distribution over corpora, not a share, and "a majority" was nine analysts talking
 
-Voting does not always fail at exactly half. In larger fleets the tipping point moves from corpus to corpus, so it is a range and not a fixed share.
+A simple vote fails once most of the fleet is wrong. An estimator that also weighs how reliable each analyst is can hold out a little longer in larger fleets. How much longer changes from corpus to corpus, so its tipping point is a range and not a fixed share.
 
 <!-- BEGIN GENERATED: tipping-point -->
 <figure class="chart chart-dots">
@@ -15,7 +15,7 @@ Voting does not always fail at exactly half. In larger fleets the tipping point 
 <li><span class="name">15 analysts</span><span class="track stacked"><i class="dot" style="left:27.75%;--up:0"></i><i class="dot" style="left:27.75%;--up:1"></i><i class="dot" style="left:27.75%;--up:2"></i><i class="dot" style="left:27.75%;--up:3"></i><i class="dot" style="left:27.75%;--up:4"></i><i class="dot" style="left:27.75%;--up:5"></i><i class="dot" style="left:83.33%;--up:0"></i><i class="dot" style="left:83.33%;--up:1"></i></span><span class="value"><b>53% to 60%</b></span></li>
 <li><span class="name">25 analysts</span><span class="track stacked"><i class="dot" style="left:16.67%;--up:0"></i><i class="dot" style="left:16.67%;--up:1"></i><i class="dot" style="left:16.67%;--up:2"></i><i class="dot" style="left:16.67%;--up:3"></i><i class="dot" style="left:50.00%;--up:0"></i><i class="dot" style="left:50.00%;--up:1"></i><i class="dot" style="left:50.00%;--up:2"></i><i class="dot" style="left:83.33%;--up:0"></i></span><span class="value"><b>52% to 60%</b></span></li>
 </ul>
-<figcaption>Each dot is one of 8 corpora, on an axis from 50% to 62%. Small fleets always break at the same share. Larger ones do not.</figcaption>
+<figcaption>Each dot is one of 8 corpora, on an axis from 50% to 62%. Fleets of 5 and 9 broke at the same share in every corpus. Larger ones did not.</figcaption>
 </figure>
 <!-- END GENERATED: tipping-point -->
 
@@ -121,9 +121,10 @@ four fleet sizes: selection beats a uniform draw wherever a repair is needed, an
 the oracle bound; disagreement collapses to chance at unanimity; provenance recovers
 every corrupted item there; no policy repairs an unanchored label, including the oracle;
 and the blinded channel is detected at every noise level while every control stays
-silent. All six still hold in the saved results, but two of these checks could not
-have failed as written ([#140](https://github.com/ajbarea/pharos/issues/140)). For those
-two, the evidence is the saved rates and controls themselves: at unanimity every policy
+silent. All six still hold in the saved results, but two of these checks are weaker than
+they look ([#140](https://github.com/ajbarea/pharos/issues/140)). The one on disagreement
+compared nothing, so it could not fail. The one on the blinded channel would still pass if
+a control raised a false alarm. For those two, the evidence is the saved rates and controls themselves: at unanimity every policy
 that reads disagreement hits 0.10 to 0.20, and every control is silent. What moved is confined to this finding's own claims about
 where the crossing sits and how deep it goes.
 

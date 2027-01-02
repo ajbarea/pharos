@@ -1,10 +1,10 @@
 ---
-description: When the whole fleet shares a mistake, checking some cases does not repair the others. Holding back the affected slice does help, at the price of publishing less.
+description: When the whole fleet shares a mistake, checking some cases does not repair the others. Holding back the affected slice does help, as long as the shared mistake causes most of the errors. The price is publishing less.
 ---
 
 # 28. The open problem, answered: detection converts into coverage, not into correction
 
-When the whole fleet shares a mistake, checking some cases does not repair the others. Holding back the affected slice does help, at the price of publishing less.
+When the whole fleet shares a mistake, checking some cases does not repair the others. Holding back the affected slice does help, as long as the shared mistake causes most of the errors. The price is publishing less.
 
 `scripts/measure_selective_risk.py`, `results/selective_risk.json`
 

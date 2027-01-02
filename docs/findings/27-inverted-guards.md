@@ -1,10 +1,10 @@
 ---
-description: Four of our own safety checks could be turned upside down without any test failing, although every line was covered. Each one now has a test that notices.
+description: Four of our own safety checks could be broken on purpose without any test failing, although every line was covered. Each one now has a test that notices.
 ---
 
 # 27. Four guards could be inverted with the suite still green, and coverage called them all covered
 
-Four of our own safety checks could be turned upside down without any test failing, although every line was covered. Each one now has a test that notices.
+Four of our own safety checks could be broken on purpose without any test failing, although every line was covered. Each one now has a test that notices.
 
 Every finding rests on code that decides whether a number may be quoted. The
 question this project asks of everything else had never been asked of that code: if the

@@ -1,10 +1,10 @@
 ---
-description: The agent fits on an ordinary 8 GB graphics card. A round of sharing sends one small file, because only the added weights move and the base model stays put.
+description: The agent fits on an ordinary 8 GB graphics card. A round of sharing would send one small file, because only the added weights move and the base model stays put. Its size is worked out from the weights, not measured on a network.
 ---
 
 # 14. What the agent costs on the hardware it is meant to run on
 
-The agent fits on an ordinary 8 GB graphics card. A round of sharing sends one small file, because only the added weights move and the base model stays put.
+The agent fits on an ordinary 8 GB graphics card. A round of sharing would send one small file, because only the added weights move and the base model stays put. Its size is worked out from the weights, not measured on a network.
 
 `scripts/measure_edge_cost.py`, `results/edge_cost.json`
 

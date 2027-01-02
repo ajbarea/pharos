@@ -211,6 +211,16 @@
   background: none;
 }
 
+/* The same line where it lies flat, in a chart with its scale on the left. */
+.chart .key .k-level::before {
+  width: 1.2rem;
+  height: 0;
+  border-top: 2px dashed var(--chart-rest);
+  border-radius: 0;
+  vertical-align: 0.25em;
+  background: none;
+}
+
 /* ------------------------------------------------------- one column per step ----- */
 
 .md-typeset .chart .columns {

@@ -1,10 +1,10 @@
 ---
-description: A fleet can spot its odd ones out by comparing answers, without knowing who sent them. That stops working, all at once, when most of the fleet holds the same wrong rule.
+description: A fleet can set aside odd answers by comparing them, without knowing who sent them. With nine analysts that stops working, all at once, when five of them hold the same wrong rule.
 ---
 
 # 12. Reliability cannot be estimated without identity where it matters
 
-A fleet can spot its odd ones out by comparing answers, without knowing who sent them. That stops working, all at once, when most of the fleet holds the same wrong rule.
+A fleet can set aside odd answers by comparing them, without knowing who sent them. With nine analysts that stops working, all at once, when five of them hold the same wrong rule.
 
 <!-- BEGIN GENERATED: majority-cliff -->
 <figure class="chart chart-columns">
@@ -21,7 +21,7 @@ A fleet can spot its odd ones out by comparing answers, without knowing who sent
 <li class="over same" style="--h:0.6598"><i></i><b>66%</b><span>8</span></li>
 <li class="over same" style="--h:0.6598"><i></i><b>66%</b><span>9</span></li>
 </ol>
-<figcaption>Number of analysts with the same wrong rule, out of 9. One corpus of 200 cases.</figcaption>
+<figcaption>Number of analysts with the same wrong rule, out of 9. The vote is scored on 97 of one corpus's 200 cases. Every analyst passed the others up to an authority, so those got no vote.</figcaption>
 </figure>
 <!-- END GENERATED: majority-cliff -->
 
@@ -47,14 +47,22 @@ low (**needs identity**, and is an oracle rather than a method, since it is hand
 answer it would have to estimate); or take each task's majority verdict (**needs no
 identity**).
 
+<!-- BEGIN GENERATED: consensus-grid -->
 | Wrong standard | Unweighted | Oracle (identity + truth) | Consensus | **Dawid-Skene** |
 | --- | --- | --- | --- | --- |
 | 0 of 9 | 1.000 | 1.000 | 1.000 | 1.000 |
+| 1 of 9 | 0.962 | 1.000 | 1.000 | 1.000 |
+| 2 of 9 | 0.924 | 1.000 | 1.000 | 1.000 |
 | 3 of 9 | 0.887 | 1.000 | 1.000 | 1.000 |
 | 4 of 9 | 0.849 | 1.000 | 1.000 | 1.000 |
 | **5 of 9** | 0.811 | **1.000** | **0.660** | **0.660** |
+| 6 of 9 | 0.773 | 1.000 | 0.660 | 0.660 |
 | 7 of 9 | 0.735 | 1.000 | 0.660 | 0.660 |
+| 8 of 9 | 0.698 | 1.000 | 0.660 | 0.660 |
 | 9 of 9 | 0.660 | none | 0.660 | 0.660 |
+
+Consensus and Dawid-Skene are scored on 97 of the 200 tasks. Every analyst escalated the others, so those have no verdict to combine.
+<!-- END GENERATED: consensus-grid -->
 
 **It is a cliff, not a curve, and it sits exactly at the majority crossing.** Up to 4
 of 9, consensus is worth precisely as much as knowing who everyone is. At 5 of 9 it

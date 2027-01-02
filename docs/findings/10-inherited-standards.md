@@ -1,10 +1,10 @@
 ---
-description: An agent trained on a reviewer's answers learns that reviewer's rule, mistakes included. It copies a wrong rule almost exactly and copies carelessness only in part.
+description: An agent trained on a reviewer's answers learns that reviewer's rule, mistakes included. It copies a wrong rule almost exactly. When the rule is right and the reviewer sometimes slips, the agent usually makes fewer of those mistakes than the reviewer did.
 ---
 
 # 10. A fleet learns its analyst's standard, not the world's
 
-An agent trained on a reviewer's answers learns that reviewer's rule, mistakes included. It copies a wrong rule almost exactly and copies carelessness only in part.
+An agent trained on a reviewer's answers learns that reviewer's rule, mistakes included. It copies a wrong rule almost exactly. When the rule is right and the reviewer sometimes slips, the agent usually makes fewer of those mistakes than the reviewer did.
 
 <!-- BEGIN GENERATED: agent-copies-reviewer -->
 <figure class="chart chart-dots">

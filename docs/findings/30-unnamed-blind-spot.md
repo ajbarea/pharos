@@ -1,10 +1,10 @@
 ---
-description: A shared mistake can still be found when its source has no name. The same spread measure notices it and points to the affected cases.
+description: A shared mistake can still be found when its source has no name. The same spread measure notices it. Finding the affected cases works reliably only if we know which way the mistake pushes the votes.
 ---
 
 # 30. The blind spot with no name is detected the same, and located by the same signal read one-sided
 
-A shared mistake can still be found when its source has no name. The same spread measure notices it and points to the affected cases.
+A shared mistake can still be found when its source has no name. The same spread measure notices it. Finding the affected cases works reliably only if we know which way the mistake pushes the votes.
 
 `scripts/measure_latent_blindspot.py`, `results/latent_blindspot.json`
 

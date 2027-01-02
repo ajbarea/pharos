@@ -1,10 +1,10 @@
 ---
-description: A mistake the whole fleet shares still leaves a mark. Cases that rest on the ignored source are called routine too often, and a test on the summed votes shows which source it is.
+description: A mistake the whole fleet shares can still leave a mark. Cases that rest on the ignored source are called routine too often. A test on the summed votes shows which source it is, as long as the source of every report is known.
 ---
 
 # 22. The trace a blind spot leaves after it stops leaving disagreement
 
-A mistake the whole fleet shares still leaves a mark. Cases that rest on the ignored source are called routine too often, and a test on the summed votes shows which source it is.
+A mistake the whole fleet shares can still leave a mark. Cases that rest on the ignored source are called routine too often. A test on the summed votes shows which source it is, as long as the source of every report is known.
 
 `scripts/measure_channel_bias.py`, `results/channel_bias.json`
 

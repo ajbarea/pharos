@@ -242,7 +242,8 @@ make teacher-fleet      # whether adapters inherit their teachers, across 24 of 
    `pharos.analyst` supplies the reviewer as a specified policy, and finding 7 reports
    what a review stream is worth: not scarce, but carrying the reviewer's standard
    rather than the world's,
-   so a reviewer who over-escalates teaches targets below the majority floor. The
+   so a reviewer who escalates on one sign of three teaches targets below the
+   majority floor. The
    compartment ruling *is* movable, by an authority rather than by the reviewer, at a
    cost of 65% of the stream.
 

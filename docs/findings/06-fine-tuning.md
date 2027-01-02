@@ -1,10 +1,10 @@
 ---
-description: Training a small model on correct answers does teach it the rule that examples in the prompt could not. The test set was small, so a few errors could still hide.
+description: Training a small model on correct answers taught it the rule. It made no mistake on 60 new cases, which is too few to rule out a small error rate.
 ---
 
 # 6. Gradient learning does close the gap, on clean labels
 
-Training a small model on correct answers does teach it the rule that examples in the prompt could not. The test set was small, so a few errors could still hide.
+Training a small model on correct answers taught it the rule. It made no mistake on 60 new cases, which is too few to rule out a small error rate.
 
 `scripts/train_adapter.py`, `results/adapter_learnability.json`
 
@@ -12,16 +12,18 @@ Finding 5 ended by saying the adapter experiment was the thing that decides. It 
 now run: a LoRA fine-tune of Qwen2.5-3B-Instruct on an A100-40GB, rank 16, three
 epochs over 1,140 training tuples, evaluated on 60 held-out tasks.
 
+<!-- BEGIN GENERATED: fine-tuning -->
 | | Accuracy | Majority | Precision | Recall | F1 | Unparsed |
 | --- | --- | --- | --- | --- | --- | --- |
 | Base | 0.333 | 0.700 | 0.367 | 1.000 | 0.537 | 9 / 60 |
 | **Adapter** | **1.000** | 0.667 | 1.000 | 1.000 | **1.000** | 0 / 60 |
-| Ceiling (rule stated, checklist) | 1.000 | | 1.000 | 1.000 | 1.000 | |
+| Ceiling (rule stated, checklist) | | | | | 1.000 | |
+<!-- END GENERATED: fine-tuning -->
 
 **The rule is gradient-learnable where in-context examples reached none of it.**
-That is the substantive result, and it is the cleanest contrast in these findings:
-same withheld rule, same task, same ceiling, and the mechanism is the only thing
-that changed.
+That is the substantive result. The withheld rule, the task and the ceiling are the same
+as in finding 5. The model is not: finding 5 used Qwen2.5-7B-Instruct, so the mechanism is
+not the only thing that changed.
 
 Four things that keep this honest:
 

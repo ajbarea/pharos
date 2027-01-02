@@ -1,10 +1,10 @@
 ---
-description: Six models were asked to judge cases without being told the rule. Every one caught all the real cases and raised false alarms on many ordinary ones. A bigger model did not help.
+description: Six models were asked to judge cases without being told the rule. Every one caught all the real cases and raised false alarms on many ordinary ones. On these 40 cases the two smallest models scored highest.
 ---
 
 # 3b. Over-escalation is universal, and scale does not fix it
 
-Six models were asked to judge cases without being told the rule. Every one caught all the real cases and raised false alarms on many ordinary ones. A bigger model did not help.
+Six models were asked to judge cases without being told the rule. Every one caught all the real cases and raised false alarms on many ordinary ones. On these 40 cases the two smallest models scored highest.
 
 `scripts/sweep_models.sh`, `scripts/compare_models.py`
 

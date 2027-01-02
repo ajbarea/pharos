@@ -1,10 +1,10 @@
 ---
-description: It does not help to let the estimator say that some cases are just hard. A hard case and a reviewer with the wrong rule leave the same pattern in the answers.
+description: When a wrong rule fails on exactly the hard cases, a hard case and a wrong reviewer leave the same pattern in the answers. Letting the estimator say that some cases are just hard did not help here.
 ---
 
 # 17. Adding item difficulty does not separate a hard case from a wrong analyst
 
-It does not help to let the estimator say that some cases are just hard. A hard case and a reviewer with the wrong rule leave the same pattern in the answers.
+When a wrong rule fails on exactly the hard cases, a hard case and a wrong reviewer leave the same pattern in the answers. Letting the estimator say that some cases are just hard did not help here.
 
 `scripts/measure_difficulty_confound.py`, `src/pharos/inference.py`, `results/difficulty_confound.json`
 

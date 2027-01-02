@@ -1,10 +1,10 @@
 ---
-description: Someone who knows the right answers can rescue a fleet whose majority is wrong. The number of cases they must check climbs fast as more of the fleet is wrong, and it differs a lot from corpus to corpus.
+description: Someone who knows the right answers can rescue a fleet whose majority is wrong. The number of cases they must check climbs fast as more of the fleet is wrong, and it differs a lot from corpus to corpus. In our tests it never rescued a fleet in which everyone was wrong.
 ---
 
 # 19. An authority of record repairs the cliff, and its price explodes
 
-Someone who knows the right answers can rescue a fleet whose majority is wrong. The number of cases they must check climbs fast as more of the fleet is wrong, and it differs a lot from corpus to corpus.
+Someone who knows the right answers can rescue a fleet whose majority is wrong. The number of cases they must check climbs fast as more of the fleet is wrong, and it differs a lot from corpus to corpus. In our tests it never rescued a fleet in which everyone was wrong.
 
 `scripts/measure_authority_anchors.py`, `results/authority_anchors.json`
 

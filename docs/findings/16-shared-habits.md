@@ -1,10 +1,10 @@
 ---
-description: Voting looks safe if analysts make their mistakes independently. People trained together tend to make the same ones, and then a wrong majority is far more likely.
+description: Voting looks safe if analysts make their mistakes independently. If they all share one training and its mistakes, a wrong majority becomes far more likely, most of all when mistakes are rare.
 ---
 
 # 16. The cliff is safe only because the fleets were drawn independently
 
-Voting looks safe if analysts make their mistakes independently. People trained together tend to make the same ones, and then a wrong majority is far more likely.
+Voting looks safe if analysts make their mistakes independently. If they all share one training and its mistakes, a wrong majority becomes far more likely, most of all when mistakes are rare.
 
 `scripts/measure_correlated_fleets.py`, `results/correlated_fleets.json`
 

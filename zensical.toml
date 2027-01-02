@@ -230,49 +230,49 @@ full_output = "llms-full.txt"
   { "cluster.md" = "When Pharos needs a Slurm cluster, the jobs to submit, and the two mistakes that cost the most time." },
 ]
 "Findings: Can an agent learn the rule?" = [
-  { "findings/03-corpus-bug.md" = "Our first result said the model could not do the task. The fault was ours, because most of the cases that matter were missing a fact the rule needs. With that fixed, the model is perfect when it is given the rule as a checklist and weak when it has to guess the rule." },
-  { "findings/03b-over-escalation.md" = "Six models were asked to judge cases without being told the rule. Every one caught all the real cases and raised false alarms on many ordinary ones. A bigger model did not help." },
-  { "findings/04-answerability.md" = "Making sure every case can be answered also makes its outward shape easier to guess from. The two goals pull against each other, so the corpus reports how much its shape gives away instead of hiding it." },
-  { "findings/05-in-context-learning.md" = "Showing the model solved examples in the prompt does not teach it the rule. Eight examples do no better than none." },
-  { "findings/06-fine-tuning.md" = "Training a small model on correct answers does teach it the rule that examples in the prompt could not. The test set was small, so a few errors could still hide." },
+  { "findings/03-corpus-bug.md" = "Our first result said the model could not do the task. The fault was ours, because most of the cases that matter were missing a fact the rule needs. With that fixed, the model made no mistakes on 30 test cases when it was given the rule as a checklist, and did poorly when it had to guess the rule." },
+  { "findings/03b-over-escalation.md" = "Six models were asked to judge cases without being told the rule. Every one caught all the real cases and raised false alarms on many ordinary ones. On these 40 cases the two smallest models scored highest." },
+  { "findings/04-answerability.md" = "Once every case in our corpus could be answered, the answers also became easier to guess from outward shape alone. The two goals pull against each other here, so the corpus reports how much its shape gives away instead of hiding it." },
+  { "findings/05-in-context-learning.md" = "Showing the model up to eight solved examples in the prompt did not teach it the rule. Eight examples did no better than none." },
+  { "findings/06-fine-tuning.md" = "Training a small model on correct answers taught it the rule. It made no mistake on 60 new cases, which is too few to rule out a small error rate." },
 ]
 "Findings: What does it learn from a reviewer?" = [
-  { "findings/07-analyst-review.md" = "Reviewers give an agent plenty of answers to learn from. What varies is whether those answers are right, and some corrections need someone with more authority than the reviewer." },
-  { "findings/08-wrong-or-careless.md" = "Working to the wrong rule costs more than being careless. A reviewer who asks for too little evidence but never slips teaches about as well as one with the right rule who slips often." },
-  { "findings/10-inherited-standards.md" = "An agent trained on a reviewer's answers learns that reviewer's rule, mistakes included. It copies a wrong rule almost exactly and copies carelessness only in part." },
+  { "findings/07-analyst-review.md" = "Simulated reviewers gave an agent plenty of answers to learn from. What varied was whether those answers were right, and some corrections needed someone with more authority than the reviewer." },
+  { "findings/08-wrong-or-careless.md" = "A wrong rule costs as much as a lot of carelessness. A simulated reviewer who asks for two of the three signs and never slips is right in 75% of cases. One with the right rule still does better than that when it slips in 1 case in 5. This counts the reviewers' answers, not what an agent learns from them." },
+  { "findings/10-inherited-standards.md" = "An agent trained on a reviewer's answers learns that reviewer's rule, mistakes included. It copies a wrong rule almost exactly. When the rule is right and the reviewer sometimes slips, the agent usually makes fewer of those mistakes than the reviewer did." },
 ]
 "Findings: What does sharing give away?" = [
   { "findings/01-source-attribution.md" = "To learn which reports a summary rests on, you can remove one report at a time and watch for a change. When two reports say the same thing, removing either one changes nothing, so some summaries get the wrong label." },
   { "findings/02-sharing-ruling.md" = "Whether a fleet can share its verdicts hangs on one policy choice. If a yes-or-no answer may drop the need-to-know groups of the reports behind it, every verdict can be shared. If not, many cannot." },
-  { "findings/11-stream-leak.md" = "Every shared verdict can pass the release check on its own, and the set of cases a person worked on still gives away what they are cleared to see. Only the most highly cleared people were exposed." },
-  { "findings/13-reliability-tags.md" = "A tag for how reliable a contributor is can stand in for a name. If reliability goes along with clearance, the tag gives the clearance away, and the usual leak measure does not show it." },
-  { "findings/15-privacy-noise.md" = "Adding noise to the answers does not protect the analyst, because the attack never reads the answers. Noise on who took part does help, but the amount needed spoils most of the labels." },
+  { "findings/11-stream-leak.md" = "Every shared verdict can pass the release check on its own, and the set of cases a person worked on can still give away what they are cleared to see. In our simulation this exposed most of the people with the highest clearance, and nobody else." },
+  { "findings/13-reliability-tags.md" = "A tag for how reliable a contributor is could stand in for a name. If reliability goes along with clearance, the tag can give the clearance away, and the leak measure from finding 11 does not show it." },
+  { "findings/15-privacy-noise.md" = "Adding noise to the answers does not stop this attack, because the attack never reads the answers. Noise on who took part does weaken it, but only at levels that spoil most of the labels." },
 ]
 "Findings: Can a fleet see its own mistakes?" = [
-  { "findings/12-majority-cliff.md" = "A fleet can spot its odd ones out by comparing answers, without knowing who sent them. That stops working, all at once, when most of the fleet holds the same wrong rule." },
-  { "findings/16-shared-habits.md" = "Voting looks safe if analysts make their mistakes independently. People trained together tend to make the same ones, and then a wrong majority is far more likely." },
-  { "findings/17-hard-or-wrong.md" = "It does not help to let the estimator say that some cases are just hard. A hard case and a reviewer with the wrong rule leave the same pattern in the answers." },
-  { "findings/18-secure-aggregation.md" = "Reliability can be worked out from masked sums, so nobody sees who answered what, and the result is the same. The failure is the same too when most of the fleet is wrong." },
-  { "findings/24-tipping-point.md" = "Voting does not always fail at exactly half. In larger fleets the tipping point moves from corpus to corpus, so it is a range and not a fixed share." },
-  { "findings/25-starting-guess.md" = "Past the tipping point the wrong answer fits the votes at least as well as the right one, so a better starting guess does not rescue the estimate. Right at the tipping point it sometimes can." },
+  { "findings/12-majority-cliff.md" = "A fleet can set aside odd answers by comparing them, without knowing who sent them. With nine analysts that stops working, all at once, when five of them hold the same wrong rule." },
+  { "findings/16-shared-habits.md" = "Voting looks safe if analysts make their mistakes independently. If they all share one training and its mistakes, a wrong majority becomes far more likely, most of all when mistakes are rare." },
+  { "findings/17-hard-or-wrong.md" = "When a wrong rule fails on exactly the hard cases, a hard case and a wrong reviewer leave the same pattern in the answers. Letting the estimator say that some cases are just hard did not help here." },
+  { "findings/18-secure-aggregation.md" = "Reliability can be worked out from masked sums. The server then does not see who answered what, and the labels come out the same. The failure is the same too when most of the fleet is wrong, and the sums still show how many people may read each kind of case." },
+  { "findings/24-tipping-point.md" = "A simple vote fails once most of the fleet is wrong. An estimator that also weighs how reliable each analyst is can hold out a little longer in larger fleets. How much longer changes from corpus to corpus, so its tipping point is a range and not a fixed share." },
+  { "findings/25-starting-guess.md" = "Past the tipping point the wrong answer fits the votes at least as well as the right one. A better starting guess did not rescue the estimate there in any of our tests. Right at the tipping point it sometimes did." },
 ]
 "Findings: What does it cost to repair them?" = [
-  { "findings/19-authority-price.md" = "Someone who knows the right answers can rescue a fleet whose majority is wrong. The number of cases they must check climbs fast as more of the fleet is wrong, and it differs a lot from corpus to corpus." },
-  { "findings/20-where-to-audit.md" = "If an expert can check only some cases, the ones the fleet disagrees on are the best choice. That holds while the wrong rule is about how much evidence is enough, and it fails in the next finding." },
+  { "findings/19-authority-price.md" = "Someone who knows the right answers can rescue a fleet whose majority is wrong. The number of cases they must check climbs fast as more of the fleet is wrong, and it differs a lot from corpus to corpus. In our tests it never rescued a fleet in which everyone was wrong." },
+  { "findings/20-where-to-audit.md" = "If an expert can check only some cases, the ones the fleet disagrees on were the best choice in most of our tests. That holds while the wrong rule is about how much evidence is enough, and it fails in the next finding." },
   { "findings/21-blind-spot.md" = "We built a fleet in which everyone ignores the same kind of source. Choosing cases by disagreement then stops working, because no disagreement is left." },
-  { "findings/26-eight-corpora.md" = "Several earlier results came from a single corpus. We repeated them on eight, and this page shows which ones hold. One headline did not." },
+  { "findings/26-eight-corpora.md" = "Several earlier results came from a single corpus. We repeated them on up to eight. Most held in most of them, but the headline of finding 23 held in only one, and the prices in finding 19 vary widely." },
 ]
 "Findings: What if everyone makes the same mistake?" = [
-  { "findings/22-blind-spot-trace.md" = "A mistake the whole fleet shares still leaves a mark. Cases that rest on the ignored source are called routine too often, and a test on the summed votes shows which source it is." },
-  { "findings/23-finding-the-slice.md" = "Once the test names the ignored source, it also points to the wrong answers. Checking those cases first finds most of them, where choosing by disagreement finds few." },
-  { "findings/28-withholding.md" = "When the whole fleet shares a mistake, checking some cases does not repair the others. Holding back the affected slice does help, at the price of publishing less." },
-  { "findings/29-error-shape.md" = "How much the summed votes spread out shows whether mistakes are shared or independent. The number is cheap to compute, and acting on it still picked the wrong response in some cases." },
-  { "findings/30-unnamed-blind-spot.md" = "A shared mistake can still be found when its source has no name. The same spread measure notices it and points to the affected cases." },
+  { "findings/22-blind-spot-trace.md" = "A mistake the whole fleet shares can still leave a mark. Cases that rest on the ignored source are called routine too often. A test on the summed votes shows which source it is, as long as the source of every report is known." },
+  { "findings/23-finding-the-slice.md" = "Once the test names the ignored source, it also points to cases that are probably wrong. When the whole fleet ignored that source, most of the cases picked this way were wrong, and few of those picked by disagreement were. If a few analysts still use the source, disagreement can find them too." },
+  { "findings/28-withholding.md" = "When the whole fleet shares a mistake, checking some cases does not repair the others. Holding back the affected slice does help, as long as the shared mistake causes most of the errors. The price is publishing less." },
+  { "findings/29-error-shape.md" = "How much the summed votes spread out can show whether mistakes are shared or independent. Many random slips can hide the sign. Acting on it picked the wrong response in 8 of 64 test settings." },
+  { "findings/30-unnamed-blind-spot.md" = "A shared mistake can still be found when its source has no name. The same spread measure notices it. Finding the affected cases works reliably only if we know which way the mistake pushes the votes." },
 ]
 "Findings: What does it cost to run, and can the numbers be trusted?" = [
-  { "findings/14-edge-cost.md" = "The agent fits on an ordinary 8 GB graphics card. A round of sharing sends one small file, because only the added weights move and the base model stays put." },
-  { "findings/09-repeated-prompts.md" = "Asking a model the same question several times in a row measured how it warms up, not how steady its answers are. A full second run gave the same answer on every task." },
-  { "findings/27-inverted-guards.md" = "Four of our own safety checks could be turned upside down without any test failing, although every line was covered. Each one now has a test that notices." },
+  { "findings/14-edge-cost.md" = "The agent fits on an ordinary 8 GB graphics card. A round of sharing would send one small file, because only the added weights move and the base model stays put. Its size is worked out from the weights, not measured on a network." },
+  { "findings/09-repeated-prompts.md" = "Asking a model the same question several times in a row measured how it warms up, not how steady its answers are. A full second run of 30 cases gave the same answer on every one. A later run of 600 cases did not always repeat." },
+  { "findings/27-inverted-guards.md" = "Four of our own safety checks could be broken on purpose without any test failing, although every line was covered. Each one now has a test that notices." },
   { "findings/test-sizes.md" = "How big a difference each test size can show, and which claims rest on too few cases to settle." },
   { "findings/measurement-health.md" = "Which results may be quoted as evidence that something works, which may not, and why." },
 ]

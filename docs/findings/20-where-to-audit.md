@@ -1,10 +1,10 @@
 ---
-description: If an expert can check only some cases, the ones the fleet disagrees on are the best choice. That holds while the wrong rule is about how much evidence is enough, and it fails in the next finding.
+description: If an expert can check only some cases, the ones the fleet disagrees on were the best choice in most of our tests. That holds while the wrong rule is about how much evidence is enough, and it fails in the next finding.
 ---
 
 # 20. Audit where the fleet splits, and the prediction that said otherwise
 
-If an expert can check only some cases, the ones the fleet disagrees on are the best choice. That holds while the wrong rule is about how much evidence is enough, and it fails in the next finding.
+If an expert can check only some cases, the ones the fleet disagrees on were the best choice in most of our tests. That holds while the wrong rule is about how much evidence is enough, and it fails in the next finding.
 
 `scripts/measure_audit_policy.py`, `results/audit_policy.json`
 

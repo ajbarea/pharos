@@ -1,10 +1,10 @@
 ---
-description: Making sure every case can be answered also makes its outward shape easier to guess from. The two goals pull against each other, so the corpus reports how much its shape gives away instead of hiding it.
+description: Once every case in our corpus could be answered, the answers also became easier to guess from outward shape alone. The two goals pull against each other here, so the corpus reports how much its shape gives away instead of hiding it.
 ---
 
 # 4. Answerability and surface non-leakage pull against each other
 
-Making sure every case can be answered also makes its outward shape easier to guess from. The two goals pull against each other, so the corpus reports how much its shape gives away instead of hiding it.
+Once every case in our corpus could be answered, the answers also became easier to guess from outward shape alone. The two goals pull against each other here, so the corpus reports how much its shape gives away instead of hiding it.
 
 Fixing coverage raised the surface baseline from about 0.55 to 0.63-0.67, and
 widening channel sets did not bring it back down. Once every fact of an event must

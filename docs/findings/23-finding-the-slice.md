@@ -1,10 +1,10 @@
 ---
-description: Once the test names the ignored source, it also points to the wrong answers. Checking those cases first finds most of them, where choosing by disagreement finds few.
+description: Once the test names the ignored source, it also points to cases that are probably wrong. When the whole fleet ignored that source, most of the cases picked this way were wrong, and few of those picked by disagreement were. If a few analysts still use the source, disagreement can find them too.
 ---
 
 # 23. Once the detector names the channel, provenance finds the corrupted items that are findable at all
 
-Once the test names the ignored source, it also points to the wrong answers. Checking those cases first finds most of them, where choosing by disagreement finds few.
+Once the test names the ignored source, it also points to cases that are probably wrong. When the whole fleet ignored that source, most of the cases picked this way were wrong, and few of those picked by disagreement were. If a few analysts still use the source, disagreement can find them too.
 
 <!-- BEGIN GENERATED: audit-hits -->
 <figure class="chart chart-groups">
@@ -42,9 +42,11 @@ of 1.75.
 **At the unanimity where every other deployable policy is at chance, it ties the
 oracle.** Share of a 20-item audit landing on a corrupted task, at nine of nine blind:
 
+<!-- BEGIN GENERATED: audit-hits-at-unanimity -->
 | `uniform` | `margin` | `posterior` | `consensus` | `channel` | `oracle` |
 | --- | --- | --- | --- | --- | --- |
 | 0.10 | 0.15 | 0.20 | 0.15 | **1.00** | 1.00 |
+<!-- END GENERATED: audit-hits-at-unanimity -->
 
 !!! warning "Finding every one of them is not repairing any of them"
     At a 20-item budget the channel policy drives `remaining_errors` to **zero**: every

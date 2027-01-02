@@ -1,10 +1,10 @@
 ---
-description: Past the tipping point the wrong answer fits the votes at least as well as the right one, so a better starting guess does not rescue the estimate. Right at the tipping point it sometimes can.
+description: Past the tipping point the wrong answer fits the votes at least as well as the right one. A better starting guess did not rescue the estimate there in any of our tests. Right at the tipping point it sometimes did.
 ---
 
 # 25. The cliff is not where we pointed the estimator, except at the crossing itself
 
-Past the tipping point the wrong answer fits the votes at least as well as the right one, so a better starting guess does not rescue the estimate. Right at the tipping point it sometimes can.
+Past the tipping point the wrong answer fits the votes at least as well as the right one. A better starting guess did not rescue the estimate there in any of our tests. Right at the tipping point it sometimes did.
 
 Every finding from 12 onward rests on Dawid-Skene reporting the wrong standard as the
 truth once enough of the fleet holds it. And `inference.py` has said in its own docstring,

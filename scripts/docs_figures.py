@@ -169,7 +169,8 @@ def _label_state(label: Label) -> str:
 def _sector(link: str) -> str:
     """The corpus seen from above the lighthouse, with a choice of reader.
 
-    `link` is the path from the page to the site root.
+    `link` is the path from the page's own source file to `docs/`. The build adds the
+    extra `../` that a page's folder on the site needs, so adding it here leaves the site.
     """
     reports = generate(CORPUS)
     counts = Counter(report.label for report in reports)
@@ -259,8 +260,8 @@ def sector_light() -> str:
 
 
 def sector_light_reference() -> str:
-    """The same chart on the label lattice page, two folders down."""
-    return _sector("../../")
+    """The same chart on the label lattice page, `docs/reference/label-lattice.md`."""
+    return _sector("../")
 
 
 # ------------------------------------------------------------------ one real case
@@ -382,6 +383,9 @@ def stream_leak() -> str:
 def majority_cliff() -> str:
     """Finding 12: a vote among nine analysts, as more of them hold the same wrong rule."""
     payload = _load("consensus_reliability")
+    voted = {row["targets"]["consensus"] for row in payload["grid"]}
+    if len(voted) != 1:
+        _fail("the vote covers a different number of cases per fleet; the caption gives one")
     columns = []
     before = None
     for row in payload["grid"]:
@@ -398,7 +402,8 @@ def majority_cliff() -> str:
         "How often the fleet's vote is right",
         ['<ol class="columns">', *columns, "</ol>"],
         f"Number of analysts with the same wrong rule, out of {payload['fleet']}. "
-        f"One corpus of {payload['events']} cases.",
+        f"The vote is scored on {voted.pop()} of one corpus's {payload['events']} cases. Every "
+        "analyst passed the others up to an authority, so those got no vote.",
     )
 
 
@@ -479,13 +484,14 @@ def review_sweep() -> str:
         "lines",
         "How often a reviewer's answers are right, by rule and by care",
         [
+            f'<p class="key"><span class="k-level">always answering routine, {_percent(floor)}'
+            "</span></p>",
             f'<div class="plot" role="img" aria-label="Three lines over slip rates from 0 to '
             f'{slips[-1]:.0%}. At no slips: {", ".join(re.sub("<[^>]+>", "", s) for s in labels)}.">',
             '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">',
             *lines,
             "</svg>",
-            f'<span class="floor" style="bottom:{_pct(floor, low, high)}">always answering '
-            f"routine, {_percent(floor)}</span>",
+            f'<span class="floor" style="bottom:{_pct(floor, low, high)}"></span>',
             *labels,
             "</div>",
             f'<p class="axis"><span>never slips</span><span>slips {slips[-1]:.0%} of the '
@@ -532,9 +538,11 @@ def tipping_point() -> str:
     """Finding 24: the share of wrong analysts at which the estimate breaks, per corpus."""
     cliff = _load("governance_sensitivity")["cliff"]
     low, high = 0.5, 0.62
-    rows = []
+    rows, steady = [], []
     for fleet in cliff:
         found = Counter(draw["lowest_broken"]["share"] for draw in fleet["per_draw"])
+        if len(found) == 1:
+            steady.append(str(fleet["fleet"]))
         dots = "".join(
             f'<i class="dot" style="left:{_pct(share, low, high)};--up:{k}"></i>'
             for share, times in sorted(found.items())
@@ -552,8 +560,9 @@ def tipping_point() -> str:
         "dots",
         "Share of the fleet that must be wrong before the estimate breaks",
         ['<ul class="rows tall">', *rows, "</ul>"],
-        f"Each dot is one of {draws} corpora, on an axis from {low:.0%} to {high:.0%}. Small "
-        "fleets always break at the same share. Larger ones do not.",
+        f"Each dot is one of {draws} corpora, on an axis from {low:.0%} to {high:.0%}. "
+        f"Fleets of {' and '.join(steady)} broke at the same share in every corpus. Larger "
+        "ones did not.",
     )
 
 

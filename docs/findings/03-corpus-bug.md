@@ -1,10 +1,10 @@
 ---
-description: Our first result said the model could not do the task. The fault was ours, because most of the cases that matter were missing a fact the rule needs. With that fixed, the model is perfect when it is given the rule as a checklist and weak when it has to guess the rule.
+description: Our first result said the model could not do the task. The fault was ours, because most of the cases that matter were missing a fact the rule needs. With that fixed, the model made no mistakes on 30 test cases when it was given the rule as a checklist, and did poorly when it had to guess the rule.
 ---
 
 # 3. A corpus bug, a retracted finding, and a real benchmark target
 
-Our first result said the model could not do the task. The fault was ours, because most of the cases that matter were missing a fact the rule needs. With that fixed, the model is perfect when it is given the rule as a checklist and weak when it has to guess the rule.
+Our first result said the model could not do the task. The fault was ours, because most of the cases that matter were missing a fact the rule needs. With that fixed, the model made no mistakes on 30 test cases when it was given the rule as a checklist, and did poorly when it had to guess the rule.
 
 `scripts/measure_triage_lift.py`
 

@@ -1,10 +1,10 @@
 ---
-description: Reliability can be worked out from masked sums, so nobody sees who answered what, and the result is the same. The failure is the same too when most of the fleet is wrong.
+description: Reliability can be worked out from masked sums. The server then does not see who answered what, and the labels come out the same. The failure is the same too when most of the fleet is wrong, and the sums still show how many people may read each kind of case.
 ---
 
 # 18. The estimate moves under secure aggregation, and the cliff does not move with it
 
-Reliability can be worked out from masked sums, so nobody sees who answered what, and the result is the same. The failure is the same too when most of the fleet is wrong.
+Reliability can be worked out from masked sums. The server then does not see who answered what, and the labels come out the same. The failure is the same too when most of the fleet is wrong, and the sums still show how many people may read each kind of case.
 
 `scripts/measure_secure_reliability.py`, `results/secure_reliability.json`
 

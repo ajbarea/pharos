@@ -114,7 +114,7 @@ Pharos is a made-up world for finding out what goes wrong when they do. Every re
 
 ### An agent copies its reviewer's mistakes
 
-An agent trained on a reviewer's answers learns that reviewer's rule. If the rule is wrong, the agent is wrong in the same way. Carelessness is different, because training averages some of it out.
+An agent trained on a reviewer's answers learns that reviewer's rule. If the rule is wrong, the agent is wrong in the same way. If the rule is right and the reviewer only slips now and then, training usually averages some of the slips out.
 
 [Finding 10](findings/10-inherited-standards.md){ .more }
 
@@ -143,7 +143,7 @@ An agent trained on a reviewer's answers learns that reviewer's rule. If the rul
 
 ### What it shares can give its person away
 
-Every shared answer passed a release check on its own. The set of cases one person worked on still shows which groups they are cleared for. Only people at the top level were exposed, and most of them were.
+Every shared answer passed a release check on its own. The set of cases one person worked on can still show which groups they are cleared for. In our simulation only people at the top level were exposed, and most of them were.
 
 [Finding 11](findings/11-stream-leak.md){ .more }
 
@@ -170,7 +170,7 @@ Every shared answer passed a release check on its own. The set of cases one pers
 
 ### Leaving the names out hides the mistake
 
-Without names, the fleet can still vote on each case, and the vote is perfect while most analysts use the right rule. Once most of them share a wrong one, the vote is wrong too, and nothing in it says so.
+Without names, the fleet can still vote on each case, and the vote is perfect while most analysts use the right rule. Once most of them share a wrong one, the vote follows it, and nothing in the vote says so.
 
 [Finding 12](findings/12-majority-cliff.md){ .more }
 
@@ -191,7 +191,7 @@ Without names, the fleet can still vote on each case, and the vote is perfect wh
 <li class="over same" style="--h:0.6598"><i></i><b>66%</b><span>8</span></li>
 <li class="over same" style="--h:0.6598"><i></i><b>66%</b><span>9</span></li>
 </ol>
-<figcaption>Number of analysts with the same wrong rule, out of 9. One corpus of 200 cases.</figcaption>
+<figcaption>Number of analysts with the same wrong rule, out of 9. The vote is scored on 97 of one corpus's 200 cases. Every analyst passed the others up to an authority, so those got no vote.</figcaption>
 </figure>
 <!-- END GENERATED: majority-cliff -->
 
@@ -206,7 +206,7 @@ There is a partial way out. A mistake that everyone shares still [leaves a mark 
 - **No real analysts.** The reviewers are simulated, and their mistakes are settings we chose. The results say what such a mistake would do, not how common it is.
 - **No real reports.** Everything comes from one made-up world of ships. Only the [shortcut gate](reference/gate.md) has been run on public data too.
 - **Mostly small models.** The agents were trained from one 3B model.
-- **Numbers still move.** Two of the first three findings did not repeat at a larger size. Each record keeps its corrections.
+- **Numbers still move.** The numbers of two of the first three findings did not repeat at a larger size. Each record keeps its corrections.
 
 </div>
 

@@ -1,10 +1,10 @@
 ---
-description: Asking a model the same question several times in a row measured how it warms up, not how steady its answers are. A full second run gave the same answer on every task.
+description: Asking a model the same question several times in a row measured how it warms up, not how steady its answers are. A full second run of 30 cases gave the same answer on every one. A later run of 600 cases did not always repeat.
 ---
 
 # 9. A measurement that repeats one prompt measures the wrong thing
 
-Asking a model the same question several times in a row measured how it warms up, not how steady its answers are. A full second run gave the same answer on every task.
+Asking a model the same question several times in a row measured how it warms up, not how steady its answers are. A full second run of 30 cases gave the same answer on every one. A later run of 600 cases did not always repeat.
 
 `scripts/measure_decode_stability.py`, `results/decode_stability.json`
 

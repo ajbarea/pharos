@@ -1,21 +1,22 @@
 ---
-description: Working to the wrong rule costs more than being careless. A reviewer who asks for too little evidence but never slips teaches about as well as one with the right rule who slips often.
+description: A wrong rule costs as much as a lot of carelessness. A simulated reviewer who asks for two of the three signs and never slips is right in 75% of cases. One with the right rule still does better than that when it slips in 1 case in 5. This counts the reviewers' answers, not what an agent learns from them.
 ---
 
 # 8. Being right and sloppy beats being wrong and careful
 
-Working to the wrong rule costs more than being careless. A reviewer who asks for too little evidence but never slips teaches about as well as one with the right rule who slips often.
+A wrong rule costs as much as a lot of carelessness. A simulated reviewer who asks for two of the three signs and never slips is right in 75% of cases. One with the right rule still does better than that when it slips in 1 case in 5. This counts the reviewers' answers, not what an agent learns from them.
 
 <!-- BEGIN GENERATED: review-sweep -->
 <figure class="chart chart-lines">
 <p class="chart-title">How often a reviewer's answers are right, by rule and by care</p>
+<p class="key"><span class="k-level">always answering routine, 65%</span></p>
 <div class="plot" role="img" aria-label="Three lines over slip rates from 0 to 50%. At no slips: asks for all 3 signs (right), 100%, asks for 2 of 3, 75%, asks for 1 of 3, 48%.">
 <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
 <polyline class="rule-3" points="0.00,7.14 10.00,12.14 20.00,18.57 30.00,31.43 40.00,33.57 60.00,52.14 80.00,75.71 100.00,72.86"/>
 <polyline class="rule-2" points="0.00,42.86 10.00,48.57 20.00,52.14 30.00,52.14 40.00,59.29 60.00,58.57 80.00,64.29 100.00,80.00"/>
 <polyline class="rule-1" points="0.00,82.14 10.00,82.86 20.00,83.57 30.00,80.00 40.00,85.00 60.00,86.43 80.00,81.43 100.00,83.57"/>
 </svg>
-<span class="floor" style="bottom:42.86%">always answering routine, 65%</span>
+<span class="floor" style="bottom:42.86%"></span>
 <span class="rule-3" style="bottom:92.86%">asks for all 3 signs (right), 100%</span>
 <span class="rule-2" style="bottom:57.14%">asks for 2 of 3, 75%</span>
 <span class="rule-1" style="bottom:17.86%">asks for 1 of 3, 48%</span>
@@ -39,11 +40,13 @@ often they fail to apply their own standard; getting that wrong is *random* erro
 Target accuracy against the world, `*` marking cells that clear the 0.650 majority
 floor:
 
+<!-- BEGIN GENERATED: review-grid -->
 | Standard | slip 0.00 | 0.05 | 0.10 | 0.15 | 0.20 | 0.30 | 0.40 | 0.50 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | needs 1 of 3 | 0.475 | 0.470 | 0.465 | 0.490 | 0.455 | 0.445 | 0.480 | 0.465 |
 | needs 2 of 3 | 0.750\* | 0.710\* | 0.685\* | 0.685\* | 0.635 | 0.640 | 0.600 | 0.490 |
 | **needs 3 of 3** | **1.000**\* | 0.965\* | 0.920\* | 0.830\* | 0.815\* | 0.685\* | 0.520 | 0.540 |
+<!-- END GENERATED: review-grid -->
 
 ??? danger "Re-measured 2026-08-03, and the headline claim of this finding is withdrawn"
     This said **no wrong standard clears the floor at any carefulness**, and said it was
@@ -62,8 +65,8 @@ sits below 0.650, including where the reviewer never slips at all.
 **A correct standard tolerates a great deal of carelessness.** It clears the floor
 through a 30% slip rate (0.685) and only fails at 40%. The exchange rate is still
 lopsided, and slightly less so than previously measured: **one step of standard error
-costs what a 30% slip rate costs** (a two-of-three reviewer's 0.750 is what the correct
-standard scores at 30% slip), and two steps cost more than any slip rate measured up to
+costs more than a 20% slip rate and less than a 30% one** (a two-of-three reviewer's 0.750
+falls between the correct standard's 0.815 and 0.685), and two steps cost more than any slip rate measured up to
 50%, since the needs-1-of-3 row never reaches even the correct standard's worst cell.
 
 That is the quantitative form of a qualitative claim in the learning-from-noisy-labels
@@ -76,7 +79,7 @@ rate above states and nothing more.
     **A stated ratio of "roughly eight to one against the systematic error"** is
     withdrawn. It was never derived in the text from a cell in the grid, and no
     arithmetic over the current grid produces it. What the grid supports is the
-    exchange rate: one step of standard error is worth about 30 points of slip, two
+    exchange rate: one step of standard error is worth 20 to 30 points of slip, two
     steps more than 50.
 
     **"Noise partially rescues a wrong standard"** is refuted. It rested on the

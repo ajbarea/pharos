@@ -1,10 +1,10 @@
 ---
-description: A tag for how reliable a contributor is can stand in for a name. If reliability goes along with clearance, the tag gives the clearance away, and the usual leak measure does not show it.
+description: A tag for how reliable a contributor is could stand in for a name. If reliability goes along with clearance, the tag can give the clearance away, and the leak measure from finding 11 does not show it.
 ---
 
 # 13. A reliability tag can replace identity, and the leak metric cannot tell you when
 
-A tag for how reliable a contributor is can stand in for a name. If reliability goes along with clearance, the tag gives the clearance away, and the usual leak measure does not show it.
+A tag for how reliable a contributor is could stand in for a name. If reliability goes along with clearance, the tag can give the clearance away, and the leak measure from finding 11 does not show it.
 
 `scripts/measure_tagged_aggregation.py`, `results/tagged_aggregation.json`
 

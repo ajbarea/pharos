@@ -1,10 +1,10 @@
 ---
-description: Several earlier results came from a single corpus. We repeated them on eight, and this page shows which ones hold. One headline did not.
+description: Several earlier results came from a single corpus. We repeated them on up to eight. Most held in most of them, but the headline of finding 23 held in only one, and the prices in finding 19 vary widely.
 ---
 
 # 26. Findings 20 to 23 were measured on one corpus, and one of their headlines was that corpus
 
-Several earlier results came from a single corpus. We repeated them on eight, and this page shows which ones hold. One headline did not.
+Several earlier results came from a single corpus. We repeated them on up to eight. Most held in most of them, but the headline of finding 23 held in only one, and the prices in finding 19 vary widely.
 
 [Finding 24](24-tipping-point.md)
 established that the committed corpus seed is favourable: at fleets of fifteen and

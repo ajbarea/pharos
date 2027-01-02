@@ -657,6 +657,165 @@ def teacher_inheritance_xseed() -> str:
     return teacher_inheritance(suffix="-xseed101")
 
 
+def _artifact(name: str, needs: str) -> dict[str, Any]:
+    """A result file, refused when it is missing or has nothing under `needs`."""
+    path = RESULTS / f"{name}.json"
+    if not path.exists():
+        _fail(f"{path.relative_to(ROOT)} is missing; refusing to emit an empty table")
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not payload.get(needs):
+        _fail(f"{path.name} carries no {needs}; refusing to emit an empty table")
+    return payload
+
+
+def fine_tuning() -> str:
+    """Finding 6: the base model, the adapter, and the ceiling, on the held-out tasks."""
+    payload = _artifact("adapter_learnability", "adapter")
+
+    def row(name: str, scored: dict[str, Any], mark: str = "") -> str:
+        cells = [f"{scored[k]:.3f}" for k in ("accuracy", "majority_accuracy")]
+        cells += [f"{scored[k]:.3f}" for k in ("precision", "recall", "f1")]
+        cells[0], cells[-1] = f"{mark}{cells[0]}{mark}", f"{mark}{cells[-1]}{mark}"
+        cells.append(f"{scored['unparsed']} / {scored['n']}")
+        return f"| {mark}{name}{mark} | " + " | ".join(cells) + " |"
+
+    return "\n".join(
+        [
+            "| | Accuracy | Majority | Precision | Recall | F1 | Unparsed |",
+            "| --- | --- | --- | --- | --- | --- | --- |",
+            row("Base", payload["base"]),
+            row("Adapter", payload["adapter"], "**"),
+            f"| Ceiling (rule stated, checklist) | | | | | {payload['ceiling_f1']:.3f} | |",
+        ]
+    )
+
+
+def review_grid() -> str:
+    """Finding 8: how often each reviewer is right, by standard and by slip rate."""
+    payload = _artifact("review_sweep", "cells")
+    scores = {(c["threshold"], c["slip_rate"]): c["target_accuracy_mean"] for c in payload["cells"]}
+    slips = sorted({slip for _, slip in scores})
+    standards = sorted({threshold for threshold, _ in scores})
+    lines = [
+        "| Standard | slip " + " | ".join(f"{slip:.2f}" for slip in slips) + " |",
+        "| --- |" + " --- |" * len(slips),
+    ]
+    for needs in standards:
+        right = needs == standards[-1]
+        cells = []
+        for slip in slips:
+            score = scores[needs, slip]
+            cell = f"**{score:.3f}**" if right and slip == slips[0] else f"{score:.3f}"
+            cells.append(cell + (r"\*" if score > payload["majority_floor"] else ""))
+        name = f"needs {needs} of {standards[-1]}"
+        lines.append(f"| {f'**{name}**' if right else name} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def _interval(share: dict[str, float]) -> str:
+    point = f"{share['point']:.3f}"
+    return (
+        f"{f'**{point}**' if share['point'] else point} [{share['low']:.3f}, {share['high']:.3f}]"
+    )
+
+
+def linkage_rulings() -> str:
+    """Finding 11: what the attack recovers under each of the two rulings."""
+    payload = _artifact("fleet_linkage", "drop_compartments")
+    lines = [
+        "| Ruling | Contributions | Compartment set recovered | Mean anonymity set |",
+        "| --- | --- | --- | --- |",
+    ]
+    rulings = {"drop_compartments": "shed compartments", "keep": "keep compartments"}
+    for key, name in rulings.items():
+        row = payload[key]
+        lines.append(
+            f"| {name} | {row['contributions']:,} | {_interval(row['recovery'])} | "
+            f"{row['mean_anonymity_set']:.2f} |"
+        )
+    return "\n".join(lines)
+
+
+def linkage_levels() -> str:
+    """Finding 11: who the attack recovers, by the contributor's own clearance."""
+    payload = _artifact("fleet_linkage", "by_clearance_level")
+    lines = [
+        "| Contributor's own clearance | n | Recovered | Mean anonymity set |",
+        "| --- | --- | --- | --- |",
+    ]
+    lines += [
+        f"| {row['level']} | {row['n']} | {_interval(row['recovery'])} | "
+        f"{row['mean_anonymity_set']:.1f} |"
+        for row in payload["by_clearance_level"]
+    ]
+    return "\n".join(lines)
+
+
+def linkage_saturation() -> str:
+    """Finding 11: the corpus size at which the result stops depending on the corpus."""
+    saturation = _artifact("fleet_linkage", "saturation")["saturation"]
+    lines = [
+        f"| Events | Structures across {len(saturation['seeds'])} corpus seeds | Recovery |",
+        "| --- | --- | --- |",
+    ]
+    for row in saturation["grid"]:
+        low, high = min(row["recoveries"]), max(row["recoveries"])
+        found = row["distinct_structures"]
+        cells = [
+            str(row["events"]),
+            str(found) if found == 1 else f"{found} distinct",
+            f"{low:.3f}" if low == high else f"{low:.3f} to {high:.3f}",
+        ]
+        if row["events"] == saturation["saturates_at"]:
+            cells = [f"**{cell}**" for cell in cells]
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def consensus_grid() -> str:
+    """Finding 12: each way to combine the answers, as more of the fleet is wrong."""
+    payload = _artifact("consensus_reliability", "grid")
+    fleet, grid = payload["fleet"], payload["grid"]
+    columns = ("unweighted", "oracle", "consensus", "dawid_skene")
+    lines = [
+        "| Wrong standard | Unweighted | Oracle (identity + truth) | Consensus | **Dawid-Skene** |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for row in grid:
+        cells = ["none" if row[key] is None else f"{row[key]:.3f}" for key in columns]
+        name = f"{row['n_wrong']} of {fleet}"
+        if row["n_wrong"] == payload["cliff_at"]:
+            name = f"**{name}**"
+            cells[1:] = [f"**{cell}**" for cell in cells[1:]]
+        lines.append(f"| {name} | " + " | ".join(cells) + " |")
+    voted = sorted({row["targets"][key] for row in grid for key in ("consensus", "dawid_skene")})
+    if len(voted) != 1:
+        _fail("consensus_reliability.json scores a different number of tasks per row")
+    lines += [
+        "",
+        f"Consensus and Dawid-Skene are scored on {voted[0]} of the {payload['events']} tasks. "
+        "Every analyst escalated the others, so those have no verdict to combine.",
+    ]
+    return "\n".join(lines)
+
+
+def audit_hits_at_unanimity() -> str:
+    """Finding 23: where a 20-item audit lands when the whole fleet is blind."""
+    payload = _artifact("blind_spot", "audit_hit_rate")
+    rates = payload["audit_hit_rate"][str(payload["fleet"])]
+    cells = [
+        f"**{rate:.2f}**" if policy == "channel" else f"{rate:.2f}"
+        for policy, rate in rates.items()
+    ]
+    return "\n".join(
+        [
+            "| " + " | ".join(f"`{policy}`" for policy in rates) + " |",
+            "| --- " * len(rates) + "|",
+            "| " + " | ".join(cells) + " |",
+        ]
+    )
+
+
 def linkage_controls() -> str:
     """Finding 11: what each mitigation costs and what it leaves recoverable.
 
@@ -1645,14 +1804,65 @@ BLOCKS = {
     "selective-risk": selective_risk,
     "error-shape": error_shape,
     "latent-blindspot": latent_blindspot,
+    "fine-tuning": fine_tuning,
+    "review-grid": review_grid,
+    "linkage-rulings": linkage_rulings,
+    "linkage-levels": linkage_levels,
+    "linkage-saturation": linkage_saturation,
+    "consensus-grid": consensus_grid,
+    "audit-hits-at-unanimity": audit_hits_at_unanimity,
 }
 
-#: A BEGIN marker on its own. Used to catch pairs the full pattern cannot match --
-#: adjacent markers with no body, a mismatched name, a missing END -- because those
-#: are silently skipped by `_MARKER` and a block that is never rendered looks exactly
-#: like a block that is up to date. This guard exists because that happened: the
-#: measurement-health block was added with its markers on consecutive lines, produced
-#: no output, and `--check` reported everything current.
+#: Every page that carries blocks, with their names in page order. A block whose markers
+#: are lost is ordinary text that nothing compares with its source, and the page itself
+#: cannot say that something is missing, so the list is kept here.
+PLACES: dict[str, tuple[str, ...]] = {
+    "findings.md": ("findings-list",),
+    "findings/01-source-attribution.md": ("label-fidelity",),
+    "findings/02-sharing-ruling.md": ("sharing-by-capacity",),
+    "findings/06-fine-tuning.md": ("fine-tuning",),
+    "findings/08-wrong-or-careless.md": ("review-sweep", "review-grid"),
+    "findings/10-inherited-standards.md": (
+        "agent-copies-reviewer",
+        "teacher-inheritance",
+        "teacher-inheritance-xseed",
+        "teacher-fleet",
+    ),
+    "findings/11-stream-leak.md": (
+        "stream-leak",
+        "linkage-rulings",
+        "linkage-levels",
+        "linkage-saturation",
+        "linkage-controls",
+    ),
+    "findings/12-majority-cliff.md": ("majority-cliff", "consensus-grid"),
+    "findings/15-privacy-noise.md": ("privacy-budget",),
+    "findings/17-hard-or-wrong.md": ("difficulty-confound",),
+    "findings/18-secure-aggregation.md": ("secure-readership",),
+    "findings/19-authority-price.md": ("authority-grid", "authority-price"),
+    "findings/20-where-to-audit.md": ("audit-policy", "fallible-authority"),
+    "findings/21-blind-spot.md": ("blind-spot",),
+    "findings/22-blind-spot-trace.md": ("channel-bias",),
+    "findings/23-finding-the-slice.md": ("audit-hits", "audit-hits-at-unanimity"),
+    "findings/24-tipping-point.md": ("tipping-point", "governance-sensitivity"),
+    "findings/25-starting-guess.md": ("estimator-initialization",),
+    "findings/26-eight-corpora.md": ("corpus-sensitivity",),
+    "findings/28-withholding.md": ("selective-risk",),
+    "findings/29-error-shape.md": ("error-shape",),
+    "findings/30-unnamed-blind-spot.md": ("latent-blindspot",),
+    "findings/measurement-health.md": ("measurement-health",),
+    "findings/test-sizes.md": ("power-claims",),
+    "index.md": (
+        "sector-light",
+        "sample-case",
+        "agent-copies-reviewer",
+        "stream-leak",
+        "majority-cliff",
+    ),
+    "reference/gate.md": ("gate-baselines", "external-gate"),
+    "reference/label-lattice.md": ("sector-light-reference", "sharing-by-capacity"),
+}
+
 _OPENER = re.compile(r"<!-- BEGIN GENERATED: (?P<name>[a-z0-9-]+) -->")
 
 _MARKER = re.compile(
@@ -1678,6 +1888,26 @@ def render(text: str) -> tuple[str, list[str]]:
     return _MARKER.sub(replace, text), seen
 
 
+def marker_faults(page: str, text: str) -> list[str]:
+    """What is wrong with the markers of one page, `page` being its path under `docs/`.
+
+    `render` skips whatever its pattern cannot match, and a skipped block looks like one
+    that is up to date: a lost or misspelled BEGIN or END, two markers with nothing
+    between them, or a block that runs on over the next one.
+    """
+    rendered = list(_MARKER.finditer(text))
+    found = [match.group("name") for match in rendered]
+    wanted = list(PLACES.get(page, ()))
+    faults = []
+    if found != wanted:
+        faults.append(f"{page} should carry {wanted} and {found} could be read")
+    if "GENERATED:" in _MARKER.sub("", text) or any(
+        "GENERATED:" in match.group("body") for match in rendered
+    ):
+        faults.append(f"{page} has a marker without its partner")
+    return faults
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -1690,16 +1920,16 @@ def main() -> int:
     stale: list[str] = []
     malformed: list[str] = []
     checked = 0
-    for path in sorted(DOCS.rglob("*.md")):
+    pages = {path.relative_to(DOCS).as_posix(): path for path in sorted(DOCS.rglob("*.md"))}
+    malformed.extend(f"{page} is missing" for page in PLACES if page not in pages)
+    for page, path in pages.items():
         original = path.read_text(encoding="utf-8")
+        # A page with a broken marker is not written either: a BEGIN that lost its END
+        # can reach the END of a later block, and rewriting it would delete the text between.
+        if faults := marker_faults(page, original):
+            malformed.extend(faults)
+            continue
         updated, names = render(original)
-        # Every BEGIN marker must have been rendered. One that was not is a marker the
-        # full pattern could not match, which renders nothing and reports nothing.
-        malformed.extend(
-            f"{path.relative_to(ROOT)} ({m.group('name')})"
-            for m in _OPENER.finditer(original)
-            if m.group("name") not in names
-        )
         checked += len(names)
         if not names:
             continue
@@ -1713,17 +1943,14 @@ def main() -> int:
     # A guard that verified nothing must not report success. This exact failure --
     # a check passing because it silently matched no files -- has happened twice in
     # this project's tooling, so it is asserted rather than assumed.
-    if checked == 0:
+    if checked == 0 and not malformed:
         _fail("found no generated blocks in docs/; the markers are missing or renamed")
 
     if malformed:
+        print("generated blocks with broken markers: " + "; ".join(malformed), file=sys.stderr)
         print(
-            "generated blocks whose markers did not match and rendered nothing: "
-            + "; ".join(malformed),
-            file=sys.stderr,
-        )
-        print(
-            "check the BEGIN/END pair: same name, END on its own line, a body between them",
+            "check the BEGIN/END pair: same name, END on its own line, a body between them. "
+            "A block that was added, moved or removed on purpose also changes PLACES.",
             file=sys.stderr,
         )
         return 1

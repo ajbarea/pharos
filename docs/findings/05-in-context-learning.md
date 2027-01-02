@@ -1,10 +1,10 @@
 ---
-description: Showing the model solved examples in the prompt does not teach it the rule. Eight examples do no better than none.
+description: Showing the model up to eight solved examples in the prompt did not teach it the rule. Eight examples did no better than none.
 ---
 
 # 5. In-context learning does not close the gap
 
-Showing the model solved examples in the prompt does not teach it the rule. Eight examples do no better than none.
+Showing the model up to eight solved examples in the prompt did not teach it the rule. Eight examples did no better than none.
 
 `scripts/measure_rule_learnability.py`, `results/learnability.json`
 

@@ -45,10 +45,10 @@ ladder, because two people at the same level may each be barred from what the ot
 <text class="ring-name" x="-7" y="-127" text-anchor="end">Protected</text>
 <text class="ring-name" x="-7" y="-173" text-anchor="end">Restricted</text>
 </svg>
-<p class="answer a1"><strong>May read 41 of 120 reports.</strong> The top level, and still no view of the sensor, legal or liaison reports. <a href="../../explorer/#tab=lattice&amp;seed=7&amp;holder=RESTRICTED%7CPARTNER%7CFREETEXT&amp;object=RESTRICTED%7CLIAISON%7CFREETEXT">Check it in the explorer</a></p>
-<p class="answer a2"><strong>May read 39 of 120 reports.</strong> The same top level as the partner reader. Neither may read what the other reads. <a href="../../explorer/#tab=lattice&amp;seed=7&amp;holder=RESTRICTED%7CLIAISON%7CFREETEXT&amp;object=RESTRICTED%7CPARTNER%7CFREETEXT">Check it in the explorer</a></p>
-<p class="answer a3"><strong>May read 85 of 120 reports.</strong> One level lower, and the most reports of the four. <a href="../../explorer/#tab=lattice&amp;seed=7&amp;holder=PROTECTED%7CSENSOR%7CFREETEXT&amp;object=RESTRICTED%7CPARTNER%7CFREETEXT">Check it in the explorer</a></p>
-<p class="answer a4"><strong>May read 31 of 120 reports.</strong> Only the public reports in the middle. <a href="../../explorer/#tab=lattice&amp;seed=7&amp;holder=OPEN%7C%7CFREETEXT&amp;object=RESTRICTED%7CPARTNER%7CFREETEXT">Check it in the explorer</a></p>
+<p class="answer a1"><strong>May read 41 of 120 reports.</strong> The top level, and still no view of the sensor, legal or liaison reports. <a href="../explorer/#tab=lattice&amp;seed=7&amp;holder=RESTRICTED%7CPARTNER%7CFREETEXT&amp;object=RESTRICTED%7CLIAISON%7CFREETEXT">Check it in the explorer</a></p>
+<p class="answer a2"><strong>May read 39 of 120 reports.</strong> The same top level as the partner reader. Neither may read what the other reads. <a href="../explorer/#tab=lattice&amp;seed=7&amp;holder=RESTRICTED%7CLIAISON%7CFREETEXT&amp;object=RESTRICTED%7CPARTNER%7CFREETEXT">Check it in the explorer</a></p>
+<p class="answer a3"><strong>May read 85 of 120 reports.</strong> One level lower, and the most reports of the four. <a href="../explorer/#tab=lattice&amp;seed=7&amp;holder=PROTECTED%7CSENSOR%7CFREETEXT&amp;object=RESTRICTED%7CPARTNER%7CFREETEXT">Check it in the explorer</a></p>
+<p class="answer a4"><strong>May read 31 of 120 reports.</strong> Only the public reports in the middle. <a href="../explorer/#tab=lattice&amp;seed=7&amp;holder=OPEN%7C%7CFREETEXT&amp;object=RESTRICTED%7CPARTNER%7CFREETEXT">Check it in the explorer</a></p>
 <figcaption>Each dot is one of 120 made-up reports. The middle is open to all, each ring outward is more sensitive, and each quarter is a group of sources that a reader must also be cleared for.</figcaption>
 </figure>
 <!-- END GENERATED: sector-light-reference -->
