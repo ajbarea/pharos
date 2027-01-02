@@ -91,49 +91,36 @@
   border-radius: 8px;
 }
 
-/* The beam chips under the hero. Text is mixed toward the page's foreground so it
- * keeps a readable contrast in both schemes; the fill and border carry the hue. */
-.pharos-chip {
-  --chip: var(--pharos-amber);
-  display: inline-block;
-  padding: 0.2rem 0.6rem;
-  border: 1px solid color-mix(in srgb, var(--chip) 70%, transparent);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--chip) 12%, transparent);
-  color: color-mix(in srgb, var(--chip) 70%, var(--md-default-fg-color));
-  font-family: var(--md-code-font);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  margin: 0.15rem 0.2rem;
-}
-
-.pharos-chip-cyan { --chip: var(--pharos-cyan); }
-.pharos-chip-magenta { --chip: var(--pharos-magenta); }
-
-/* Component cards on the architecture page. The surface is a tint of the page's
- * own colours, so it follows the scheme instead of staying a dark slab. */
-.docs-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.2rem;
-  margin: 1.5rem 0;
-}
-
-.docs-card {
-  background: color-mix(in srgb, var(--md-default-fg-color) 3%, var(--md-default-bg-color));
-  border: 1px solid var(--md-default-fg-color--lightest);
-  border-radius: 12px;
-  padding: 1.4rem;
-}
-
-.docs-card h3 {
-  margin-top: 0 !important;
-  font-size: 1.1rem;
-}
-
 /* Custom Mermaid styling */
 .mermaid {
   text-align: center;
   margin: 1.5rem 0;
+}
+
+/* The theme draws the current page's menu entry in the accent colour on a tint of it,
+ * which in light is 4.4:1, under the 4.5:1 that small text needs. The link colour on the
+ * same tint is 4.7:1. */
+[data-md-color-scheme="default"] .md-nav--primary .md-nav__item .md-nav__link--active {
+  color: var(--md-typeset-a-color);
+}
+
+/* Paper cannot open a folded note, so print shows what is inside. It is white in both
+ * schemes, so links take the light scheme's ink, and no heading ends a page. */
+@media print {
+  [data-md-color-scheme="slate"] {
+    --md-typeset-a-color: #0b7676;
+  }
+
+  .md-typeset :is(h1, h2, h3) {
+    break-after: avoid;
+  }
+
+  .md-typeset details:not([open])::details-content {
+    content-visibility: visible;
+    block-size: auto;
+  }
+
+  .md-typeset details:not([open]) > * {
+    display: block;
+  }
 }

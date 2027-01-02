@@ -1,29 +1,33 @@
+---
+description: Install Pharos, make a first corpus, read the gate's verdict, and open the explorer.
+---
+
 # Getting Started
 
-## Quick Installation
+You can look around without installing anything: [open the explorer](explorer/index.html){ target=_blank } in your browser. To make a corpus of your own, start here.
 
-!!! tip "Requirements"
-    Pharos supports **Python 3.12 to 3.14**. Generation and gating require `numpy`, `scikit-learn` and the OpenTelemetry API/SDK. The last is a runtime dependency rather than an extra, because a published number has to be traceable to the run that produced it, and a missing collector degrades to silence rather than to a different result. The trainer, the external validator and the explorer are optional.
+## Install
+
+Pharos needs Python 3.12 to 3.14 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
+git clone https://github.com/ajbarea/pharos && cd pharos
 make setup     # uv sync --all-groups
 ```
 
----
+That installs everything, including the optional parts. The core needs only `numpy`, `scikit-learn` and OpenTelemetry. OpenTelemetry is not optional, because every published number has to lead back to the run that made it.
 
-## Core Commands
+## The commands you will use
 
-| Command | Purpose | Notes |
+| Command | What it does | Good to know |
 | :--- | :--- | :--- |
-| `make test` | Runs the test suite | 92% branch-coverage floor enforced |
-| `make gate` | Generates a corpus & runs shortcut gating | Exits non-zero if corpus fails validation (blocks CI) |
-| `make results` | Regenerates the five Ollama-backed measurement artifacts | Requires Ollama serving models locally |
+| `make gate` | Makes a corpus and checks it for shortcuts | Fails when the corpus does not pass |
+| `make test` | Runs the tests | Fails under 92% branch coverage |
+| `make results` | Repeats the five measurements that call a model | Needs Ollama running on your machine |
 
----
+## Your first corpus
 
-## Understanding Gate Verdicts
-
-Run the CLI gate command to inspect synthetic corpus quality:
+This makes a corpus and asks how well its labels can be guessed from shape alone, such as sentence length or digits:
 
 ```console
 $ uv run python -m pharos.cli gate --seed 7 --events 400
@@ -34,20 +38,17 @@ strict band       0.45 to 0.55  (met: False)
 VERDICT           USABLE
 ```
 
-!!! info "Key Metrics Explained"
+Read the last line first. `USABLE` means the corpus passed.
 
-    * **`strict band ... met: False` is NOT a failure**: The strict band represents a theoretical ideal that content-defined ground truth cannot achieve. The `VERDICT` line is the ultimate authority.
-    * **Surface Baseline**: The AUC a model achieves without reading task content. Downstream models must be benchmarked against this baseline, not against random guess (0.50).
-    * **`significant: True`**: Indicates the observed signal is statistically distinct from label shuffling. The gate is measuring genuine task structure rather than noise.
+* **`surface baseline`** is the score a model gets without reading a word. Compare any model with this number, and not with 0.50.
+* **`significant: True`** means that score is better than luck. It always is here, because some of the meaning shows in the shape.
+* **`strict band ... met: False`** is not a failure. The band is an ideal that a corpus with real answers in it cannot reach.
 
----
+[The shortcut gate](reference/gate.md) explains each number.
 
 ## Visual Explorer UI
 
-!!! note "Offline Browser Explorer"
-    You can open the static explorer directly in your browser: **[Open Explorer](explorer/index.html){ target=_blank }** (no installation or backend process required).
-
-To run locally with the live model execution tab enabled:
+The [hosted explorer](explorer/index.html){ target=_blank } needs no install. Its views were worked out when the site was built, for seeds 1, 7 and 101. To run a model from it, start it on your own machine:
 
 ```bash
 uv sync --group ui
@@ -62,41 +63,35 @@ Another site's page open in the same browser cannot run a model or the gate, and
 
 Four model calls or gate runs can go at once, and the next one gets a 429. A call keeps its place until the model answers, even when the browser that asked has left, and the server waits up to 15 minutes for a silent model.
 
-### Explorer Tabs Overview
+### What each tab shows
 
-1. 📜 **Corpus**: Every labelled maritime report for a seed, counted per label cell, with a filterable table and the JSONL download.
-2. 📐 **Label lattice**: Every label cell, lit where a holder may read, with the object and their join marked.
-3. 🛡️ **Shortcut gate**: The surface baseline against its permutation null, drawn with the 95th percentile the significance test uses.
-4. 👥 **Analyst review**: Every task against every reviewer in the default grid, and the reports each task's reviewers read.
-5. ⚖️ **Every exit, priced**: The tension the findings measure, and each exit from it with its verdict and the artifact its numbers come from.
-6. 🤖 **Run a model**: A live triage task against a registered model (local server mode only).
+1. **Corpus**: Every labelled report for a seed, counted per label cell, with a filterable table and the JSONL download.
+2. **Label lattice**: Every label cell, lit where a holder may read, with the object and their join marked.
+3. **Shortcut gate**: The surface baseline against its permutation null, drawn with the 95th percentile the significance test uses.
+4. **Analyst review**: Every task against every reviewer in the default grid, and the reports each task's reviewers read.
+5. **Every exit, priced**: The tension the findings measure, and each exit from it with its verdict and the artifact its numbers come from.
+6. **Run a model**: A live triage task against a registered model. This tab works only on your own machine.
 
 The seed is shared by every view, and the address bar records the view, the seed and the view's selections, so a link reopens the same view.
 
-!!! tip "Hosted vs. Live Explorer"
-    * **Hosted Static UI**: A static client whose views are computed deterministically at build time for seeds 1, 7, and 101.
-    * **Live Local UI**: Connects to your local Python process and Ollama daemon, enabling dynamic model benchmarking.
+## Logs and traces
 
----
-
-## Observability & Telemetry
-
-OpenTelemetry tracing is built into the core pipeline. A single `trace_id` links corpus generation, gate scoring, and permutation trials.
+Every run writes a log. It can also send traces and metrics through OpenTelemetry, where one `trace_id` links the corpus, its gate and the shuffled trials.
 
 ```bash
-# Launch telemetry stack (Collector, Jaeger, Prometheus)
+# Start the collector, Jaeger and Prometheus
 docker compose up -d
 
-# Direct telemetry output
+# Send this run to them
 export PHAROS_OTLP_ENDPOINT=http://localhost:4318
 uv run python -m pharos.cli gate
 ```
 
-| Service | Endpoint | Role |
+| Service | Address | What it shows |
 | :--- | :--- | :--- |
-| **OpenTelemetry Collector** | `localhost:4318` | Central ingest point |
-| **Jaeger v2** | [http://127.0.0.1:16686](http://127.0.0.1:16686) | Distributed tracing UI |
-| **Prometheus** | [http://127.0.0.1:9090](http://127.0.0.1:9090) | Metrics collection & dashboarding |
+| **OpenTelemetry Collector** | `localhost:4318` | Receives everything |
+| **Jaeger v2** | [http://127.0.0.1:16686](http://127.0.0.1:16686) | Traces |
+| **Prometheus** | [http://127.0.0.1:9090](http://127.0.0.1:9090) | Metrics |
 
 !!! note "The collector is optional; the log is not"
     With no OTLP endpoint configured, every span becomes a no-op and measurements still
@@ -118,12 +113,11 @@ baseline, and its duration inside the same second. `trace_id` and `span_id` are 
 every line when a span is active, so one identifier ties a generation, its gate, and its
 permutation null together.
 
----
+## Check the release metadata
 
-## Optional Extensions
+The Croissant check needs one more group of packages:
 
 ```bash
-# Install Croissant metadata support (includes pandas and validation tools)
 uv sync --group croissant
 uv run pytest tests/test_croissant_validation.py
 ```

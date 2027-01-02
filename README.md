@@ -4,7 +4,7 @@
 
 # 🗼 Pharos
 
-*A labeled fleet testbed for federated personalization with a governed disclosure boundary.*
+*A test world for AI agents that learn from people with different clearances.*
 
 [![CI](https://github.com/ajbarea/pharos/actions/workflows/ci.yml/badge.svg)](https://github.com/ajbarea/pharos/actions/workflows/ci.yml)
 [![Documentation](https://github.com/ajbarea/pharos/actions/workflows/docs.yml/badge.svg)](https://github.com/ajbarea/pharos/actions/workflows/docs.yml)
@@ -293,13 +293,13 @@ make teacher-fleet      # whether adapters inherit their teachers, across 24 of 
    45, and ties the oracle exactly. The prediction said the opposite would happen --
    that a confidently wrong majority would hide in unanimity -- and it was wrong,
    because reviewers differing by one escalation threshold diverge only on boundary
-   items, which are exactly the items a fleet splits on. The inverted policy is not
-   merely worse but *harmful*, driving agreement below the no-anchor baseline.
+   items, which are exactly the items a fleet splits on. The inverted policy is useless
+   rather than harmful: it changes no label it was not given.
 
-   Two things came free. Only **97 of 200** tasks are auditable at all, so finding 19
-   spent about half its uniform budget on tasks that constrain nothing. And a fallible
-   authority is robust: an auditor wrong one time in ten buys the same repair as a
-   perfect one.
+   Two things came free. Only **97 of 200** tasks are auditable at all on the committed
+   corpus, and 83 to 99 over eight corpora, so finding 19 spent about half its uniform
+   budget on tasks that constrain nothing. And a fallible authority is robust: an auditor
+   wrong one time in ten buys the same repair as a perfect one.
 
 9. **Where that policy stops working.** Built, and it is finding 20's negative
    control. A reviewer who discounts a *channel* rather than misjudging a quantity
@@ -355,7 +355,7 @@ distinction the detector exists to draw.
 blind spot aligned with a known, public partition of the corpus, and this section used to
 close by saying that a shared error following no observable partition would leave no trace
 and that nothing here said how to find one. [Finding
-30](docs/findings.md#30-the-blind-spot-with-no-name-is-detected-the-same-and-located-by-the-same-signal-read-one-sided)
+30](docs/findings/30-unnamed-blind-spot.md)
 built that error on purpose --- analysts who discount a set of individual reports rather
 than a channel, drawn to corrupt the same *number* of verdicts in the same evidence
 stratum --- a different 20 tasks, which the construction requires and a test asserts --- and

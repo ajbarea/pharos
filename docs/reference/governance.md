@@ -1,19 +1,17 @@
-# Governance: fleets, the aggregator's view, and what may act on it
-
-`pharos.governance` is the kit findings 18 through 30 are measured with: a fleet of
-simulated analysts, the aggregate a server actually holds, the rules that may select or
-withhold from it, and the statistics that read its shape.
-
-It is separate from the corpus and the gate on purpose. The corpus is what you measure
-*on*; this is what you measure *with*, and it is the part you need if you want to price
-your own selection rule rather than reproduce ours.
-
+---
+description: The simulated fleet, what a server sees of it, and the rules that pick or hold back answers, for testing a rule of your own.
 ---
 
-## The line this package draws
+# The governance kit
 
-Every rule here is a function of a `ServerObservation`, and that type is the whole
-constraint:
+Findings 18 to 30 are measured with `pharos.governance`. It holds a fleet of simulated
+analysts, the totals a server would see from them, the rules that pick or hold back answers
+from those totals, and the statistics that read their shape. Use it to test a rule of your
+own.
+
+## What a rule may see
+
+Every rule gets a `ServerObservation` and nothing else:
 
 ```python
 from pharos.governance import ServerObservation, observe
@@ -31,20 +29,23 @@ view.margin("T-0007")  # 0.0 is a dead heat, 1.0 is unanimity
 | `evidence` | how much evidence a task shows | public corpus structure |
 | `carries` | whether a task carries a named channel | public, and empty until a detector names one |
 
-!!! danger "There is no per-analyst field, and that is the point"
-    A rule that can see who said what is not a rule, it is an oracle wearing one's name.
-    The absence is asserted on `__slots__` in the test suite rather than left to this
-    page, because a measurement that quietly reads a per-analyst stream produces a
-    publishable-looking number that no deployment can reproduce.
+!!! danger "No field says which analyst said what"
+    A real server under secure aggregation would not know that either. A rule that read it
+    would give a good number that nobody could repeat in practice. A test checks that the
+    field does not exist.
 
----
+## Picking cases, and holding them back
 
-## Selecting, and withholding
+There are five rules and one upper bound:
 
-Five policies plus a bound. `uniform` is the honest floor, `margin` and `posterior` are
-uncertainty sampling against the votes and against the estimator, `consensus` is its
-inversion, `channel` selects by provenance once a detector has named one, and `oracle`
-reads ground truth and is never proposed.
+| Rule | Picks |
+| :--- | :--- |
+| `uniform` | At random. Any other rule has to beat this |
+| `margin` | Where the votes are most split |
+| `posterior` | Where the estimator is least sure |
+| `consensus` | Where the votes agree most |
+| `channel` | Where the source named by a detector was used |
+| `oracle` | The wrong answers themselves. It reads the truth, so it is a bound and never a proposal |
 
 ```python
 from pharos.governance import select, score, REPORT_BUDGET
@@ -55,16 +56,13 @@ cell.risk  # errors among labels still published
 cell.coverage  # how many labels are published at all
 ```
 
-!!! warning "Read the two numbers together or not at all"
-    Withholding removes errors by removing labels. Reporting `risk` without `coverage`
-    turns deletion into an apparent repair, which is a mistake this project published
-    twice before the `Outcome` split (`mechanical` versus `corrected`) made it visible.
+!!! warning "Always read the two numbers together"
+    Holding an answer back removes its error by removing the answer. `risk` without
+    `coverage` makes that look like a repair. This project published that mistake twice
+    before `Outcome` kept the two apart (`mechanical` and `corrected`).
 
 `beats_every_draw` is the comparison to use against `uniform`: a targeted rule must beat
-the *best* of the untargeted draws, not their median. A policy that beats the median of a
-variable baseline has been credited with the draw.
-
----
+the *best* of the random draws. Beating their median could be luck.
 
 ## Reading the shape of the error
 
@@ -76,24 +74,20 @@ spread.index  # ~1 under independent error, above 1 when part of it is shared
 spread.p_value  # against a binomial null simulated at each stratum's own rate
 ```
 
-Within an evidence stratum a fleet applying one rule votes identically, so independent
-slips are exactly binomial while a shared standard splits the stratum into two
-deterministic groups. The index needs strictly less than a channel detector does: no
-channel to name, no per-analyst stream, no ground truth, no healthy fleet to compare
-against.
+Take the tasks that show the same amount of evidence. Analysts who follow one rule give
+them the same answer, so if they only slip now and then, the vote totals spread the way coin
+flips do. A wrong rule that many of them share makes the totals spread more. The index needs
+no name for the source, no list of who said what, no right answers and no healthy fleet to
+compare with.
 
 !!! info "Undefined is not clean"
     A fleet that never disagrees leaves no variance to compare against, and `index` is
-    `None` rather than low. Reporting that as "no shared component" would assert
-    independence on the strength of no evidence.
+    `None` and not low. There is no evidence either way.
 
-!!! danger "A simulated p-value floors at 1/(m+1)"
-    That floor must sit **below** the alpha it is compared against, or the test reports
-    "not significant" for every input including the ones it was built to catch. The
-    measurement asserts the arithmetic at run time; a caller lowering `draws` must do the
-    same.
-
----
+!!! danger "Use enough draws"
+    With `m` draws the p-value cannot go below 1/(m+1). If that is above your threshold,
+    the test says "not significant" for every input, even the ones it was built to catch.
+    The measurement checks this when it runs. Do the same if you lower `draws`.
 
 ## When a corpus cannot host the experiment
 
@@ -106,8 +100,7 @@ except ChannelUnusableError as refusal:
     ...  # this draw cannot support a blind-spot experiment
 ```
 
-A blind-spot experiment needs a channel whose evidence is not entangled with item
-difficulty; on some corpus draws none exists. The library raises, and each measurement
-script translates that into exit code `3`, the code a sweep matches on to tell a draw
-that *cannot host* an experiment from a draw that *crashed*. Those are different results,
-and only one of them belongs in a denominator.
+A blind-spot experiment needs a source that is not tied to how hard a task is, and some
+corpora have none. The library then raises an error, and each script ends with exit code
+`3`. A sweep uses that code to tell a corpus that cannot host the experiment from a run
+that crashed.

@@ -40,7 +40,7 @@ def test_every_named_artifact_exists():
 def test_every_reading_matches_its_artifact_exactly():
     """The drift guard, and the reason this module is allowed to exist at all.
 
-    These numbers already appear in `docs/findings.md` and in two manuscripts. A third
+    These numbers already appear in `docs/findings/` and in two manuscripts. A third
     rendering is only safe while it is derived, so this re-reads each artifact
     independently and compares against what the module served.
     """
@@ -106,17 +106,21 @@ def test_each_exit_is_well_formed(step):
     assert " -- " not in step.outcome and " -- " not in step.objection
 
 
-def test_every_finding_cited_exists_on_the_findings_page():
+def test_every_finding_cited_has_a_page():
     """A citation to a finding that was renumbered or withdrawn is a dead reference."""
-    # `^## (\d+)\.` and not every `## ` heading: the page carries unnumbered sections
-    # too ("Status: provisional", "Measurement health"). Same rule the README count
-    # guard uses in test_scripts.py, deliberately, because two ways of deciding what
-    # counts as a finding is one way too many.
-    text = (RESULTS.parent / "docs" / "findings.md").read_text(encoding="utf-8")
-    headings = {int(n) for n in re.findall(r"^## (\d+)\.", text, re.MULTILINE)}
+    # A numbered title and not every page: the folder holds unnumbered ones too
+    # ("Measurement health"). Same rule the README count guard uses in test_scripts.py,
+    # deliberately, because two ways of deciding what counts as a finding is one way too
+    # many.
+    pages = (RESULTS.parent / "docs" / "findings").glob("*.md")
+    titles = [
+        re.match(r"# (\d+)\.", p.read_text(encoding="utf-8").split("---\n")[2].lstrip())
+        for p in pages
+    ]
+    headings = {int(title[1]) for title in titles if title}
     assert headings, "no numbered findings parsed; the guard would pass vacuously"
     cited = {n for step in EVERY for n in step.findings}
-    assert cited <= headings, f"cited findings absent from the page: {sorted(cited - headings)}"
+    assert cited <= headings, f"cited findings without a page: {sorted(cited - headings)}"
 
 
 def test_the_counts_add_up_to_the_exits_served():

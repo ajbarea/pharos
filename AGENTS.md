@@ -30,5 +30,5 @@ uv run python scripts/measure_analyst_review.py   # replays the committed verdic
 
 ## State
 
-`docs/findings.md` holds what has been measured and the script that reproduces each finding; `RESEARCH.md` holds the external citations, each checked against arXiv or a DOI.
+`docs/findings/` holds one page per finding, with what was measured and the script that reproduces it; `docs/findings.md` lists them from those pages (`make docs-tables`); `RESEARCH.md` holds the external citations, each checked against arXiv or a DOI.
 `.claude/skill-context.md` holds the facts the techne skills read for this repo.

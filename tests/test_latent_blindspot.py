@@ -238,7 +238,7 @@ def test_the_untargeted_draw_count_is_read_from_the_data_not_typed():
     payload = artifact("latent_blindspot.json")
     assert payload["uniform_draws"] == len(UNIFORM_SEEDS)
 
-    page = (ROOT / "docs" / "findings.md").read_text(encoding="utf-8")
+    page = (ROOT / "docs" / "findings" / "30-unnamed-blind-spot.md").read_text(encoding="utf-8")
     assert f"best** of {len(UNIFORM_SEEDS)} untargeted draws" in page
     assert f"best of {len(UNIFORM_SEEDS)}" in page
 

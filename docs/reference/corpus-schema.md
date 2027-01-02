@@ -1,6 +1,11 @@
-# Corpus Schema Reference
+---
+description: Every field of an exported Pharos report, and the one field a model is allowed to see.
+---
 
-Pharos exports dataset releases as deterministic JSON Lines files (`corpus.jsonl`). Each line is a single UTF-8 JSON object with sorted keys to guarantee bit-identical hashing across Python releases.
+# Corpus schema
+
+A released corpus is one file, `corpus.jsonl`, with one report on each line. The keys are
+sorted, so the same seed gives the same file and the same hash every time.
 
 ```json
 {
@@ -19,37 +24,33 @@ Pharos exports dataset releases as deterministic JSON Lines files (`corpus.jsonl
 }
 ```
 
----
+## The fields
 
-## Field Specifications
-
-| JSON Field Key | Type | Description / Constraints |
+| Field | Type | What it holds |
 | :--- | :--- | :--- |
-| `report_id` | `string` | Unique, deterministic report key |
-| `event_id` | `string` | Underlying world event identifier |
-| `report_type` | `string` | Intelligence reporting channel |
-| `center_id` | `string` | Watch center origin (used for cross-validation splits) |
-| `voice` | `string` | Rendering officer voice style |
-| `vessel_name` | `string` | Target maritime vessel name |
-| `text` | `string` | Report prose text (**only field passed to LLM prompts**) |
-| `sensitivity` | `string` | Sensitivity level (`OPEN`, `INTERNAL`, `PROTECTED`, `RESTRICTED`) |
-| `compartments` | `array[string]` | Compartments (`SENSOR`, `LIAISON`, `LEGAL`, `PARTNER`) |
-| `capacity` | `string` | Output capacity format (`ENUM`, `SCALAR`, `SPAN`, `FREETEXT`) |
-| `is_plant` | `boolean` | Ground-truth flag indicating significant event membership |
-| `fact_ids` | `array[string]` | Asserted fact identifiers contained in report |
+| `report_id` | `string` | The report's own id |
+| `event_id` | `string` | The event it is about |
+| `report_type` | `string` | The kind of source it came from |
+| `center_id` | `string` | The watch center that wrote it. The gate splits its tests by this |
+| `voice` | `string` | The writing style of the officer |
+| `vessel_name` | `string` | The ship it is about |
+| `text` | `string` | The report itself, and **the only field a model may see** |
+| `sensitivity` | `string` | Its level (`OPEN`, `INTERNAL`, `PROTECTED`, `RESTRICTED`) |
+| `compartments` | `array[string]` | Its need-to-know groups (`SENSOR`, `LIAISON`, `LEGAL`, `PARTNER`) |
+| `capacity` | `string` | Its form (`ENUM`, `SCALAR`, `SPAN`, `FREETEXT`) |
+| `is_plant` | `boolean` | Whether the event is one that matters. This is the right answer |
+| `fact_ids` | `array[string]` | The facts the report states |
 
-!!! danger "Prompt Leakage Prevention"
-    Model prompts MUST be constructed **strictly from `text`**. Passing ground-truth metadata like `fact_ids`, `is_plant`, or label attributes into an evaluation prompt invalidates the measurement.
+!!! danger "Build prompts from `text` only"
+    `is_plant` is the answer, and `fact_ids` and the label fields nearly give it away. A
+    prompt that holds any of them makes the score meaningless.
 
----
-
-## Python Reading Example
+## Reading it in Python
 
 ```python
 import json
 from pathlib import Path
 
-# Load and filter exported corpus
 records = [json.loads(line) for line in Path("export/corpus.jsonl").read_text().splitlines()]
 restricted_reports = [r for r in records if r["sensitivity"] == "RESTRICTED"]
 ```

@@ -1,21 +1,24 @@
 ---
 title: Architecture
-description: How Pharos fits together - the problem it answers, the pipeline, and every module.
+description: How Pharos fits together, from the generator that writes the reports to the agent that learns from them, and what each module does.
 ---
 
 # Architecture
 
-Pharos is an end-to-end testbed for **lattice-governed disclosure** and **federated analyst fleets**.
+Pharos writes a made-up world of reports, labels every one, and follows what an AI agent
+may learn from them. This page shows the path and names the module behind each step.
 
 ## The core problem
 
-Federated personalization splits what a model learns into **local knowledge** and **shared knowledge**. Deciding *which* knowledge stays local versus what gets aggregated is a disclosure boundary problem that requires data with formal disclosure labels.
+An agent that learns from one person picks up two kinds of knowledge. Some can go to every
+other agent, and some has to stay with that person. Deciding which is which takes data
+with labels that say who may read what.
 
-!!! danger "Why public datasets fall short"
-    Public corpora do not carry security compartment structures. At best, they provide a single linear sensitivity ladder where every label is comparable and a join is just a maximum. Real-world disclosure policy is not a ladder.
-
-!!! info "The Pharos Solution"
-    Two holders at the same sensitivity level with different need-to-know compartments are **incomparable**. Pharos generates synthetic datasets where labels carry this exact lattice structure, allowing researchers to measure privacy leakage, over-escalation, and personalization behavior against content-defined ground truth.
+Public datasets do not have such labels. At best they carry one ladder of sensitivity,
+where any two labels can be compared. Real access rules are not a ladder, because two
+people at the same level can each be cleared for sources the other may not see. Pharos
+writes reports that carry labels of [this kind](reference/label-lattice.md), and it knows
+the right answer to every question it asks about them.
 
 ## The pipeline
 
@@ -32,72 +35,76 @@ flowchart TB
     class Gen,Lat,Gate,Router,Agg process
 ```
 
-<div class="docs-grid" markdown>
+**Generate and label.** Everything follows from a seed. Each event has reports from
+different sources, and the source decides the label.
 
-<div class="docs-card" markdown>
-### 🏷️ Security Label Lattice
-Formal Partial Order Algebra over **Sensitivity Levels** (`OPEN` < `INTERNAL` < `PROTECTED` < `RESTRICTED`) and **Need-to-Know Compartments** (`[SENSOR]`, `[LIAISON]`, `[LEGAL]`, `[PARTNER]`). Defines exact Least Upper Bound joins (⊔) and dominance rules.
-</div>
+**Gate.** The [shortcut gate](reference/gate.md) measures how well the answer can be guessed
+from a report's shape alone. A corpus passes when that score is at most 0.72 and the same
+probe was also run on shuffled labels.
 
-<div class="docs-card" markdown>
-### 🎯 Permutation Shortcut Gate
-Surface feature probe measuring how well class labels can be predicted by surface tells (sentence length, digit count, timestamp presence) without reading narrative content. A corpus passes when that baseline is at most 0.72 and a permutation null was computed beside it.
-</div>
+**Route.** What a reviewer teaches goes to one of two places. The personal adapter never
+leaves the person who holds it. The shared adapter takes only what the release gate clears
+for everyone, without an approval, at the ceiling `OPEN[]`. A rejection with no correction
+trains neither. Every decision is kept in a ledger in memory, with a SHA-256 digest of its
+own. Routing looks at one item at a time, and [finding 11](findings/11-stream-leak.md) shows
+what that misses over many items.
 
-<div class="docs-card" markdown>
-### 🔒 Provenance Router & Ledger
-An in-memory ledger of decisions, each with its own SHA-256 digest, coupled with a boundary-gated router that splits analyst feedback between **Personal LoRA Adapters**, which never leave the holder, and **Shared Fleet Adapters**, which take only what the release gate clears, without an approval, at the shared ceiling `OPEN[]`. A rejection with no correction trains neither. Routing is per item; [finding 11](findings.md) shows that a per-item gate does not compose over a stream.
-</div>
-
-<div class="docs-card" markdown>
-### 🧮 Robust Aggregation Rules
-Server-side aggregation implemented from each rule's paper: `FedAvg`, `FedMedian`, `TrimmedMean`, `Krum`, `MultiKrum`, `Bulyan`, `GeometricMedian`, with sign-flip poisoning and a Gaussian DP mechanism to exercise them. Sized rather than settled: no claim from this module is quoted in the manuscript.
-</div>
-
-</div>
+**Aggregate.** The shared adapter's updates are combined with one of seven rules, each
+written from its own paper: `FedAvg`, `FedMedian`, `TrimmedMean`, `Krum`, `MultiKrum`,
+`Bulyan` and `GeometricMedian`. A sign-flip attack and a Gaussian privacy mechanism are
+there to test them. This part has been sized and not settled, and the paper quotes no
+claim from it.
 
 ## Modules
 
-| Module | Purpose & Focus |
+| Module | What it does |
 | :--- | :--- |
-| [`pharos.labels`](reference/label-lattice.md) | **Label Algebra**: Sensitivity, compartments, capacity, joins, dominance, and declassification |
-| `pharos.world` | **Synthetic Domain**: Maritime watch scenario, officer voices, and fact vocabulary |
-| `pharos.scenario` | **Scenario Files**: Read and check a watch written in TOML. The generator does not use one yet |
-| `pharos.generate` | **Deterministic Corpus**: Fully reproducible generation from `(seed, config)` |
-| [`pharos.gate`](reference/gate.md) | **Shortcut Gate**: Probe to verify if class membership can be predicted without reading content |
-| `pharos.manifest` | **Citable Ledger**: Versioning, seed tracking, gate verdicts, and label distribution histograms |
-| `pharos.tasks` | **Analyst Tasks**: Governed label evaluation inherited directly from source evidence |
-| `pharos.detect` | **Content Provenance**: Content-attribution labelling replacing naive leave-one-out methods |
-| `pharos.attribute` | **Model Bridge**: The single isolated entry point for model inference calls |
-| [`pharos.models`](models.md) | **Model Registry**: Registry of tested, verified, and candidate models |
-| `pharos.validity` | **Validity Checker**: Conditions for determining if evaluation scores are statistically quotable |
-| `pharos.provenance` | **Audit Stamps**: Version, git commit hash, and dirty-tree state tracking |
-| [`pharos.export`](reference/corpus-schema.md) | **Data Export**: Reproducible JSON Lines exporter with cryptographic content hashing |
-| [`pharos.croissant`](releasing.md) | **Open Metadata**: Emits Croissant metadata extended with Responsible AI fields |
-| `pharos.telemetry` | **Observability**: Structured OpenTelemetry logs, tracing spans, and execution snapshots |
-| [`pharos.web`](getting-started.md#visual-explorer-ui) | **Visual Explorer**: corpus, lattice, gate, triage review, and the escapes ladder every finding is an exit from |
-| `pharos.cli` | **Command Line**: CLI subcommands (`gate`, `export`, `models`, `serve`) |
+| [`pharos.labels`](reference/label-lattice.md) | Labels: who may read what, how labels combine, and when one may be lowered |
+| `pharos.world` | The made-up world: a maritime watch, its officers' voices, and its facts |
+| `pharos.scenario` | Reads and checks a watch written in TOML. The generator does not use one yet |
+| `pharos.generate` | Writes the corpus from a seed and a configuration |
+| [`pharos.gate`](reference/gate.md) | Measures how far surface clues get |
+| `pharos.manifest` | The record of a corpus: version, seed, verdict and label counts |
+| `pharos.tasks` | The questions, each with its sources and the label of its answer |
+| `pharos.detect` | Finds which facts a text states, to label a summary by its content |
+| `pharos.attribute` | The one place that calls a model |
+| [`pharos.models`](models.md) | The list of known models, and which have been run |
+| `pharos.validity` | Says when a score is too weak to quote |
+| `pharos.provenance` | Stamps a result with its version, commit, machine and model |
+| [`pharos.disclosure`](reference/disclosure.md) | Decides whether one answer may leave, and who may approve it |
+| [`pharos.governance`](reference/governance.md) | Simulated fleets, what a server sees of them, and the rules that act on it |
+| [`pharos.uncertainty`](reference/uncertainty.md) | Intervals for a score that varies by task and by run |
+| [`pharos.export`](reference/corpus-schema.md) | Writes the corpus as JSON Lines |
+| [`pharos.croissant`](releasing.md) | Writes the Croissant metadata |
+| `pharos.telemetry` | Logs, traces and metrics through OpenTelemetry |
+| [`pharos.web`](getting-started.md#visual-explorer-ui) | The explorer |
+| `pharos.cli` | The commands `gate`, `export`, `models` and `serve` |
 
-!!! note "Deterministic Pipeline"
-    Everything in the generation and gating path is **100% offline**, and no model is contacted outside `pharos.attribute` and the evaluation scripts under `scripts/`.
+!!! note "What repeats exactly, and what does not"
+    Generation and the gate run offline. No model is called outside `pharos.attribute` and
+    the scripts under `scripts/`.
 
-    Reproducibility is exact where it has to be and approximate where it cannot be. The **corpus** is bit-identical across machines: its SHA-256 agrees at every seed, which is what lets two parties discuss the same data. The gate's **score** is not: measured across a Ryzen laptop and a Xeon cluster node with identical library versions, 2 of 7 seeds differ by ~1e-05, because the BLAS selects kernels by processor and that changes reduction order inside the probe fit. No **verdict** moves, since the gap to the acceptance ceiling is four orders of magnitude larger. See [findings](findings.md) and `scripts/measure_gate_determinism.py`.
+    The corpus is the same on every machine, bit for bit, so two people can talk about the
+    same data. The gate's score is not quite. Between a laptop and a cluster node with the
+    same library versions, 2 of 7 seeds differ by about 0.00001, because the math library
+    picks different code for each processor. No verdict changes, since every score is far
+    from the limit. `scripts/measure_gate_determinism.py` repeats the comparison.
 
 ## Why "Pharos"?
 
-Named after the Great Lighthouse of Alexandria, a watch station built to observe incoming activity and transmit signals to authorized mariners.
+It is named after the Great Lighthouse of Alexandria. Many real lighthouses have a sector
+light, which shows a different colour in each direction, so that a ship can tell where it
+is from the colour it sees. A label works the same way:
 
-!!! tip "Sector Light Analogy"
-    Real lighthouses project **sector lights**: distinct color beams across different bearings so mariners know safe navigation paths relative to their location. In Pharos:
-    
-    * **Sensitivity** defines how far a message travels (distance).
-    * **Compartments** define along which bearings it can be seen (angle).
-    * Two holders in different sectors are **incomparable**, not ranked.
+* The level says how far out the light reaches.
+* The need-to-know groups say in which directions it can be seen.
+* Two people in different sectors are not ranked. They see different lights.
 
-## Core references
+## Further reading
 
-This documentation site serves as the operational reference guide for running Pharos and understanding its internal mechanics.
-
-* **[Findings & Benchmarks](findings.md)**: Index of all measured findings, provisional numbers, and reproduction scripts.
-* **`RESEARCH.md`**: Analysis of existing public corpora, domain trade-offs, and verified citations.
-* **System Design Specs**: Detailed system architecture lives in the [Federated Analyst Fleets](https://github.com/ajbarea/kourai-khryseai) specification docs (`pharos-testbed.md` for this testbed, `index.md` for the Kourai Khryseai fleet harness).
+* [Findings](findings.md) has every measurement and the script that repeats it.
+* [`RESEARCH.md`](https://github.com/ajbarea/pharos/blob/main/RESEARCH.md) covers the public
+  corpora that come closest, and a checked citation for each outside claim.
+* The design notes live with the
+  [Federated Analyst Fleets](https://github.com/ajbarea/kourai-khryseai) research docs, in
+  `pharos-testbed.md`.

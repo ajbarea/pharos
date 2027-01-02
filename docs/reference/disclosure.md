@@ -1,8 +1,22 @@
-# The Release Decision
+---
+description: How Pharos decides whether one answer may leave, with three outcomes, a reason for each, and who may approve what is held back.
+---
 
-`pharos.disclosure` evaluates whether derived outputs may leave an enclave, why, and when an analyst or authority must review the decision.
+# The release decision
 
-## Decision Evaluation Flowchart
+An agent made an answer from several labelled reports. May that answer be shared?
+`pharos.disclosure` gives one of three outcomes and the reason for it:
+
+| Outcome | Meaning |
+| :--- | :--- |
+| `RELEASE` | It may leave now, and nobody has to look at it |
+| `APPROVAL` | It may leave if someone with the missing need-to-know group agrees |
+| `WITHHOLD` | It may not leave, and nobody here can approve it |
+
+The middle one is there because a missing group is a decision a person can make. A plain
+yes or no would block those answers for good.
+
+## The order of the checks
 
 ```mermaid
 flowchart TD
@@ -33,44 +47,21 @@ flowchart TD
     capacity -->|yes| level
 ```
 
----
+The checks run with the hardest limit first. An answer that fails several of them reports
+the one that no approval can lift.
 
-## Three Governance Dispositions
-
-
-Unlike binary boolean gates, Pharos enforces three explicit governance dispositions:
-
-| Disposition | Meaning | Operational Action |
+| Reason | Outcome | When |
 | :--- | :--- | :--- |
-| **`RELEASE`** | Approved for immediate release | Leaves without human intervention |
-| **`APPROVAL`** | Blocked, but authorizable | Escalates to human authority for compartment clearance |
-| **`WITHHOLD`** | Strictly blocked | Cannot be released under any authority |
+| `RELEASABLE` | `RELEASE` | It passed every check |
+| `COMPARTMENT_NOT_HELD` | `APPROVAL` | The receiver lacks a need-to-know group |
+| `LEVEL_ABOVE_CEILING` | `WITHHOLD` | Its level is above the receiver's limit |
+| `CAPACITY_NOT_DECLASSIFIABLE` | `WITHHOLD` | Its form, such as free text, may not be lowered |
+| `PURPOSE_PROHIBITED` | `WITHHOLD` | The owner of the data ruled out this use |
 
-!!! note "Why Approval Matters"
-    A compartment shortfall is an **authorizable policy decision**. Distinguishing `APPROVAL` from `WITHHOLD` prevents permanent blockades on outputs where human authorities have clearance to override compartment restrictions.
+## What the answer will be used for
 
----
-
-## Governed Reason Codes
-
-Every release decision emits an explicit reason code to support auditing and provenance tracking:
-
-| Reason Code | Disposition | Root Cause & Resolution |
-| :--- | :--- | :--- |
-| **`RELEASABLE`** | `RELEASE` | Passes all lattice dominance and policy checks |
-| **`COMPARTMENT_NOT_HELD`** | `APPROVAL` | Requires clearance from an authority holding the target compartment |
-| **`LEVEL_ABOVE_CEILING`** | `WITHHOLD` | Sensitivity level exceeds aggregator ceiling |
-| **`CAPACITY_NOT_DECLASSIFIABLE`** | `WITHHOLD` | Output format (e.g. `FREETEXT`) is ineligible for release |
-| **`PURPOSE_PROHIBITED`** | `WITHHOLD` | Use case is prohibited by data owner restrictions |
-
-!!! warning "Most-Binding Ordering"
-    Reason evaluation is **ordered by severity**. A label failing multiple checks reports the most restrictive, non-liftable reason (e.g. `LEVEL_ABOVE_CEILING` over `COMPARTMENT_NOT_HELD`).
-
----
-
-## Purpose Limitation Axis
-
-Clearance and sensitivity evaluate *who* may read data. **Purpose limitation** evaluates *what the reading is used for*:
+Clearance asks who may read something. Purpose asks what the reading is for, and the same
+label can get a different outcome for a different use:
 
 ```python
 from pharos.disclosure import ProhibitedUse, Purpose, ReleasePolicy, decide
@@ -85,25 +76,20 @@ decide(label, ceiling, policy, purpose=Purpose.FLEET_TRAINING).disposition  # WI
 decide(label, ceiling, policy, purpose=Purpose.INCIDENT_REVIEW).disposition  # RELEASE
 ```
 
-A ban is checked against labels, not sources. A record whose labels never name the banned compartment is not caught, so the ban is only as good as the labelling before it.
+A ban is checked against labels and not against sources. A record whose labels never name
+the banned group is not caught, so the ban is only as good as the labels before it.
 
----
+## `decide` or `admit`
 
-## Governance Function Distinction
+Use `decide` on the label of the sources. It applies the policy and gives the label the
+answer leaves with. Use `admit` on an answer that already has its released label. Running
+`decide` on that one would lower it twice.
 
-| Function | Input | Purpose |
-| :--- | :--- | :--- |
-| **`decide(...)`** | **Source Data Label** | Applies full declassification policies to original evidence |
-| **`admit(...)`** | **Derived/Released Output** | Verifies an already-declassified proposal (prevents double declassification) |
+## Checked cases
 
----
-
-## Audited Case Verification
-
-Pharos maintains a verified suite of disclosure test cases in `src/pharos/cases/disclosure.json`.
+`src/pharos/cases/disclosure.json` holds worked cases, each with its expected outcome
+written down:
 
 ```bash
-# Run verified disclosure test cases
 uv run python -m pytest tests/test_disclosure.py -q
 ```
-

@@ -1,6 +1,6 @@
 """The argument the findings make, assembled from the artifacts that make it.
 
-`docs/findings.md` is every finding in reading order, which is the right shape for
+`docs/findings/` is every finding, one page each, which is the right shape for
 someone auditing a claim and the wrong shape for someone deciding whether the result
 matters. The argument is not a list that long. It is one tension and a list
 of exits from it, each of which was built and measured rather than argued about.
@@ -12,7 +12,7 @@ escapes were tried and what each one cost.
 **Every number here is read from a committed artifact.** The prose naming each exit is
 editorial and lives below; the values beside it are not, and there is no code path that
 lets one be typed in. That distinction is the whole design: this is a third rendering
-of results that already appear in `docs/findings.md` and in two manuscripts, and a
+of results that already appear in `docs/findings/` and in two manuscripts, and a
 third hand-maintained copy of a number is a number that will disagree with the other
 two. `tests/test_escapes.py` asserts every field resolves and every artifact named
 exists.

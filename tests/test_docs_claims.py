@@ -356,19 +356,18 @@ def test_the_readme_counts_the_findings_the_findings_page_has():
     count = spelled_number(claimed.group(1))
     assert count is not None, f"README says {claimed.group(1)!r} findings, which is not a number"
 
-    numbered = [
+    numbered = sorted(
         int(n)
-        for n in re.findall(
-            r"^## (\d+)\. ", (ROOT / "docs" / "findings.md").read_text("utf-8"), re.MULTILINE
-        )
-    ]
+        for page in (ROOT / "docs" / "findings").glob("*.md")
+        for n in re.findall(r"^# (\d+)\. ", page.read_text("utf-8"), re.MULTILINE)
+    )
     assert count == len(numbered), (
-        f"README says {count} findings and findings.md has {len(numbered)}. The count is "
+        f"README says {count} findings and docs/findings/ has {len(numbered)}. The count is "
         "written in two places, so one of them is now wrong."
     )
     # A removed finding would leave the count right and the numbering holed.
     assert numbered == list(range(1, len(numbered) + 1)), (
-        f"findings.md numbers are not 1..{len(numbered)}: {numbered}"
+        f"docs/findings/ numbers are not 1..{len(numbered)}: {numbered}"
     )
 
 
