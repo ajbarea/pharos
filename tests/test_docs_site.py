@@ -443,7 +443,7 @@ def test_the_numbers_in_a_lead_are_the_measured_ones():
     shapes = draws["error_shape"]
     tried = sum(shape["decidable_cells"] for shape in shapes)
     wrong = tried - sum(shape["correct_predictions"] for shape in shapes)
-    assert f"wrong response in {wrong} of {tried} test settings" in told["29"]
+    assert f"wrong response in {wrong} of the {tried} test settings where" in told["29"]
 
     everyone = [draw["compositions"]["9"]["reached"] for draw in draws["anchors"]]
     assert set(everyone) == {0} and "never rescued a fleet in which everyone" in told["19"]

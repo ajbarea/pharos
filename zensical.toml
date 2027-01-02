@@ -260,13 +260,13 @@ full_output = "llms-full.txt"
   { "findings/19-authority-price.md" = "Someone who knows the right answers can rescue a fleet whose majority is wrong. The number of cases they must check climbs fast as more of the fleet is wrong, and it differs a lot from corpus to corpus. In our tests it never rescued a fleet in which everyone was wrong." },
   { "findings/20-where-to-audit.md" = "If an expert can check only some cases, the ones the fleet disagrees on were the best choice in most of our tests. That holds while the wrong rule is about how much evidence is enough, and it fails in the next finding." },
   { "findings/21-blind-spot.md" = "We built a fleet in which everyone ignores the same kind of source. Choosing cases by disagreement then stops working, because no disagreement is left." },
-  { "findings/26-eight-corpora.md" = "Several earlier results came from a single corpus. We repeated them on up to eight. Most held in most of them, but the headline of finding 23 held in only one, and the prices in finding 19 vary widely." },
+  { "findings/26-eight-corpora.md" = "Several earlier results came from a single corpus. We repeated them on up to eight. Most held in most of them, but finding 23's result that one method finds every corrupted item held in only one, and the prices in finding 19 vary widely." },
 ]
 "Findings: What if everyone makes the same mistake?" = [
   { "findings/22-blind-spot-trace.md" = "A mistake the whole fleet shares can still leave a mark. Cases that rest on the ignored source are called routine too often. A test on the summed votes shows which source it is, as long as the source of every report is known." },
   { "findings/23-finding-the-slice.md" = "Once the test names the ignored source, it also points to cases that are probably wrong. When the whole fleet ignored that source, most of the cases picked this way were wrong, and few of those picked by disagreement were. If a few analysts still use the source, disagreement can find them too." },
   { "findings/28-withholding.md" = "When the whole fleet shares a mistake, checking some cases does not repair the others. Holding back the affected slice does help, as long as the shared mistake causes most of the errors. The price is publishing less." },
-  { "findings/29-error-shape.md" = "How much the summed votes spread out can show whether mistakes are shared or independent. Many random slips can hide the sign. Acting on it picked the wrong response in 8 of 64 test settings." },
+  { "findings/29-error-shape.md" = "How much the summed votes spread out can show whether mistakes are shared or independent. Many random slips can hide the sign. Acting on it picked the wrong response in 8 of the 64 test settings where one response was clearly better." },
   { "findings/30-unnamed-blind-spot.md" = "A shared mistake can still be found when its source has no name. The same spread measure notices it. Finding the affected cases works reliably only if we know which way the mistake pushes the votes." },
 ]
 "Findings: What does it cost to run, and can the numbers be trusted?" = [

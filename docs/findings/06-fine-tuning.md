@@ -25,6 +25,8 @@ That is the substantive result. The withheld rule, the task and the ceiling are 
 as in finding 5. The model is not: finding 5 used Qwen2.5-7B-Instruct, so the mechanism is
 not the only thing that changed.
 
+The result file keeps only the F1 of the ceiling, so its other cells are blank.
+
 Four things that keep this honest:
 
 - **The split is clean, and this was verified rather than assumed.** One task per

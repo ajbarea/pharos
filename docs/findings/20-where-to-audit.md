@@ -108,7 +108,7 @@ of the raw votes gives the identical answer at every cell.
 On this corpus, only **97 of 200** tasks are ever observed by the aggregator at these
 compositions. The pool differs by corpus, from 83 to 99 over the eight in
 [finding 26](26-eight-corpora.md). The
-rest were rejected by every reviewer, so no contributor's confusion matrix touches them
+rest were passed up by every reviewer, so no contributor's confusion matrix touches them
 and an anchor placed there constrains nothing. Finding 19 drew uniformly from all 200,
 which means roughly half its budget went to tasks that could not repay it.
 

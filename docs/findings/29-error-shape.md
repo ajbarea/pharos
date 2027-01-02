@@ -1,10 +1,10 @@
 ---
-description: How much the summed votes spread out can show whether mistakes are shared or independent. Many random slips can hide the sign. Acting on it picked the wrong response in 8 of 64 test settings.
+description: How much the summed votes spread out can show whether mistakes are shared or independent. Many random slips can hide the sign. Acting on it picked the wrong response in 8 of the 64 test settings where one response was clearly better.
 ---
 
 # 29. The shape of the error is visible from the aggregate, and it is cheap to read wrong
 
-How much the summed votes spread out can show whether mistakes are shared or independent. Many random slips can hide the sign. Acting on it picked the wrong response in 8 of 64 test settings.
+How much the summed votes spread out can show whether mistakes are shared or independent. Many random slips can hide the sign. Acting on it picked the wrong response in 8 of the 64 test settings where one response was clearly better.
 
 `scripts/measure_error_shape.py`, `results/error_shape.json`
 

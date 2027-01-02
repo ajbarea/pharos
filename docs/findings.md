@@ -34,7 +34,7 @@ Read these as results from a testbed that is still being built.
   covers four of the six models in finding 3b and all four prompts in finding 5.
   [Measurement health](findings/measurement-health.md) lists every such result, and why.
 - **You can trace each number, but it is not the last word.** A result file names the
-  version, commit, platform, model and seed of its run. That shows where a number came
+  version, commit and platform of its run, and most name the seed. That shows where a number came
   from. It does not show that the number is right, and a later run may replace it.
 - **"Bit-identical" holds only for the corpus and for masked sums.** We claimed it more
   widely twice and took it back twice. A masked sum repeats bit for bit. An estimate worked
@@ -144,7 +144,7 @@ Someone who knows the right answers can rescue a fleet whose majority is wrong. 
 
 ### 26. Findings 20 to 23 were measured on one corpus, and one of their headlines was that corpus
 
-Several earlier results came from a single corpus. We repeated them on up to eight. Most held in most of them, but the headline of finding 23 held in only one, and the prices in finding 19 vary widely. [Read finding 26](findings/26-eight-corpora.md)
+Several earlier results came from a single corpus. We repeated them on up to eight. Most held in most of them, but finding 23's result that one method finds every corrupted item held in only one, and the prices in finding 19 vary widely. [Read finding 26](findings/26-eight-corpora.md)
 
 ## What if everyone makes the same mistake?
 
@@ -162,7 +162,7 @@ When the whole fleet shares a mistake, checking some cases does not repair the o
 
 ### 29. The shape of the error is visible from the aggregate, and it is cheap to read wrong
 
-How much the summed votes spread out can show whether mistakes are shared or independent. Many random slips can hide the sign. Acting on it picked the wrong response in 8 of 64 test settings. [Read finding 29](findings/29-error-shape.md)
+How much the summed votes spread out can show whether mistakes are shared or independent. Many random slips can hide the sign. Acting on it picked the wrong response in 8 of the 64 test settings where one response was clearly better. [Read finding 29](findings/29-error-shape.md)
 
 ### 30. The blind spot with no name is detected the same, and located by the same signal read one-sided
 
@@ -215,5 +215,5 @@ university cluster.
     around them repeats to float precision. Finding 9 is about how to measure, and
     replaces an earlier version of itself.
 
-    Every file in `results/` records the version, commit, platform, model and seed behind
-    it. Numbers that depend on a model can differ between machines. The corpus does not.
+    Every file in `results/` records the version, commit and platform behind it, and
+    most record the seed. Numbers that depend on a model can differ between machines. The corpus does not.
